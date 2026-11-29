@@ -1012,7 +1012,7 @@ function renderToday(){
   $('#today').closest('.tile').hidden=!S.tt.length;$('#trip').hidden=!S.trip;if(!S.trip)return;
   const s=pd(S.trip.start),e=pd(S.trip.end),t0=pd(dk(n));const d=Math.round((s-t0)/864e5),after=Math.round((t0-e)/864e5);
   const tu=safeUrl(S.trip.url);
-  $('#trip').innerHTML=`${tu?`<a href="${esc(tu)}" style="position:absolute;inset:0;z-index:2" aria-label="打开行程"></a>`:''}<h2 style="color:var(--ink2)">${esc(S.trip.name||'旅行')} · ${+S.trip.start.slice(5,7)}/${+S.trip.start.slice(8)} – ${+S.trip.end.slice(5,7)}/${+S.trip.end.slice(8)}${tu?'<span class="tilebtn">打开 →</span>':''}</h2>${d>0?`<div class="big">${d}<small>天后出发</small></div>`:after<=0?`<div class="big">第 ${Math.round((t0-s)/864e5)+1}<small>天 / 共 ${Math.round((e-s)/864e5)+1} 天</small></div>${tripToday(t0,s,e)}`:`<div class="big">✓<small>旅行结束啦</small></div>`}`;
+  $('#trip').innerHTML=`${tu?`<a href="${esc(tu)}"${extUrl(tu)?' target="_blank" rel="noopener"':''} style="position:absolute;inset:0;z-index:2" aria-label="打开行程"></a>`:''}<h2 style="color:var(--ink2)">${esc(S.trip.name||'旅行')} · ${+S.trip.start.slice(5,7)}/${+S.trip.start.slice(8)} – ${+S.trip.end.slice(5,7)}/${+S.trip.end.slice(8)}${tu?'<span class="tilebtn">打开 →</span>':''}</h2>${d>0?`<div class="big">${d}<small>天后出发</small></div>`:after<=0?`<div class="big">第 ${Math.round((t0-s)/864e5)+1}<small>天 / 共 ${Math.round((e-s)/864e5)+1} 天</small></div>${tripToday(t0,s,e)}`:`<div class="big">✓<small>旅行结束啦</small></div>`}`;
 }
 
 
@@ -1066,10 +1066,12 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 $('#sites').addEventListener('click',e=>{if(Date.now()-DRAGGED<400){e.preventDefault();e.stopPropagation()}},true);
 $('#sites').addEventListener('contextmenu',e=>{if(e.target.closest('a.site')&&(DG||Date.now()-DRAGGED<800))e.preventDefault()});
 $('#sites').addEventListener('dragstart',e=>e.preventDefault());
+/* other websites open in a new page, so closing it brings you straight back to Lyra */
+const extUrl=u=>{try{const x=new URL(u,location.href);if(!/^https?:$/.test(x.protocol))return false;const base=location.pathname.replace(/[^/]*$/,'');return !(x.origin===location.origin&&(x.pathname===location.pathname||x.pathname.startsWith(base+'journal')))}catch(e){return false}};
 function renderSites(){
   const list=[...S.sites].sort((a,b)=>(a.order??0)-(b.order??0));const safeUrl=siteUrl;
   $('#sites').className='sites'+(S.editing?' editing':'');$('#editBtn').textContent=S.editing?'完成':'编辑';
-  $('#sites').innerHTML=list.map(x=>{const u=safeUrl(x.url);return `<a class="site" draggable="false" style="--c:${esc(COLORS.includes(x.color)?x.color:'#a9b8cc')}" ${u?`href="${esc(u)}"`:''} data-site="${esc(x.id)}"><span class="ic">${svgIcon(iconKey(x))}</span><b>${esc(x.name)}</b>${appUrl(x.url)?'<i class="apptag">App</i>':''}<button class="ed" data-editsite="${esc(x.id)}" aria-label="编辑 ${esc(x.name)}">✎</button></a>`}).join('')||'<div class="empty">还没有网站</div>';
+  $('#sites').innerHTML=list.map(x=>{const u=safeUrl(x.url);return `<a class="site" draggable="false" style="--c:${esc(COLORS.includes(x.color)?x.color:'#a9b8cc')}" ${u?`href="${esc(u)}"${extUrl(u)?' target="_blank" rel="noopener"':''}`:''} data-site="${esc(x.id)}"><span class="ic">${svgIcon(iconKey(x))}</span><b>${esc(x.name)}</b>${appUrl(x.url)?'<i class="apptag">App</i>':''}<button class="ed" data-editsite="${esc(x.id)}" aria-label="编辑 ${esc(x.name)}">✎</button></a>`}).join('')||'<div class="empty">还没有网站</div>';
 }
 function siteModal(x){
   const it=x||{name:'',url:'https://',desc:'',color:COLORS[0],icon:'link'};let color=it.color,icon=iconKey(it);
@@ -1130,7 +1132,7 @@ async function loadInbox(){if(S.mode==='supa'&&sb){try{const r=await sb.from('in
     S.inbox.sort((a,b)=>String(a.date||'9').localeCompare(String(b.date||'9')));if(dup.length)sb.from('inbox').update({status:'dup'}).in('id',dup.map(x=>x._id)).then(()=>{},()=>{})}catch(e){S.inbox=[]}return renderInbox()}
   if(!INBOX)return;try{const q=await INBOX.limit(100).get();S.inbox=q.docs.filter(d=>d.exists).map(d=>({...structuredClone(d.data()),_id:d.id})).filter(x=>x&&typeof x.task==='string').sort((a,b)=>String(a.date||'9').localeCompare(String(b.date||'9')))}catch(e){S.inbox=[]}renderInbox()}
 function renderInbox(){const el=$('#inbox');if(!el)return;if(!S.inbox.length){el.innerHTML='';return}
-  el.innerHTML=`<div class="inbox"><div class="ih"><b>新消息 · ${S.inbox.length}</b></div>${S.inbox.map(x=>{const u=safeUrl(x.link);const isD=x.kind!=='notice'&&x.date;return `<div class="ii" style="--c:${cColor(x.course||'')}"><div style="min-width:0">${x.course?`<span class="crs" style="font-size:15px">${esc(x.course)}</span> `:''}<span class="itk">${esc(x.task)}</span><div class="m">${x.date?`<span class="when"><b>${md(String(x.date))}</b>${x.time?' · '+esc(x.time):''}</span>`:''}${x.weight?`<span>${esc(x.weight)}</span>`:''}${x.note?`<span>${esc(x.note)}</span>`:''}${u?`<a href="${esc(u)}" style="color:var(--acc)">查看 →</a>`:''}</div></div><div class="ib">${isD?`<button class="btn pri" data-inadd="${esc(x._id)}">加入 DDL</button>`:''}<button class="btn line" data-inno="${esc(x._id)}">${isD?'忽略':'知道了'}</button></div></div>`}).join('')}</div>`}
+  el.innerHTML=`<div class="inbox"><div class="ih"><b>新消息 · ${S.inbox.length}</b></div>${S.inbox.map(x=>{const u=safeUrl(x.link);const isD=x.kind!=='notice'&&x.date;return `<div class="ii" style="--c:${cColor(x.course||'')}"><div style="min-width:0">${x.course?`<span class="crs" style="font-size:15px">${esc(x.course)}</span> `:''}<span class="itk">${esc(x.task)}</span><div class="m">${x.date?`<span class="when"><b>${md(String(x.date))}</b>${x.time?' · '+esc(x.time):''}</span>`:''}${x.weight?`<span>${esc(x.weight)}</span>`:''}${x.note?`<span>${esc(x.note)}</span>`:''}${u?`<a href="${esc(u)}"${extUrl(u)?' target="_blank" rel="noopener"':''} style="color:var(--acc)">查看 →</a>`:''}</div></div><div class="ib">${isD?`<button class="btn pri" data-inadd="${esc(x._id)}">加入 DDL</button>`:''}<button class="btn line" data-inno="${esc(x._id)}">${isD?'忽略':'知道了'}</button></div></div>`}).join('')}</div>`}
 async function inboxResolve(id,add){const x=S.inbox.find(y=>y._id===id);if(!x)return;
   if(add){const it={id:uid(),status:S0,course:String(x.course||'').slice(0,40),task:String(x.task).slice(0,140),date:/^\d{4}-\d\d-\d\d$/.test(x.date)?x.date:null,time:/^\d\d:\d\d$/.test(x.time||'')?x.time:'',weight:String(x.weight||'').slice(0,40),note:String(x.note||'').slice(0,300)};S.work.push(it);await DB.put('work',it);renderWork();toast('已加入 DDL')}
   S.inbox=S.inbox.filter(y=>y!==x);renderInbox();try{if(S.mode==='supa')await sb.from('inbox').update({status:add?'added':'ignored'}).eq('id',id);else await INBOX.doc(id).delete()}catch(e){}}
@@ -1279,7 +1281,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- terminal ---------- */
 const hist=[];let hi=0;
 function print(text,cls='',html=false){const p=document.createElement('p');if(cls)p.className=cls;if(html)p.innerHTML=text;else p.textContent=text;const o=$('#out');o.appendChild(p);while(o.children.length>60)o.firstChild.remove();o.scrollTop=o.scrollHeight}
-function linkLine(x){const u=safeUrl(x.url);return u?`→ <a href="${esc(u)}">${esc(x.name)}</a>  <span style="color:var(--mut)">${esc(x.desc||'')}</span>`:esc(x.name)}
+function linkLine(x){const u=safeUrl(x.url);return u?`→ <a href="${esc(u)}"${extUrl(u)?' target="_blank" rel="noopener"':''}>${esc(x.name)}</a>  <span style="color:var(--mut)">${esc(x.desc||'')}</span>`:esc(x.name)}
 const HELP=[['help','显示这些命令'],['todo 内容 [明天/周五/12/3]','加一条计划'],['done 关键词','把计划标记完成'],['today','今天/下次的课'],['课表','打开全部课表'],['ddl','最近 7 天的截止日期'],['北欧','旅行倒计时和安排'],['日记 / ddl表 / 奶蛋 …','打开对应网站'],['sites','列出所有网站'],['clear','清屏']];
 function run(raw){
   const line=raw.trim();if(!line)return;hist.push(line);hi=hist.length;print('❯ '+line,'cmd');
@@ -1343,7 +1345,7 @@ let LP=0;document.addEventListener('click',e=>{if(Date.now()-LP<600){e.preventDe
 
 const ICN={edit:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L9 19H5v-4z"/></svg>',open:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>',tab:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="13" height="13" rx="2"/><path d="M8 4h12v12"/></svg>',copy:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5H4v12h4"/></svg>',del:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',done:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',undo:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4.5 11.5 9 16"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-3"/></svg>',up:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',hide:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.5 9 6-.3.9-1.3 2.4-2.9 3.8M6.5 7.6C4.6 8.9 3.4 10.7 3 12c.5 1.5 4 6 9 6 1.4 0 2.7-.3 3.8-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>',set:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>',add:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>'};
 function siteMenu(x,cx,cy){const u=siteUrl(x.url);ctxMenu(cx,cy,[
-  u&&{icon:ICN.open,label:'打开',act:()=>{location.href=u}},
+  u&&{icon:ICN.open,label:'打开',act:()=>{if(extUrl(u))window.open(u,'_blank','noopener');else location.href=u}},
   u&&safeUrl(u)&&{icon:ICN.tab,label:'在新标签页打开',act:()=>open(u,'_blank','noopener')},
   {icon:ICN.edit,label:'编辑',act:()=>siteModal(x)},
   u&&{icon:ICN.copy,label:'复制链接',act:()=>copyText(u,'链接已复制')},
@@ -1377,6 +1379,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-11-29',d:'2026-11-29',t:'打开网站后能回来',i:['「我的」里的外部网站改成在新页面打开，关掉就回到 Lyra','行程卡片和 DDL 里的链接也一样','日记还是在原页面打开，左上角「← Lyra」返回']},
 {v:'2026-11-28',d:'2026-11-28',t:'修好手机上的课表标题',i:['「下次上课」标题不再和按钮挤在一起换行','「今天没课」移到标题下面单独一行','手机上按钮简写成「一周」「课表 →」']},
 {v:'2026-11-27d',d:'2026-11-27',t:'更新日志',i:['每次更新后会告诉你这次改了什么','设置里可以随时翻看全部更新记录']},
 {v:'2026-11-27c',d:'2026-11-27',t:'手机也能导出 PDF',i:['手机上直接生成 PDF 文件，可以存到「文件」或分享出去','有封面、按月分章、页码和照片']},
@@ -1396,7 +1399,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1795906739';let lastChk=0;
+const BUILD='1795970495';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){const n=t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/);toast('有新版本'+(n?'：'+n[1]:''),{label:'刷新',fn:()=>location.reload()});}}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
