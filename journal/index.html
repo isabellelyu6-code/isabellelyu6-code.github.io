@@ -270,7 +270,7 @@ textarea{resize:vertical}
 .ed-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 @media (min-width:600px){.ed-meta{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
 .ed-title{border:0!important;padding:14px 0 4px!important;font-size:26px!important;font-weight:700;font-family:var(--hf);background:none!important;outline:none}
-.ed-text{border:0!important;padding:6px 0!important;font-size:17px!important;line-height:1.9;font-family:var(--hf);min-height:40vh;background:none!important;outline:none;resize:none}
+.ed-text{overflow-y:hidden;border:0!important;padding:6px 0!important;font-size:17px!important;line-height:1.9;font-family:var(--hf);min-height:40vh;background:none!important;outline:none;resize:none}
 .tools{position:sticky;bottom:0;display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,10px);border-top:1px solid var(--line);background:var(--bg2);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .tools button{flex:none;height:44px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;color:var(--ink)}
 .tools button:hover{background:var(--card)}
@@ -1220,7 +1220,13 @@ function openEditor(e,isNew=false){
   $('#editor').hidden=false;document.body.style.overflow=innerWidth>=900?'':'hidden';document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
   autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
-function autosize(){const t=$('#edText');if(!t)return;t.style.height='auto';t.style.height=Math.max(t.scrollHeight,window.innerHeight*.4)+'px'}
+/* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
+let edRO=null,edW=0;
+function autosize(){const t=$('#edText');if(!t)return;const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
+  t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*.4)+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
+  if(!edRO&&window.ResizeObserver){edRO=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w!==edW){edW=w;requestAnimationFrame(autosize)}})}
+  if(edRO&&t.dataset.ro!=='1'){edRO.disconnect();edRO.observe(t);t.dataset.ro='1';edW=Math.round(t.getBoundingClientRect().width)}}
+try{document.fonts.ready.then(()=>autosize())}catch(e){}
 function renderEdFav(){$('#edFav').innerHTML=S.ed.fav?IC.starF:IC.star;$('#edFav').setAttribute('aria-pressed',S.ed.fav)}
 function renderEdMoods(){$('#edMoods').innerHTML=`<span class="muted" style="margin-right:4px">心情</span>`+MOODS.map((m,i)=>`<button data-mood-set="${i+1}" style="background:${m.c}" aria-pressed="${S.ed.mood===i+1}" aria-label="${m.n}" title="${m.n}"></button>`).join('')+`<span class="muted" id="moodName">${S.ed.mood?MOODS[S.ed.mood-1].n:''}</span>`}
 function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button class="chip" data-tagdel="${i}">#${esc(t)} ✕</button>`).join('')+`<input type="text" id="edTagIn" placeholder="标签">`}
@@ -1261,6 +1267,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-11-29b',d:'2026-11-29',t:'写日记不再有两层滚动',i:['正文框会跟着文字一起变长，整页一起上下滑','拖动分栏或改变窗口大小后也会自动重新撑开']},
 {v:'2026-11-29',d:'2026-11-29',t:'打开网站后能回来',i:['「我的」里的外部网站改成在新页面打开，关掉就回到 Lyra','行程卡片和 DDL 里的链接也一样','日记还是在原页面打开，左上角「← Lyra」返回']},
 {v:'2026-11-28',d:'2026-11-28',t:'修好手机上的课表标题',i:['「下次上课」标题不再和按钮挤在一起换行','「今天没课」移到标题下面单独一行','手机上按钮简写成「一周」「课表 →」']},
 {v:'2026-11-27d',d:'2026-11-27',t:'更新日志',i:['每次更新后会告诉你这次改了什么','设置里可以随时翻看全部更新记录']},
@@ -1281,7 +1288,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1795970495';let lastChk=0;
+const BUILD='1795979290';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
