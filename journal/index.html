@@ -583,6 +583,25 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .stabs button[aria-selected=true]{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -4px rgba(0,0,0,.5)}
 .stab:not([hidden]){animation:fdIn .2s ease-out}
 
+/*UXCSS*/
+/* ===== phone: dialogs become bottom sheets you can swipe down ===== */
+@keyframes sheetIn{from{transform:translateY(100%)}}
+@media (max-width:600px){
+  .modal{place-items:end stretch!important;padding:0!important;align-items:end!important}
+  .modal .box{max-width:none!important;width:100%!important;border-radius:22px 22px 0 0!important;max-height:90vh!important;padding:26px 18px calc(18px + env(safe-area-inset-bottom))!important;border-bottom:0!important;animation:sheetIn .34s cubic-bezier(.2,.85,.25,1)!important;position:relative;overscroll-behavior:contain}
+  .modal .box.still{animation:none!important}
+  .modal .box::before{content:"";position:sticky;display:block;top:-18px;margin:-16px auto 12px;width:38px;height:5px;border-radius:3px;background:var(--line);z-index:5}
+  .modal .box.drag{transition:none!important}
+  .modal .box.snap{transition:transform .28s cubic-bezier(.2,.85,.25,1)!important}
+}
+/* pull to refresh */
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:90;width:38px;height:38px;margin-left:-19px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);box-shadow:0 8px 20px -8px rgba(0,0,0,.6);color:var(--acc);transform:translateY(-70px);opacity:0;pointer-events:none}
+#ptr svg{width:20px;height:20px}#ptr.go svg{animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+/* tap feedback everywhere */
+button,a,[role=button]{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+/*/UXCSS*/
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1442,7 +1461,7 @@ async function persist(){
   catch(err){S.dirty=true;$('#edStatus').textContent='保存失败';toast(err&&err.code==='quota_exceeded'?'存储已满：请导出备份并删除一些照片':'保存失败，稍后会再试');saveT=setTimeout(persist,5000)}
 }
 async function closeEditor(){if(document.body.classList.contains('edfull'))setFull(false);await persist();const ed=$('#editor');
-  if(innerWidth<900&&motionOk()&&!ed.hidden){ed.classList.add('leaving');S.ed=null;stopMic();render();scrollTo(0,S._ly||0);
+  if(innerWidth<900&&motionOk()&&!ed.hidden&&!document.body.classList.contains('nomo-once')){ed.classList.add('leaving');S.ed=null;stopMic();render();scrollTo(0,S._ly||0);
     await new Promise(r=>{ed.addEventListener('animationend',r,{once:true});setTimeout(r,400)});ed.hidden=true;ed.classList.remove('leaving');document.body.style.overflow='';tripSync().catch(()=>{});return}
   ed.hidden=true;document.body.style.overflow='';S.ed=null;stopMic();render();if(innerWidth<900)scrollTo(0,S._ly||0);tripSync().catch(()=>{})}
 $('#edClose').onclick=closeEditor;
@@ -1469,6 +1488,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02h',d:'2026-12-02',t:'更顺手的手势',i:['手机上的弹窗变成从底部升起的面板，往下一拉就关','主页和日记顶部往下拉可以刷新，和云端对一遍','手机上写日记时，从屏幕左边缘往右滑就能返回列表','DDL 按月份可以折叠，默认只展开最近两组，记住你的选择','键盘操作时有清楚的焦点框']},
 {v:'2026-12-02g',d:'2026-12-02',t:'手机打开日记就能滑',i:['手机上点开一篇日记，不用先点进正文也能直接上下滑动']},
 {v:'2026-12-02f',d:'2026-12-02',t:'手机写日记界面更紧凑',i:['顶部去掉多余的空白，「完成」那一栏变薄','工具栏变成一行小图标（照片 / 识别文字 / 语音）','日期和分区并排成两个小胶囊，正文一打开就能看到更多']},
 {v:'2026-12-02e',d:'2026-12-02',t:'圣诞北欧可以返回了',i:['圣诞北欧页面左上角加了「‹ Lyra」，点一下回到主页','往下滑时它会变淡，不挡内容','Lyra 的离线缓存不再管别的网页，圣诞北欧总是最新版']},
@@ -1497,7 +1517,37 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1796218665';let lastChk=0;
+/*UX*/
+/* ===== shared touch interactions: swipe sheets down, pull to refresh, small haptics ===== */
+const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+(function sheetSwipe(){let y0=null,dy=0,box=null;
+  document.addEventListener('touchstart',e=>{if(innerWidth>600)return;const b=e.target.closest('.modal .box');if(!b)return;
+    if(b.scrollTop>2&&!e.target.closest('h3'))return;box=b;y0=e.touches[0].clientY;dy=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!box)return;dy=e.touches[0].clientY-y0;if(dy<=0){box.style.transform='';return}
+    if(box.scrollTop>2){box=null;return}box.classList.add('drag');box.style.transform=`translateY(${dy}px)`},{passive:true});
+  document.addEventListener('touchend',()=>{if(!box)return;const b=box;box=null;b.classList.remove('drag');
+    if(dy>110){b.classList.add('snap');b.style.transform='translateY(100%)';haptic();setTimeout(()=>{b.classList.remove('snap');b.style.transform='';closeModal()},230)}
+    else{b.classList.add('snap');b.style.transform='';setTimeout(()=>b.classList.remove('snap'),300)}},{passive:true})})();
+(function pullRefresh(){if(!('ontouchstart' in window))return;const el=document.createElement('div');el.id='ptr';
+  el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>';document.body.appendChild(el);
+  let y0=null,d=0,busy=false;const blocked=()=>!document.getElementById('modal')?.hidden||(document.getElementById('editor')&&!document.getElementById('editor').hidden)||(document.getElementById('weekv')&&!document.getElementById('weekv').hidden);
+  document.addEventListener('touchstart',e=>{if(busy||scrollY>0||blocked()||e.touches.length>1)return;y0=e.touches[0].clientY;d=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<0||scrollY>0){y0=null;el.style.cssText='';return}
+    const p=Math.min(1,d/90);el.style.opacity=p;el.style.transform=`translateY(${Math.min(d*.6,64)-70+64*0}px) rotate(${d*3}deg)`;if(d>90&&!el.dataset.h){el.dataset.h=1;haptic(10)}},{passive:true});
+  document.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;delete el.dataset.h;
+    if(d>90&&typeof refreshFromCloud==='function'&&S&&S.account){busy=true;el.classList.add('go');el.style.transform='translateY(0)';el.style.opacity=1;
+      try{await refreshFromCloud(S.account,true)}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
+    el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
+/*/UX*/
+/* phone: swipe from the left edge to close the entry, like iOS */
+(function edgeBack(){let x0=null,y0=0,dx=0,on=false;const ed=()=>$('#editor');
+  document.addEventListener('touchstart',e=>{const E=ed();if(innerWidth>=900||!E||E.hidden||E.classList.contains('entering')||E.classList.contains('leaving'))return;const t=e.touches[0];if(t.clientX>26)return;x0=t.clientX;y0=t.clientY;dx=0;on=false},{passive:true});
+  document.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;const dy=Math.abs(t.clientY-y0);
+    if(!on){if(dy>18&&dy>dx){x0=null;return}if(dx>12)on=true;else return}const E=ed();E.style.transition='none';E.style.transform=`translateX(${Math.max(0,dx)}px)`;E.style.boxShadow='-20px 0 40px rgba(0,0,0,.35)'},{passive:true});
+  document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
+    if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
+    else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
+const BUILD='1796219043';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
