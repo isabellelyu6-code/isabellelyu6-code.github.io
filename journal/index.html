@@ -602,6 +602,29 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 /*/UXCSS*/
+/* 回顾 fun bits */
+.heatw{overflow-x:auto;scrollbar-width:none;padding-bottom:4px;direction:rtl}.heat{direction:ltr}.heatw::-webkit-scrollbar{display:none}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;width:max-content}
+.heat>*{width:11px;height:11px;border-radius:3px;border:0;padding:0;display:block}
+.h0,.hx{background:var(--card)}.hx{visibility:hidden}
+.hl1{background:color-mix(in srgb,var(--acc) 28%,var(--card))}.hl2{background:color-mix(in srgb,var(--acc) 50%,var(--card))}.hl3{background:color-mix(in srgb,var(--acc) 75%,var(--card))}.hl4{background:var(--acc)}
+.heat button{cursor:pointer;transition:transform .15s}.heat button:hover{transform:scale(1.5);outline:1px solid var(--ink)}
+.heatlg{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--mut);margin-top:8px}.heatlg i{width:11px;height:11px;border-radius:3px;display:block}
+.whobadge{display:inline-flex;align-items:baseline;gap:10px;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));font-weight:700;font-size:15px;margin-bottom:10px}
+.whobadge span{font-weight:400;font-size:12.5px;color:var(--mut)}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:84px;align-items:end;position:relative;padding-bottom:16px}
+.hours>div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}.hours i{display:block;border-radius:3px 3px 0 0;background:var(--acc);min-height:2px;opacity:.85}
+.hours span{position:absolute;bottom:-16px;left:0;font-size:10.5px;color:var(--mut)}
+.wkbars{display:grid;gap:5px;margin-top:12px}.wkbars>div{display:grid;grid-template-columns:34px 1fr 28px;gap:8px;align-items:center;font-size:12.5px}.wkbars span{color:var(--mut)}.wkbars em{font-style:normal;color:var(--mut);text-align:right}
+.wkbars .t{height:8px;border-radius:4px;background:var(--card);overflow:hidden}.wkbars .t i{display:block;height:100%;background:color-mix(in srgb,var(--acc) 70%,var(--card));border-radius:4px}
+.wcloud{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.wcloud button{background:none;border:0;padding:0;color:var(--ink);font-family:var(--hf);font-size:calc(14px * var(--s));opacity:var(--o);cursor:pointer;transition:color .15s,transform .2s}
+.wcloud button:hover{color:var(--acc);opacity:1;transform:translateY(-2px)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rec{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+div.rec{cursor:default}.rec span{font-size:12px;color:var(--mut)}.rec b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec em{font-style:normal;font-size:12.5px;color:var(--acc)}
+button.rec:hover{border-color:var(--acc);transform:translateY(-2px)}
+
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1309,6 +1332,44 @@ function renderCalendar(){
 }
 
 /* ---------- insights ---------- */
+/* ---------- fun bits in 回顾: heat map, when you write, favourite words, records, random memory ---------- */
+const STOPW=new Set('一个 一下 一些 一样 一直 一点 一起 不是 不会 不过 不要 东西 为什么 之后 也是 了一 什么 今天 他们 以后 但是 你们 其实 出来 别的 到了 只是 可以 可能 然后 现在 我们 所以 时候 是不是 有点 有些 没有 然后 真的 自己 觉得 还是 这个 这么 这样 那个 那么 那些 就是 因为 如果 已经 感觉 知道 怎么 起来 还有 不能 不知道 一天 这些 而且 虽然 应该 开始 这种 他的 我的 你的 她的 一次 好像 好多 很多 比较 非常 特别 哈哈 哈哈哈 时间 不行 不了 不了 这是 那是 还在 一直在 一个人 的话 的时候 以前 之前 后来 最后 每天 明天 昨天 早上 晚上 中午 下午 上午'.split(' '));
+let funCache=null;
+function funBits(ys){if(!ys.length)return'';const key=S.year+':'+ys.length+':'+ys.reduce((a,e)=>a+(e.body||'').length,0);
+  if(!funCache||funCache.key!==key)funCache={key,html:funBuild(ys)};return funCache.html}
+function funBuild(ys){
+  const wd=e=>words((e.title||'')+(e.body||''));
+  /* heat map */
+  const per={};ys.forEach(e=>{const k=e.date.slice(0,10);per[k]=(per[k]||0)+wd(e)});const vals=Object.values(per).sort((a,b)=>a-b);const q=p=>vals[Math.floor((vals.length-1)*p)]||1;
+  const lv=n=>!n?0:n<=q(.25)?1:n<=q(.5)?2:n<=q(.8)?3:4;
+  const y=S.year,start=new Date(y,0,1),off=(start.getDay()+6)%7,end=y===new Date().getFullYear()?new Date():new Date(y,11,31);
+  let cells='';for(let i=0;i<off;i++)cells+='<i class="hx"></i>';
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const k=dayKey(d),n=per[k]||0;cells+=n?`<button class="hl${lv(n)}" data-day="${k}" title="${d.getMonth()+1}/${d.getDate()} · ${n} 字"></button>`:`<i class="h0" title="${d.getMonth()+1}/${d.getDate()}"></i>`}
+  const heat=`<h3>一整年</h3><div class="heatw"><div class="heat">${cells}</div></div><div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div>`;
+  /* when */
+  const hr=Array(24).fill(0),wk=Array(7).fill(0);ys.forEach(e=>{const h=+e.date.slice(11,13);if(!isNaN(h))hr[h]++;wk[(parseDate(e.date).getDay()+6)%7]++});
+  const hm=Math.max(1,...hr),wm=Math.max(1,...wk);const night=hr.slice(22).concat(hr.slice(0,4)).reduce((a,b)=>a+b,0),morn=hr.slice(5,10).reduce((a,b)=>a+b,0);
+  const peak=hr.indexOf(Math.max(...hr));const who=night>ys.length*.4?'🌙 夜猫子':morn>ys.length*.35?'☀️ 早起写手':peak>=12&&peak<18?'☕ 午后写手':'🕯 晚间写手';
+  const when=`<h3>什么时候写</h3><div class="whobadge">${who.replace(/^\S+ /,'')}<span>最常在 ${peak}:00–${peak+1}:00 写</span></div>
+   <div class="hours">${hr.map((n,i)=>`<div title="${i}:00 · ${n} 篇"><i style="height:${n/hm*100}%"></i>${i%6===0?`<span>${i}</span>`:''}</div>`).join('')}</div>
+   <div class="wkbars">${wk.map((n,i)=>`<div><span>周${'一二三四五六日'[i]}</span><div class="t"><i style="width:${n/wm*100}%"></i></div><em>${n}</em></div>`).join('')}</div>`;
+  /* favourite words */
+  let wordsHtml='';try{if(window.Intl&&Intl.Segmenter){const seg=new Intl.Segmenter('zh',{granularity:'word'}),cnt=new Map();
+    for(const e of ys){const t=mdPlain(e.body||'');for(const x of seg.segment(t)){if(!x.isWordLike)continue;const w=x.segment.toLowerCase();if(w.length<2||STOPW.has(w)||/^\d+$/.test(w))continue;cnt.set(w,(cnt.get(w)||0)+1)}}
+    const L=[...cnt.entries()].filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,28);if(L.length){const mx=L[0][1],mn=L[L.length-1][1];
+      wordsHtml=`<h3>今年最常写的词</h3><div class="wcloud">${L.map(([w,n],i)=>`<button data-place="${esc(w)}" style="--s:${(.85+((n-mn)/Math.max(1,mx-mn))*1.25).toFixed(2)};--o:${(.55+((n-mn)/Math.max(1,mx-mn))*.45).toFixed(2)}" title="${n} 次">${esc(w)}</button>`).join('')}</div>`}}}catch(e){}
+  /* records */
+  const by=(f)=>ys.reduce((a,e)=>!a||f(e)>f(a)?e:a,null);const longest=by(wd),pics=by(e=>e.photos.length);
+  const late=by(e=>{const h=+e.date.slice(11,13),m=+e.date.slice(14,16);return ((h+20)%24)*60+m});const first=[...ys].sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const bigDay=Object.entries(per).sort((a,b)=>b[1]-a[1])[0];
+  const tl=e=>esc(e.title||snippet(e.body,[]).slice(0,16)||'无题');
+  const rec=[[longest,'最长的一篇',`${wd(longest).toLocaleString()} 字`],[first,'今年第一篇',longDate(first.date)],[late,'写得最晚的一篇',late.date.slice(11,16)],pics&&pics.photos.length?[pics,'照片最多的一篇',`${pics.photos.length} 张`]:null].filter(Boolean);
+  const total=ys.reduce((a,e)=>a+wd(e),0);
+  const recs=`<h3>纪录</h3><div class="recs">${rec.map(([e,l,v])=>`<button class="rec" data-open="${esc(e.id)}"><span>${l}</span><b>${tl(e)}</b><em>${v}</em></button>`).join('')}${bigDay?`<button class="rec" data-day="${bigDay[0]}"><span>写得最多的一天</span><b>${+bigDay[0].slice(5,7)}月${+bigDay[0].slice(8)}日</b><em>${bigDay[1].toLocaleString()} 字</em></button>`:''}
+   <div class="rec"><span>今年写的字</span><b>≈ ${Math.max(1,Math.round(total/800)).toLocaleString()} 篇作文</b><em>按一篇 800 字算</em></div></div>
+   <button class="btn line" data-act="randmem" style="margin-top:12px">随机翻一篇</button>`;
+  return heat+when+wordsHtml+recs}
+function randomMemory(){const L=S.entries;if(!L.length)return;const e=L[Math.floor(Math.random()*L.length)];haptic();openEditor(e)}
 function renderInsights(){
   const years=[...new Set(S.entries.map(e=>+e.date.slice(0,4)))].sort((a,b)=>b-a);
   if(!years.includes(S.year))years.unshift(S.year);
@@ -1327,6 +1388,7 @@ function renderInsights(){
   <div class="stat" role="button" tabindex="0" data-stat="w"><span>写了</span><b>${wf[0]}<i>${wf[1]}</i></b><em>每篇约 ${ys.length?Math.round(w/ys.length).toLocaleString():0} 字</em></div>
   <div class="stat" role="button" tabindex="0" data-stat="s"><span>连续</span><b>${st.cur}<i>天</i></b><em>最长 ${st.best} 天</em></div></div>`})()}
   <h3>每月篇数</h3><div class="months">${months.map((n,i)=>`<div title="${i+1}月 ${n} 篇"><span>${n||''}</span><i style="height:${n/mx*100}%"></i><span>${i+1}</span></div>`).join('')}</div>
+  ${funBits(ys)}
   <h3>心情</h3>${mc.some(Boolean)?MOODS.map((m,i)=>`<div class="hbar"><span>${m.n}</span><div class="t"><i style="width:${mc[i]/mmax*100}%;background:${m.c}"></i></div><em>${mc[i]}</em></div>`).join(''):'<p class="muted">还没有心情记录</p>'}
   ${(()=>{const pm=Array.from({length:12},()=>Array(7).fill(0));ys.forEach(e=>{if(e.mood)pm[+e.date.slice(5,7)-1][e.mood-1]++});if(!pm.some(r=>r.some(Boolean)))return'';
     const avg=r=>{const n=r.reduce((a,b)=>a+b,0);return n?r.reduce((a,c,i)=>a+c*(i+1),0)/n:null};
@@ -1488,6 +1550,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02i',d:'2026-12-02',t:'回顾里多了好玩的东西',i:['一整年的热力图：每天写了多少一格一格看，点格子跳到那天','什么时候写：24 小时和星期分布，看你是夜猫子还是早起写手','今年最常写的词，点词就搜出所有提到它的日记','纪录：最长的一篇、今年第一篇、写得最晚的一篇、写得最多的一天','「随机翻一篇」，随手打开一篇以前的日记','DDL 不再折叠，全部展开']},
 {v:'2026-12-02h',d:'2026-12-02',t:'更顺手的手势',i:['手机上的弹窗变成从底部升起的面板，往下一拉就关','主页和日记顶部往下拉可以刷新，和云端对一遍','手机上写日记时，从屏幕左边缘往右滑就能返回列表','DDL 按月份可以折叠，默认只展开最近两组，记住你的选择','键盘操作时有清楚的焦点框']},
 {v:'2026-12-02g',d:'2026-12-02',t:'手机打开日记就能滑',i:['手机上点开一篇日记，不用先点进正文也能直接上下滑动']},
 {v:'2026-12-02f',d:'2026-12-02',t:'手机写日记界面更紧凑',i:['顶部去掉多余的空白，「完成」那一栏变薄','工具栏变成一行小图标（照片 / 识别文字 / 语音）','日期和分区并排成两个小胶囊，正文一打开就能看到更多']},
@@ -1547,7 +1610,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796219043';let lastChk=0;
+const BUILD='1796219901';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
@@ -2099,7 +2162,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
     else if(a==='paste')pasteImport();
-    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='changelog')changelog();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
+    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='changelog')changelog();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
     else if(a==='logout')logout();else if(a==='chpw')changePassword();else if(a==='delacc')deleteAccount();
     else if(a==='calprev'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()-1,1);render()}
     else if(a==='calnext'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+1,1);render()}
