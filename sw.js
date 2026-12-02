@@ -1,7 +1,7 @@
 // Lyra service worker: makes the app installable and lets the pages open offline.
 // Pages open straight from the cache (instant), and the newest version is fetched in the background for next time;
 // the page itself shows "有新版本" when one is waiting. Data never goes through here.
-const CACHE = 'lyra-v3';
+const CACHE = 'lyra-v4';
 const SHELL = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -17,6 +17,9 @@ self.addEventListener('fetch', e => {
   const same = u.origin === self.location.origin;
   const cdn = /(^|\.)(jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname);
   if (!same && !cdn) return; // Supabase, weather etc. go straight to the network
+  // only Lyra's own pages: other sites on this address (like /christmas-nordic/) are left to themselves
+  const base = new URL('./', self.location).pathname;
+  if (same && !(u.pathname === base || u.pathname.startsWith(base + 'journal') || u.pathname.startsWith(base + 'icons/') || /^(index\.html|manifest\.webmanifest|icon\.svg|sw\.js)$/.test(u.pathname.slice(base.length)))) return;
   if (same) {
     const net = fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
