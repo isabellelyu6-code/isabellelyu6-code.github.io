@@ -557,6 +557,12 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 @keyframes vR{from{opacity:0;transform:translateX(28px)}}@keyframes vL{from{opacity:0;transform:translateX(-28px)}}
 #main.swapR{animation:vR .3s cubic-bezier(.2,.85,.25,1)}#main.swapL{animation:vL .3s cubic-bezier(.2,.85,.25,1)}
 
+/* settings: tabs instead of one long page */
+.stabs{display:flex;gap:4px;padding:4px;margin:6px 0 4px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:4;max-width:560px}
+.stabs button{flex:1;padding:9px 0;border-radius:10px;font:inherit;font-size:14px;font-weight:600;color:var(--mut);background:none;border:0;cursor:pointer;transition:background-color .2s,color .2s}
+.stabs button[aria-selected=true]{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -4px rgba(0,0,0,.5)}
+.stab:not([hidden]){animation:fdIn .2s ease-out}
+
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1330,18 +1336,25 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('[data-stat]');
 document.addEventListener('keydown',ev=>{const c=ev.target.closest&&ev.target.closest('[data-stat]');if(c&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();statDetail(c.dataset.stat)}});
 /* ---------- settings ---------- */
 function renderSettings(){
+  if(!S.stab){try{S.stab=localStorage.getItem('lyra-jstab')||'look'}catch(e){S.stab='look'}}
   const where={supa:'加密后保存在云端（Supabase）：任何浏览器、任何设备登录这个账号都能看到。云端只存加密后的内容。',cloud:'加密后保存在你 Claude 账户里这个页面的私人数据库中：换手机、换电脑打开这个页面登录就能看到。',local:'加密后保存在这个浏览器里（IndexedDB），只在这台设备上。清除浏览器数据会丢失，请定期导出备份。',memory:'这个浏览器不能保存，关闭页面就会丢失。请马上导出备份。'}[S.mode];
   const todo=S.entries.filter(e=>!e.ai).length;
   return banner()+`<section class="section"><p style="margin:0 0 10px"><a href="${esc(HOME_URL)}" style="color:var(--acc)">← Lyra</a></p><h2 class="disp">设置</h2>
+  <div class="stabs" role="tablist"><button data-stab="look" role="tab" aria-selected="${S.stab==='look'}">外观</button><button data-stab="nb" role="tab" aria-selected="${S.stab==='nb'}">分区</button><button data-stab="data" role="tab" aria-selected="${S.stab==='data'}">数据</button><button data-stab="acct" role="tab" aria-selected="${S.stab==='acct'}">账号</button></div>
+  <div class="stab" data-p="look" ${S.stab==='look'?'':'hidden'}>
   <h3>版式</h3><div class="laypick"><button data-jlay="tl" aria-pressed="${(S.settings.listLay||'tl')==='tl'}"><svg viewBox="0 0 60 42"><line x1="9" y1="4" x2="9" y2="38" stroke="currentColor" opacity=".4"/><circle cx="9" cy="8" r="2.5" fill="currentColor" opacity=".8"/><rect x="15" y="6" width="36" height="3" rx="2" fill="currentColor" opacity="0.7"/><rect x="15" y="11" width="28" height="2" rx="2" fill="currentColor" opacity="0.4"/><circle cx="9" cy="20" r="2.5" fill="currentColor" opacity=".8"/><rect x="15" y="18" width="36" height="3" rx="2" fill="currentColor" opacity="0.7"/><rect x="15" y="23" width="28" height="2" rx="2" fill="currentColor" opacity="0.4"/><circle cx="9" cy="32" r="2.5" fill="currentColor" opacity=".8"/><rect x="15" y="30" width="36" height="3" rx="2" fill="currentColor" opacity="0.7"/><rect x="15" y="35" width="28" height="2" rx="2" fill="currentColor" opacity="0.4"/></svg>时间线</button><button data-jlay="cards" aria-pressed="${(S.settings.listLay||'tl')==='cards'}"><svg viewBox="0 0 60 42"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.6"/><rect x="4" y="22" width="16" height="16" rx="3" fill="currentColor" opacity="0.35"/><rect x="22" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.35"/><rect x="22" y="22" width="16" height="16" rx="3" fill="currentColor" opacity="0.6"/><rect x="40" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.6"/><rect x="40" y="22" width="16" height="16" rx="3" fill="currentColor" opacity="0.35"/></svg>卡片</button><button data-jlay="compact" aria-pressed="${(S.settings.listLay||'tl')==='compact'}"><svg viewBox="0 0 60 42"><rect x="4" y="5" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="5" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="12" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="12" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="19" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="19" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="26" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="26" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="33" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="33" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/></svg>紧凑</button></div>
   <h3>字体</h3>
   <p style="margin:8px 0 4px">正文</p>${fontChips((HUBST&&HUBST.bodyFont)||'sans',BODY_FONTS,'data-bf','今天')}
   <p style="margin:8px 0 4px">标题</p>${fontChips((HUBST&&HUBST.headFont)||'serif',HEAD_FONTS,'data-hfont','日记')}
   <p style="margin:8px 0 4px">大小</p><div class="chips wrapc">${[['s','小'],['m','中'],['l','大']].map(([k,n])=>`<button class="chip" data-fsz="${k}" aria-pressed="${((HUBST&&HUBST.size)||'m')===k}">${n}</button>`).join('')}</div>
+  </div>
+  <div class="stab" data-p="nb" ${S.stab==='nb'?'':'hidden'}>
   <h3>分区</h3><div class="nblist">${(()=>{const c=nbCounts();return S.notebooks.map((n,i)=>`<div class="nbline" style="--c:${esc(n.color)}"><button class="nbm" data-nbedit="${esc(n.id)}"><span class="ico">${nbIco(n)}</span><span class="nm">${esc(n.name)}</span><em>${c[n.id]||0}</em></button><button class="ib" data-nbup="${esc(n.id)}" ${i?'':'disabled'} aria-label="上移">↑</button></div>`).join('')})()}</div>
   <button class="btn line" data-act="newnb" style="margin-top:12px">+ 新建分区</button>
   <h3>连续记录</h3>${missingHtml()}<p class="muted">从这天起算作连续。</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input type="date" id="sfFrom" value="${esc((S.settings.streakFill||{}).from||'')}" style="max-width:200px"><button class="btn line" data-act="sfsave">保存</button>${S.settings.streakFill?'<button class="btn line" data-act="sfclear">清除</button>':''}</div>
+  </div>
+  <div class="stab" data-p="data" ${S.stab==='data'?'':'hidden'}>
   <h3>导入过去的日记</h3>
   <p class="muted">苹果「日记」导出的 ZIP、.txt / .md、JSON 备份、照片。</p>
   <div class="field"><label for="impNb">放进哪个分区</label><select id="impNb">${S.notebooks.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('')}</select></div>
@@ -1349,13 +1362,16 @@ function renderSettings(){
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="pickimport">选择文件</button><button class="btn line" data-act="paste">粘贴一大段文字</button></div>
   <h3>导出与备份</h3>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="expbook">导出 PDF / Word</button><button class="btn line" data-act="encbak">下载加密备份</button><button class="btn line" data-act="expjson">导出 JSON 备份</button><button class="btn line" data-act="expmd">导出 Markdown</button><button class="btn line" data-act="jbackups">自动备份</button><button class="btn line" data-act="autosplit">按标题分区（日记 / 随笔）</button><button class="btn line" data-act="fixdates">按标题日期改时间</button><button class="btn line" data-act="mapimport">导入分区表</button><input type="file" id="mapFile" accept=".json" hidden></div>
-  <h3>账号</h3><p class="muted">已登录：${esc(S.account?.name||'')}。这个账号的日记、照片都用你的密码加密后才保存，没有密码谁也读不出来。</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" data-act="logout">退出登录</button><button class="btn line" data-act="chpw">修改密码</button><button class="btn danger" data-act="delacc">删除账号</button></div>
-  <p class="muted" style="margin-top:26px;font-size:13px"><button data-act="changelog" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px">更新日志</button> · 最近更新 ${+CHANGES[0].d.slice(5,7)}月${+CHANGES[0].d.slice(8)}日 · ${esc(CHANGES[0].t)}</p>
-  <h3>识别与语音</h3><p class="muted">文字识别：${caps.sample?'用 Claude 识别（手写中文效果最好）':'用开源的 Tesseract.js 在浏览器里识别'}。语音输入：${caps.dict||window.SpeechRecognition||window.webkitSpeechRecognition?'可用':'这个浏览器不支持'}。</p>
   ${caps.sample?`<h3>AI 自动整理</h3><p class="muted">${caps.sample?`AI 自动分区、补心情地点标签。已有的心情和地点不会被覆盖。还有 <b style="color:var(--acc)">${todo}</b> 篇没整理过。`:'这个功能需要在 Claude 里打开这个 App。'}</p>
   ${caps.sample?`<button class="btn pri" data-act="aiorg" ${todo?'':'disabled'}><span style="width:18px;height:18px;display:inline-flex">${IC.spark}</span>整理 ${todo} 篇</button>`:''}`:''}
-  <h3>关于</h3><p class="muted">Lyra 日记 · 开源（MIT 许可）· 单个 HTML 文件，没有服务器。可以把源码放到 GitHub Pages 或任何静态网站上自己托管，数据会存在浏览器里。</p></section>`;
+  </div>
+  <div class="stab" data-p="acct" ${S.stab==='acct'?'':'hidden'}>
+  <h3>账号</h3><p class="muted">已登录：${esc(S.account?.name||'')}。这个账号的日记、照片都用你的密码加密后才保存，没有密码谁也读不出来。</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" data-act="logout">退出登录</button><button class="btn line" data-act="chpw">修改密码</button><button class="btn danger" data-act="delacc">删除账号</button></div>
+  <h3>识别与语音</h3><p class="muted">文字识别：${caps.sample?'用 Claude 识别（手写中文效果最好）':'用开源的 Tesseract.js 在浏览器里识别'}。语音输入：${caps.dict||window.SpeechRecognition||window.webkitSpeechRecognition?'可用':'这个浏览器不支持'}。</p>
+  <h3>关于</h3><p class="muted">Lyra 日记 · 开源（MIT 许可）· 单个 HTML 文件，没有服务器。可以把源码放到 GitHub Pages 或任何静态网站上自己托管，数据会存在浏览器里。</p>
+  <p class="muted" style="margin-top:26px;font-size:13px"><button data-act="changelog" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px">更新日志</button> · 最近更新 ${+CHANGES[0].d.slice(5,7)}月${+CHANGES[0].d.slice(8)}日 · ${esc(CHANGES[0].t)}</p>
+  </div></section>`;
 }
 
 /* ---------- editor ---------- */
@@ -1433,6 +1449,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02d',d:'2026-12-02',t:'设置分成几页',i:['主页设置分成：外观 / 版式 / 文字 / 通用','日记设置分成：外观 / 分区 / 数据 / 账号','会记住你上次看的是哪一页']},
 {v:'2026-12-02c',d:'2026-12-02',t:'手机写日记不再被键盘顶歪',i:['手机上写日记改成普通页面，键盘弹出时顶部不会空出一大块','「完成」和排版工具栏固定在顶部，往下写也一直看得到','打开日记从右边推进来、列表往左退，关掉再推回去，回到原来的位置','切换日记 / 日历 / 回顾 / 设置时按方向滑动，卡片依次浮现','动画不再跟随手机的「减弱动态效果」，想关在主页设置 → 动画']},
 {v:'2026-12-02b',d:'2026-12-02',t:'更快更顺，加四种风格',i:['日记列表先画第一屏、往下滑再接着画，切换分区和页面快了十倍左右','打开主页和日记先用这台设备上的内容马上显示，云端在后台核对','字体不再挡住页面显示，手机装到桌面的版本秒开','切页面的动画更短更轻，点完马上能点下一个','新增「风格」：玻璃 / 杂志 / 终端 / 纸张，主页和日记一起换（主页设置 → 风格）']},
 {v:'2026-12-02',d:'2026-12-02',t:'版式和转场动画',i:['主页设置里新增「版式」：自动 / 单栏 / 卡片 / 紧凑','「我的」网站样式：卡片 / 图标（像手机桌面）/ 列表','日记设置里新增列表版式：时间线 / 卡片 / 紧凑','打开时各个模块依次浮现，切换页面和版式有淡入淡出','手机上打开日记从右边滑入，弹窗有弹性动画，按钮按下有回弹','设置里可以把动画关掉（主页设置 → 动画）']},
@@ -1457,7 +1474,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1796170743';let lastChk=0;
+const BUILD='1796171049';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
@@ -1990,6 +2007,7 @@ document.addEventListener('click',async ev=>{
   else if(d.nbdel){delNotebook(d.nbdel)}
   else if(d.nbedit){const nb=nbById(d.nbedit);if(nb)nbEdit(nb)}
   else if(d.nbup){const i=S.notebooks.findIndex(n=>n.id===d.nbup);if(i>0){[S.notebooks[i-1],S.notebooks[i]]=[S.notebooks[i],S.notebooks[i-1]];S.notebooks.forEach((n,j)=>{if(n.order!==j){n.order=j;saveNb(n)}});render()}}
+  else if(d.stab){S.stab=d.stab;try{localStorage.setItem('lyra-jstab',S.stab)}catch(e){}document.querySelectorAll('[data-stab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.stab===S.stab));document.querySelectorAll('.stab').forEach(x=>x.hidden=x.dataset.p!==S.stab)}
   else if(d.jlay){S.settings.listLay=d.jlay;Store.put('meta',S.settings).catch(()=>{});vt(()=>render())}
   else if(d.bf||d.hfont||d.fsz){let st=null;try{st=await Store.get('hubMeta','settings')}catch(e){}st=st||{...(HUBST||{}),id:'settings'};if(d.bf)st.bodyFont=d.bf;if(d.hfont)st.headFont=d.hfont;if(d.fsz){st.size=d.fsz;st.zoom={s:92,m:100,l:110}[d.fsz]}let ok=true;try{await Store.put('hubMeta',st)}catch(e){ok=false}if(!ok){Object.assign(S.settings,{bodyFont:st.bodyFont,headFont:st.headFont,size:st.size});Store.put('meta',S.settings).catch(()=>{})}HUBST=st;applyHubTheme(st);render()}
   else if(d.rtype){S.rep.type=d.rtype;render()}
