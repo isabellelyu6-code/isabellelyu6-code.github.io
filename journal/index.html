@@ -1481,7 +1481,8 @@ function renderSettings(){
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" data-act="logout">退出登录</button><button class="btn line" data-act="chpw">修改密码</button><button class="btn danger" data-act="delacc">删除账号</button></div>
   <h3>识别与语音</h3><p class="muted">文字识别：${caps.sample?'用 Claude 识别（手写中文效果最好）':'用开源的 Tesseract.js 在浏览器里识别'}。语音输入：${caps.dict||window.SpeechRecognition||window.webkitSpeechRecognition?'可用':'这个浏览器不支持'}。</p>
   <h3>关于</h3><p class="muted">Lyra 日记 · 开源（MIT 许可）· 单个 HTML 文件，没有服务器。可以把源码放到 GitHub Pages 或任何静态网站上自己托管，数据会存在浏览器里。</p>
-  <p class="muted" style="margin-top:26px;font-size:13px"><button data-act="changelog" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px">更新日志</button> · 最近更新 ${+CHANGES[0].d.slice(5,7)}月${+CHANGES[0].d.slice(8)}日 · ${esc(CHANGES[0].t)}</p>
+  <p class="muted" style="margin-top:26px;font-size:13px"><button data-act="changelog" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px">更新日志</button> · 最近更新 ${+CHANGES[0].d.slice(5,7)}月${+CHANGES[0].d.slice(8)}日 · ${esc(CHANGES[0].t)} · 版本 ${buildLabel()}</p>
+  <button class="btn line" data-act="forceupd" style="margin-top:8px">检查更新</button>
   </div></section>`;
 }
 
@@ -1560,6 +1561,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02l',d:'2026-12-02',t:'检查更新按钮',i:['主页设置底部、日记设置的「账号」页都有「检查更新」，点一下直接换成最新版','设置里能看到当前版本时间','往下拉刷新时也会顺便检查新版本','修好了更新卡在旧版的问题：有网时总是先拿最新版']},
 {v:'2026-12-02k',d:'2026-12-02',t:'打开就是最新版',i:['打开 Lyra 时如果有新版本，会马上自动换成新版，不用再手动刷新','正在打字时不会自动刷新，只会提示']},
 {v:'2026-12-02j',d:'2026-12-02',t:'图标多了一百个，回顾再加料',i:['「我的」网站图标从 19 个加到 120 个，还能搜：输「化学」「飞机」「音乐」就找到','回顾的热力图修好了，写得越多格子越亮','去掉「什么时候写」','新增「每月一句」：每个月最长那篇的第一句话，点开就是那篇','新增「字数一点点堆起来」：今年字数的累积曲线','新增「开心的日子」：心情是愉快、非常愉快的那些天']},
 {v:'2026-12-02i',d:'2026-12-02',t:'回顾里多了好玩的东西',i:['一整年的热力图：每天写了多少一格一格看，点格子跳到那天','什么时候写：24 小时和星期分布，看你是夜猫子还是早起写手','今年最常写的词，点词就搜出所有提到它的日记','纪录：最长的一篇、今年第一篇、写得最晚的一篇、写得最多的一天','「随机翻一篇」，随手打开一篇以前的日记','DDL 不再折叠，全部展开']},
@@ -1611,7 +1613,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
     const p=Math.min(1,d/90);el.style.opacity=p;el.style.transform=`translateY(${Math.min(d*.6,64)-70+64*0}px) rotate(${d*3}deg)`;if(d>90&&!el.dataset.h){el.dataset.h=1;haptic(10)}},{passive:true});
   document.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;delete el.dataset.h;
     if(d>90&&typeof refreshFromCloud==='function'&&S&&S.account){busy=true;el.classList.add('go');el.style.transform='translateY(0)';el.style.opacity=1;
-      try{await refreshFromCloud(S.account,true)}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
+      try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
 /* phone: swipe from the left edge to close the entry, like iOS */
@@ -1622,9 +1624,15 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796225573';let lastChk=0;
+const BUILD='1796225724';let lastChk=0;
+async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
+  if(m&&m[1]===BUILD){toast('已经是最新版');return}
+  try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}
+  location.replace(location.pathname+'?r='+Date.now())}catch(e){toast('没连上网，稍后再试')}}
+const buildLabel=()=>{const d=new Date(+BUILD*1000);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
-  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open('lyra-v4');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
+  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open('lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
   if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
@@ -2175,7 +2183,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
     else if(a==='paste')pasteImport();
-    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='changelog')changelog();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
+    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='changelog')changelog();else if(a==='forceupd')forceUpdate();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
     else if(a==='logout')logout();else if(a==='chpw')changePassword();else if(a==='delacc')deleteAccount();
     else if(a==='calprev'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()-1,1);render()}
     else if(a==='calnext'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+1,1);render()}

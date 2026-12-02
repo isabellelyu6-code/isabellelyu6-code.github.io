@@ -1,7 +1,7 @@
 // Lyra service worker: makes the app installable and lets the pages open offline.
-// Pages open straight from the cache (instant), and the newest version is fetched in the background for next time;
-// the page itself shows "有新版本" when one is waiting. Data never goes through here.
-const CACHE = 'lyra-v4';
+// Pages come from the network when it answers within a moment (so a new version shows up right away),
+// and from the cache when offline or the network is slow. Data never goes through here.
+const CACHE = 'lyra-v5';
 const SHELL = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -21,12 +21,12 @@ self.addEventListener('fetch', e => {
   const base = new URL('./', self.location).pathname;
   if (same && !(u.pathname === base || u.pathname.startsWith(base + 'journal') || u.pathname.startsWith(base + 'icons/') || /^(index\.html|manifest\.webmanifest|icon\.svg|sw\.js)$/.test(u.pathname.slice(base.length)))) return;
   if (same) {
-    const net = fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
+    const net = fetch(r.url, {cache: 'no-store', credentials: 'same-origin'}).then(res => {
+      if (res.ok && !u.search) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
       return res;
     });
-    e.waitUntil(net.catch(() => {}));
-    e.respondWith(caches.match(r, {ignoreSearch: true}).then(m => m || net.catch(() => caches.match('./'))));
+    const slow = new Promise(ok => setTimeout(ok, 2500)).then(() => caches.match(r, {ignoreSearch: true}));
+    e.respondWith(Promise.race([net.catch(() => null), slow]).then(res => res || net.catch(() => null)).then(res => res || caches.match(r, {ignoreSearch: true})).then(res => res || caches.match('./')));
   } else {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
