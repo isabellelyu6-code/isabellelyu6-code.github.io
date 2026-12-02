@@ -605,14 +605,14 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 /*/UXCSS*/
 /* 回顾 fun bits */
 .heatw{padding:12px 12px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.heatw::-webkit-scrollbar{display:none}
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;width:100%}
+.heat{display:grid;grid-auto-flow:column;--cell:calc((min(100cqw, var(--n) * 15px) - (var(--n) - 1) * 2px) / var(--n));grid-template-rows:repeat(7,var(--cell));grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;width:100%}
 .heatm{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:10.5px;color:var(--mut);margin-bottom:4px;height:14px}.heatm span{white-space:nowrap}
 .heat>*{width:100%;aspect-ratio:1;border-radius:22%;border:0;padding:0;display:block;min-width:0}
 .h0,.hx{background:var(--bg2)}.hx{visibility:hidden}
 .hgrid .h0,.heatlg .h0{background:color-mix(in srgb,var(--ink) 7%,transparent)!important}.hgrid .hl1,.heatlg .hl1{background:color-mix(in srgb,var(--acc) 30%,var(--card))!important}.hgrid .hl2,.heatlg .hl2{background:color-mix(in srgb,var(--acc) 52%,var(--card))!important}.hgrid .hl3,.heatlg .hl3{background:color-mix(in srgb,var(--acc) 76%,var(--card))!important}.hgrid .hl4,.heatlg .hl4{background:var(--acc)!important}
-.hmons{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 12px}
-.hmh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.hmh b{font-family:var(--hf);font-size:13.5px}.hmh span{font-size:11px;color:var(--mut)}
-.hgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.hmons{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,80px));justify-content:space-between;gap:12px 8px}
+.hmh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.hmh b{font-family:var(--hf);font-size:12.5px}.hmh span{font-size:11px;color:var(--mut)}
+.hgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.5px}
 .hgrid>*{aspect-ratio:1;border-radius:25%;border:0;padding:0;display:block;min-width:0;-webkit-appearance:none;appearance:none}
 .hgrid .hx{visibility:hidden}.hgrid .hf{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 10%,transparent)}
 .hgrid button{cursor:pointer}@media(hover:hover){.hgrid button:hover{box-shadow:0 0 0 1.5px var(--ink)}}
@@ -655,9 +655,29 @@ button.rec:hover{border-color:var(--acc);transform:translateY(-2px)}
 .as-quote .qt span{display:block;font-family:var(--bf,inherit);font-size:12px;color:var(--mut);margin-top:6px}.as-quote .qt:hover{color:var(--acc)}
 .as-words{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.as-words button{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2,var(--bg2));color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.as-words button:hover{border-color:var(--acc);color:var(--acc)}
 
-.vback{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 14px 0 8px;margin:6px 0 4px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:20;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 16px -10px rgba(0,0,0,.6)}
-.vback svg{width:17px;height:17px}.vback:active{transform:scale(.94)}
-@media(min-width:900px){.vback{margin-left:clamp(16px,4vw,48px)}}
+.vback{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 12px 0 6px;margin:0 12px 0 0;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:var(--bf,inherit);font-size:14px;font-weight:600;font-style:normal;letter-spacing:0;line-height:1;vertical-align:.32em;cursor:pointer;transition:transform .2s,border-color .2s}
+.vback svg{width:17px;height:17px}.vback:hover{border-color:var(--acc);color:var(--acc)}.vback:active{transform:scale(.94)}
+.vback2{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 85%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);box-shadow:0 8px 22px -8px rgba(0,0,0,.6);opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
+.vback2.on{opacity:1;transform:none;pointer-events:auto}.vback2 svg{width:20px;height:20px}
+@media(min-width:900px){.vback2{bottom:28px;left:calc(var(--railW,300px) + 20px)}}
+body.editing .vback2{display:none}
+
+#swTip{position:fixed;left:0;top:50%;z-index:95;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--mut);opacity:0;transform:translate(-48px,-50%);pointer-events:none;box-shadow:0 8px 20px -8px rgba(0,0,0,.6);transition:background-color .15s,color .15s}
+#swTip svg{width:22px;height:22px}#swTip.go{background:var(--acc);color:var(--accInk,#06251d);border-color:var(--acc)}
+@media(min-width:900px){.vback{display:none}}
+
+/* year strip */
+.heatw{padding:12px 12px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);container-type:inline-size}
+.heatm,.heat{width:100%;max-width:calc(var(--n) * 15px)}
+.heatm{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:10.5px;color:var(--mut);margin-bottom:4px;height:14px;overflow:hidden}.heatm span{white-space:nowrap;overflow:hidden}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}
+.heat>*{display:block;width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;box-sizing:border-box;border-radius:22%;font-size:0;line-height:0;-webkit-appearance:none;appearance:none}
+.heat .hx{visibility:hidden}.heat .h0{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.heat .hl1{background:color-mix(in srgb,var(--acc) 30%,var(--card))}.heat .hl2{background:color-mix(in srgb,var(--acc) 52%,var(--card))}.heat .hl3{background:color-mix(in srgb,var(--acc) 76%,var(--card))}.heat .hl4{background:var(--acc)}
+.heat button{cursor:pointer}.heat button:focus{outline:none}@media(hover:hover){.heat button:hover{box-shadow:0 0 0 1.5px var(--ink)}}
+.heatw .heatlg{margin-top:10px}
+.heatw .hhalf{display:none}.heatw .hhalf+.hhalf{margin-top:10px}
+@container (max-width:520px){.heatw .hfull{display:none}.heatw .hhalf{display:block}}
 
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
@@ -1266,9 +1286,22 @@ function nav(fn){const b=navSnap();fn();const a=navSnap();if(a.v!==b.v||a.nb!==b
 function goBack(fromPop){if(!$('#modal').hidden){closeModal();return}if(!$('#editor').hidden&&innerWidth<900){closeEditor();return}
   const b=S.back.pop();if(!b){vbackUI();return}S.view=b.v;S.nb=b.nb;S.q=b.q;S.day=b.day;render();const q=$('#q');if(q)q.value=S.q;swap(-1);requestAnimationFrame(()=>scrollTo(0,b.y||0));if(!fromPop)try{S.ignorePop=true;history.back()}catch(e){}}
 addEventListener('popstate',()=>{if(S.ignorePop){S.ignorePop=false;return}if(S.back.length||!$('#modal').hidden||(!$('#editor').hidden&&innerWidth<900))goBack(true)});
-function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback');const on=S.back.length>0;
-  if(!on){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='vback';b.className='vback';b.dataset.act='vback';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>返回'}
-  if(m.firstElementChild!==b)m.prepend(b)}
+/* 「‹ Lyra」 in front of the title goes home; swiping right (or the phone/browser back) goes to the previous page */
+function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback2');
+  const ch='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+  if(!b){b=document.createElement('button');b.id='vback';b.className='vback';b.dataset.act='gohome';b.setAttribute('aria-label','回到 Lyra 主页');b.innerHTML=ch+'<span>Lyra</span>'}
+  const h=m.querySelector('h1,h2.disp');if(h){if(h.firstElementChild!==b)h.prepend(b)}else if(m.firstElementChild!==b)m.prepend(b);
+  if(!f){f=document.createElement('button');f.id='vback2';f.className='vback2';f.dataset.act='gohome';f.setAttribute('aria-label','回到 Lyra 主页');f.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg>';document.body.appendChild(f)}
+  if(!vbackUI.io&&'IntersectionObserver' in window)vbackUI.io=new IntersectionObserver(en=>{const x=$('#vback2');if(x)x.classList.toggle('on',!en[0].isIntersecting)});
+  if(vbackUI.io){vbackUI.io.disconnect();vbackUI.io.observe(b)}}
+(function swipeBack(){let x0=null,y0=0,dx=0,on=false;const tip=document.createElement('div');tip.id='swTip';tip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';document.body.appendChild(tip);
+  const ok=()=>S.back.length>0&&$('#editor').hidden&&$('#modal').hidden;
+  document.addEventListener('touchstart',e=>{if(!ok()||e.touches.length>1||e.target.closest('input,textarea,.chips,.nbtabs,.wcloud,.hmons,[data-noswipe]'))return;const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;on=false},{passive:true});
+  document.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;const dy=Math.abs(t.clientY-y0);
+    if(!on){if(dy>14&&dy>Math.abs(dx)){x0=null;return}if(dx>16)on=true;else return}const p=Math.min(1,dx/110);tip.style.opacity=p;tip.style.transform=`translate(${Math.min(dx*.5,56)-48}px,-50%) scale(${.7+p*.3})`;tip.classList.toggle('go',dx>110)},{passive:true});
+  document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const go=on&&dx>110;on=false;tip.style.opacity=0;tip.style.transform='';tip.classList.remove('go');if(go){haptic();goBack()}},{passive:true});
+  /* two-finger swipe on a trackpad */
+  let acc=0,t=0;addEventListener('wheel',e=>{if(!ok()||Math.abs(e.deltaX)<Math.abs(e.deltaY)*1.5)return;const now=Date.now();if(now-t>300)acc=0;t=now;acc+=e.deltaX;if(acc<-160){acc=0;t=now+600;goBack()}},{passive:true})})();
 function render(){
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
@@ -1406,11 +1439,15 @@ function funBuild(ys){
   const per={};ys.forEach(e=>{const k=e.date.slice(0,10);per[k]=(per[k]||0)+wd(e)});const vals=Object.values(per).sort((a,b)=>a-b);const q=p=>vals[Math.floor((vals.length-1)*p)]||1;
   const lv=n=>!n?0:n<=q(.25)?1:n<=q(.5)?2:n<=q(.8)?3:4;
   const y=S.year,start=new Date(y,0,1),off=(start.getDay()+6)%7,end=y===new Date().getFullYear()?new Date():new Date(y,11,31);
-  /* twelve little month calendars: bigger squares than one long strip, and they fit a phone */
-  let mon='';for(let m=0;m<12;m++){const d1=new Date(y,m,1);if(d1>end)break;const dim=new Date(y,m+1,0).getDate();let c='';for(let i=0;i<(d1.getDay()+6)%7;i++)c+='<i class="hx"></i>';
-    for(let d=1;d<=dim;d++){const dt=new Date(y,m,d);if(dt>end){c+='<i class="hf"></i>';continue}const k=dayKey(dt),n=per[k]||0;c+=n?`<button class="hl${lv(n)}" data-day="${k}" title="${m+1}/${d} · ${n} 字"></button>`:`<i class="h0" title="${m+1}/${d}"></i>`}
-    const tot=Object.entries(per).filter(([k])=>k.startsWith(`${y}-${pad(m+1)}`)).length;mon+=`<div class="hmon"><div class="hmh"><b>${m+1}月</b><span>${tot}天</span></div><div class="hgrid">${c}</div></div>`}
-  const heat=`<h3>一整年</h3><div class="heatw"><div class="hmons">${mon}</div></div><div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div>`;
+  /* one strip, a column per week; on narrow screens the same year is split into two half-year rows */
+  const strip=(s0,e0,cls)=>{const o=(s0.getDay()+6)%7,nc=Math.ceil((o+Math.round((e0-s0)/864e5)+1)/7);let ml='',cs='';
+    for(let m=s0.getMonth();m<12;m++){const d1=new Date(y,m,1);if(d1>e0)break;const col=Math.floor((o+Math.round((d1-s0)/864e5))/7);if(col<=nc-3||m===s0.getMonth())ml+=`<span style="grid-column:${col+1}/span 3">${m+1}月</span>`}
+    for(let i=0;i<o;i++)cs+='<i class="hx"></i>';
+    for(let d=new Date(s0);d<=e0;d.setDate(d.getDate()+1)){const k=dayKey(d),n=per[k]||0;cs+=n?`<button class="hl${lv(n)}" data-day="${k}" title="${d.getMonth()+1}/${d.getDate()} · ${n} 字"></button>`:`<i class="h0" title="${d.getMonth()+1}/${d.getDate()}"></i>`}
+    return`<div class="hs ${cls}" style="--n:${nc}"><div class="heatm">${ml}</div><div class="heat">${cs}</div></div>`};
+  const mid=new Date(y,6,1),h1e=end<mid?end:new Date(y,5,30);
+  const halves=strip(start,h1e,'hhalf')+(end>=mid?strip(mid,end,'hhalf'):'');
+  const heat=`<h3>一整年</h3><div class="heatw">${strip(start,end,'hfull')}${halves}<div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div></div>`;
   /* favourite words */
   let wordsHtml='';try{if(window.Intl&&Intl.Segmenter){const seg=new Intl.Segmenter('zh',{granularity:'word'}),cnt=new Map();
     for(const e of ys){const t=mdPlain(e.body||'');for(const x of seg.segment(t)){if(!x.isWordLike)continue;const w=x.segment.toLowerCase();if(w.length<2||STOPW.has(w)||/^\d+$/.test(w))continue;cnt.set(w,(cnt.get(w)||0)+1)}}
@@ -1621,6 +1658,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02s',d:'2026-12-02',t:'右滑回上一页，「‹ Lyra」回主页，一整年改回一条',i:['日记里在屏幕上往右滑（电脑上触控板两指往右划）就回到上一页','标题旁的「‹ Lyra」改成直接回 Lyra 主页，往下滚以后左下角有个圆的主页按钮；电脑上不显示这个按钮','一整年改回原来那一条，格子变小、都是正方形；手机上分成上半年和下半年两行，不会挤成细条']},
 {v:'2026-12-02r',d:'2026-12-02',t:'日记里能返回上一页，一整年换成 12 个小月历',i:['日记里切到别的页面、分区、某一天、点了某个词之后，左上角出现「‹ 返回」，一步步退回去','安卓和电脑浏览器的返回键也一样能用','一整年改成 12 个小月历，格子是正方形，手机上也看得清','手机上点过的格子不会再留下奇怪的框']},
 {v:'2026-12-02q',d:'2026-12-02',t:'修好成绩被覆盖的问题，加成绩历史',i:['修好一个会让旧数据盖掉新成绩的问题：打开时先显示本机内容那一步，不再往云端写任何东西','没网时攒着的修改，联网上传前会先看云端是不是更新，更新就不覆盖','成绩每次改动都会自动留一个版本（最多 40 个）','成绩旁边的「历史版本」：能看到每个版本和每周备份里填过的分数，「补回来」只填回现在空着的分数']},
 {v:'2026-12-02p',d:'2026-12-02',t:'一整年的格子不再乱跳',i:['热力图改成自动铺满宽度，一眼看完整年，不用左右滑','上面标了月份','鼠标放上去只描个边，不再放大抖动']},
@@ -1690,7 +1728,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796236658';let lastChk=0;
+const BUILD='1796237257';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -2246,6 +2284,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='selmode'){S.sel=S.sel?null:new Set();render();renderSel()}
     else if(a==='clearday'){S.day=null;render()}
     else if(a==='vback'){goBack()}
+    else if(a==='gohome'){location.href=HOME_URL}
     else if(a==='clearall'){S.q='';S.day=null;S.f={fav:false,photo:false,mood:''};render()}
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
