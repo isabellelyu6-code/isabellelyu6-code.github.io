@@ -14,7 +14,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lyra">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet"></noscript>
 <style>
 /* VOICE: personal, calm, a bit nerdy — a student's own command centre, sharing the palette of her Nordic trip page
    IDEA: a terminal window on a polar-night desk: one prompt line runs everything, panels around it are the screens it opens
@@ -415,7 +418,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .modal:not([hidden]){animation:fdIn .2s ease-out}
 .modal .box{animation:mIn .34s var(--spring)}.modal .box.still{animation:none}
 #weekv:not([hidden]){animation:sheetUp .38s var(--ease)}
-.rv{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+.rv{animation:rise .45s var(--ease) both;animation-delay:calc(var(--i,0)*35ms)}
 .site{transition:border-color .2s,transform .25s var(--spring),background-color .2s,box-shadow .25s}
 .site:hover{box-shadow:0 10px 26px -14px color-mix(in srgb,var(--c) 70%,transparent)}
 .site:hover .ic{transform:scale(1.07) rotate(-3deg)}.site .ic{transition:transform .3s var(--spring)}
@@ -423,7 +426,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .btn{transition:transform .2s var(--spring),filter .2s,background-color .2s,border-color .2s}.btn:active{transform:scale(.95)}
 .chip{transition:background-color .2s,border-color .2s,color .2s,transform .2s var(--spring)}.chip:active{transform:scale(.94)}
 input[type=checkbox]:checked{animation:pop .3s var(--spring)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:var(--ease)}
 body.nomo *,body.nomo *::before,body.nomo *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.rv,.modal .box,#weekv{animation:none!important}}
 
@@ -456,6 +459,68 @@ body.ss-list .site b{font-weight:500}
 .laypick button{display:grid;gap:6px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;text-align:center}
 .laypick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .laypick svg{width:100%;height:auto;display:block;border-radius:6px;background:var(--bg2)}
+/*SKINS*/
+/* ===== 风格 skins (set on the home page, shared with the journal) ===== */
+/* 玻璃 glass: colour light behind frosted panels */
+body.sk-glass{background:radial-gradient(42% 38% at 15% 18%,color-mix(in srgb,var(--acc) 34%,transparent),transparent 72%),radial-gradient(36% 32% at 88% 12%,color-mix(in srgb,#b49cff 30%,transparent),transparent 72%),radial-gradient(46% 42% at 72% 88%,color-mix(in srgb,#ff9fc4 22%,transparent),transparent 72%),radial-gradient(40% 40% at 8% 92%,color-mix(in srgb,#7cc4ff 24%,transparent),transparent 72%),var(--bg)!important;background-attachment:fixed!important;background-size:140% 140%!important;animation:glassdrift 30s ease-in-out infinite alternate}
+@keyframes glassdrift{from{background-position:0% 0%}to{background-position:100% 60%}}
+body.sk-glass :is(.band,.bar,.rail,#rail,.aside,#aside,.jside,main,.lower,#app){background:transparent!important}
+body.sk-glass :is(.rail,#rail,.aside,#aside,.jside){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 35%,transparent)!important}
+body.sk-glass :is(.tile,.site,.card,.card>div:last-child,.hero .prompt,.stat,.as-card,.panel,.search,.gcard,.wk,.chip,.btn.line,.nbtab,.misscard,#modalBox,.modal .box,#weekv .wv-grid,.laypick button){background:color-mix(in srgb,var(--card) 42%,transparent)!important;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-color:rgba(255,255,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px -18px rgba(0,0,0,.6)}
+body.sk-glass.light :is(.tile,.site,.card>div:last-child,.stat,.chip,.btn.line){background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.8)!important}
+body.sk-glass :is(.tile,.site,.card>div:last-child,.as-card,.stat,.gcard){border-radius:22px}
+body.sk-glass .list:not(.lay-cards) .card{background:none!important;backdrop-filter:none;box-shadow:none;border-color:var(--line)!important}
+
+/* 杂志 magazine: big type, hairlines, no boxes */
+body.sk-mag{--r:0px}
+body.sk-mag :is(.tile,.site,.card>div:last-child,.stat,.as-card,.gcard,.panel,.hero .prompt){background:none!important;border:0!important;border-top:1px solid var(--ink)!important;border-radius:0!important;box-shadow:none!important}
+body.sk-mag .list.lay-cards .card{background:none!important;border:0!important;border-top:2px solid var(--ink)!important;border-radius:0!important}
+body.sk-mag :is(.chip,.btn,.nbtab,.search){border-radius:0!important}
+body.sk-mag .btn.pri{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+body.sk-mag .disp,body.sk-mag h1,body.sk-mag .sh h2{font-family:var(--hf);font-style:italic;letter-spacing:-.02em}
+body.sk-mag .sh h2.disp{font-size:clamp(34px,5vw,56px);font-weight:900}
+body.sk-mag main{counter-reset:sec}
+body.sk-mag main section.s>.sh h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero) " — ";font-size:.42em;font-style:normal;color:var(--acc);vertical-align:.55em;letter-spacing:.1em}
+body.sk-mag .clock b{font-family:var(--hf);font-weight:900;font-style:italic}
+body.sk-mag .site{padding-left:0!important}body.sk-mag .site .ic{background:none!important;border:1px solid currentColor}
+body.sk-mag .month{text-transform:uppercase;letter-spacing:.14em;font-size:13px!important;font-style:normal;border-bottom:1px solid var(--ink);padding-bottom:6px}
+body.sk-mag .card h3{font-size:22px!important;font-style:italic}
+body.sk-mag .hero h1{font-size:clamp(40px,7vw,76px)!important}
+
+/* 终端 terminal: monospace, square, phosphor glow */
+body.sk-term{--hf:"JetBrains Mono",ui-monospace,Menlo,Consolas,"Noto Sans SC",monospace;--bf:"JetBrains Mono",ui-monospace,Menlo,Consolas,"Noto Sans SC",monospace;font-family:var(--bf)}
+body.sk-term *{border-radius:2px!important}
+body.sk-term :is(.dot,.card::before){border-radius:50%!important}
+body.sk-term :is(.tile,.site,.card>div:last-child,.stat,.as-card,.gcard,.panel,.chip,.btn,.search,.nbtab,#modalBox,.modal .box){border-style:dashed!important;box-shadow:none!important}
+body.sk-term :is(h1,h2,h3,.disp){font-family:var(--hf)!important;font-style:normal!important;letter-spacing:0!important}
+body.sk-term .sh h2.disp::before,body.sk-term .hero h1::before,body.sk-term .section>h2::before{content:"> ";color:var(--acc)}
+body.sk-term .sh h2.disp::after,body.sk-term .hero h1::after{content:"_";color:var(--acc);animation:tblink 1.1s steps(1) infinite}
+@keyframes tblink{50%{opacity:0}}
+body.sk-term :is(.clock b,.big,.d b,.stat b){text-shadow:0 0 12px color-mix(in srgb,var(--acc) 55%,transparent);color:var(--acc)}
+body.sk-term::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.12) 2px 3px);mix-blend-mode:multiply}
+body.sk-term .btn.pri{background:transparent!important;color:var(--acc)!important;border:1px solid var(--acc)!important}
+body.sk-term .btn.pri::before{content:"[ "}body.sk-term .btn.pri::after{content:" ]"}
+
+/* 纸张 paper: warm paper, ink, little shadows */
+body.sk-paper{--bg:#f2ece0;--bg2:#ebe3d3;--card:#fbf8f1;--card2:#f4eee2;--line:#d9cfbd;--ink:#2b2620;--ink2:#4a4237;--mut:#857a69;--bgG:#ebe3d3;--hero:#f2ece0;color:var(--ink);background:var(--bg) radial-gradient(circle at 1px 1px,rgba(80,60,30,.13) 1px,transparent 0) 0 0/22px 22px!important}
+body.sk-paper .band,body.sk-paper .bar,body.sk-paper .rail,body.sk-paper #rail{background:transparent!important}
+body.sk-paper :is(.tile,.site,.card>div:last-child,.stat,.as-card,.gcard,.panel,#modalBox,.modal .box){background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 8px 18px -12px rgba(70,50,20,.35)!important}
+body.sk-paper .list.lay-cards .card{background:var(--card)!important;box-shadow:0 8px 18px -12px rgba(70,50,20,.35)}
+body.sk-paper .list.lay-cards .card:nth-child(3n+1){transform:rotate(-.6deg)}body.sk-paper .list.lay-cards .card:nth-child(3n+2){transform:rotate(.5deg)}
+body.sk-paper .site:nth-child(odd){transform:rotate(-.5deg)}body.sk-paper .site:nth-child(even){transform:rotate(.4deg)}
+body.sk-paper .site:hover,body.sk-paper .list.lay-cards .card:hover{transform:rotate(0) translateY(-3px)}
+body.sk-paper .tile::after{content:"";position:absolute;top:-9px;left:50%;width:70px;height:18px;margin-left:-35px;background:color-mix(in srgb,var(--acc) 35%,rgba(255,255,255,.5));transform:rotate(-2deg);opacity:.75}
+body.sk-paper .tile{position:relative}
+body.sk-paper :is(.disp,h1,h2,h3,.clock,.clock b,.clock span,.hl,.hl *){color:var(--ink);text-shadow:none!important}
+body.sk-paper .btn.pri{background:var(--ink)!important;color:#fbf8f1!important}
+body.sk-paper :is(input,textarea,select){color:var(--ink)}
+body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35}
+.skinpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.skinpick button{padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;overflow:hidden;text-align:center}
+.skinpick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.skinpick i{display:block;height:54px;font-style:normal;display:grid;place-items:center;font-size:18px}
+.skinpick span{display:block;padding:6px 0 7px}
+/*/SKINS*/
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -620,6 +685,7 @@ let OFFLINE=false;
 const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout|ECONN/i.test(String((e&&(e.message||e.details))||e));
 function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)throw r.error;return r.data};return{
   async open(){return this},
+  async cachedRows(k){try{return await RowCache.get('all:'+k)}catch(e){return null}},
   async all(k){await this.flush().catch(()=>{});try{const out=[];for(let f=0;f<100000;f+=500){const d=chk(await T().select('id,iv,ct').eq('kind',k).order('id').range(f,f+499));out.push(...d);if(d.length<500)break}RowCache.set('all:'+k,out);OFFLINE=false;return out}
     catch(e){const c=await RowCache.get('all:'+k);if(c){OFFLINE=true;return c}throw e}},
   async get(k,id){try{const r=chk(await T().select('id,iv,ct').eq('kind',k).eq('id',id).maybeSingle());RowCache.set('one:'+k+'/'+id,r);return r}
@@ -650,6 +716,7 @@ function makeEncrypted(raw,key){return{
   async dec(r){try{return JSON.parse(TD.decode(await open_(key,r)))}catch(e){return null}},
   async all(k,prog){const rows=await raw.all(k,prog);const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);if(rows.length&&!out.length)throw new Error('decrypt');return out},
   async get(k,id){const r=await raw.get(k,id);return r?this.dec(r):null},
+  async cachedAll(k){if(!raw.cachedRows)return null;const rows=await raw.cachedRows(k);if(!rows)return null;const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);return rows.length&&!out.length?null:out},
   async put(k,o){const e=await seal(key,TE.encode(JSON.stringify(o)));return raw.put(k,{id:o.id,v:1,...e})},
   del(k,id){return raw.del(k,id)}
 }}
@@ -726,6 +793,7 @@ $('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const go
 const HK={sites:'hubSites',plans:'hubPlans',work:'hubWork',meta:'hubMeta'};
 const DB={
   all:k=>Store.all(HK[k]),
+  cached:k=>Store.cachedAll?Store.cachedAll(HK[k]):null,
   put(k,o){const c=JSON.parse(JSON.stringify(o));return track(()=>Store.put(HK[k],c)).catch(()=>{})},
   del(k,id){return track(()=>Store.del(HK[k],id)).catch(()=>{})}
 };
@@ -748,7 +816,9 @@ async function enterAccount(acc,key,isNew,quiet){
   Object.assign(S,{tt:[],trip:null,sites:[],plans:[],work:[],meta:[],ready:false});
   $('#auth').hidden=true;$('#app').hidden=false;$('#acctBtn').textContent=acc.name+' · 账号';
   if(!quiet)$('#sites').innerHTML='<div class="empty"><span class="spin"></span> 正在打开…</div>';
-  try{for(const k of ['sites','plans','work','meta'])S[k]=await DB.all(k)}
+  /* open instantly from this device's copy, then check the cloud in the background */
+  let fromCache=false;try{const c=await Promise.all(['sites','plans','work','meta'].map(k=>DB.cached(k)));if(c.every(Array.isArray)&&c[3].length){[S.sites,S.plans,S.work,S.meta]=c;fromCache=true}}catch(e){}
+  if(!fromCache)try{const r=await Promise.all(['sites','plans','work','meta'].map(k=>DB.all(k)));[S.sites,S.plans,S.work,S.meta]=r}
   catch(e){$('#sites').innerHTML='<div class="empty">内容暂时没加载出来（数据还在）。 <button class="btn line" data-act="retry">再试一次</button></div>';return}
   S.sites.forEach(x=>{if(MAPC[x.color])x.color=MAPC[x.color];if(!ICONS[x.icon])x.icon=iconKey(x)});
   if(!S.meta.find(x=>x.id==='seed')){
@@ -773,9 +843,13 @@ async function enterAccount(acc,key,isNew,quiet){
     for(const x of S.sites)if(/^https:\/\/claude\.ai\/artifact\//.test(x.url||'')&&/北欧/.test(x.name||'')){x.url='https://isabellelyu6-code.github.io/christmas-nordic/';await DB.put('sites',x)}
     const g=S.meta.find(x=>x.id==='grades'),c5=g&&g.mods.find(m=>m.code==='CHEM0005'),li=c5?c5.parts.findIndex(p=>p.n==='Lab'&&+p.w===20):-1;
     if(li>=0){c5.parts.splice(li,1,{n:'Lab · Worksheet D',w:5.5,s:''},{n:'Lab · Worksheet F',w:5.5,s:''},{n:'Lab · Practical E test',w:1,s:''},{n:'Lab · Moodle test',w:8,s:''});await DB.put('meta',g)} }
-  deriveMeta();applySettings();S.ready=true;SY.last=Date.now();renderAll();renderSync();loadInbox();startRealtime();reveal();setTimeout(whatsNew,1500);setTimeout(autoBackup,4000);
+  deriveMeta();applySettings();S.ready=true;SY.last=Date.now();renderAll();renderSync();loadInbox();startRealtime();reveal();if(fromCache)setTimeout(()=>refreshFromCloud(acc),300);setTimeout(whatsNew,1500);setTimeout(autoBackup,4000);
   if(!quiet&&OFFLINE)toast('离线模式：显示的是这台设备上次同步的内容');
 }
+async function refreshFromCloud(acc){try{const r=await Promise.all(['sites','plans','work','meta'].map(k=>DB.all(k)));if(S.account!==acc||OFFLINE)return;
+    const sig=a=>JSON.stringify(a.map(o=>JSON.stringify(o)).sort());let ch=false;
+    ['sites','plans','work','meta'].forEach((k,i)=>{if(sig(S[k])!==sig(r[i])){S[k]=r[i];ch=true}});
+    if(ch){S.sites.forEach(x=>{if(MAPC[x.color])x.color=MAPC[x.color];if(!ICONS[x.icon])x.icon=iconKey(x)});deriveMeta();applySettings();renderAll()}}catch(e){}}
 function deriveMeta(){const tt=S.meta.find(x=>x.id==='timetable'),tr=S.meta.find(x=>x.id==='trip'),st=S.meta.find(x=>x.id==='settings');
   S.tt=Array.isArray(tt&&tt.items)?tt.items:[];S.trip=tr&&tr.start&&tr.end?{name:tr.name||'',start:tr.start,end:tr.end,plan:Array.isArray(tr.plan)?tr.plan:[],url:tr.url||''}:null;
   SET={...structuredClone(DEF_SET),...(st||{}),loc:{...DEF_SET.loc,...((st&&st.loc)||{})}};if(!Array.isArray(SET.order))SET.order=LOWER.slice();if(!Array.isArray(SET.hidden))SET.hidden=[]}
@@ -844,15 +918,16 @@ const MODS=[['sky','天气 · 日出日落'],['terminal','指令框'],['today','
 const LOWER=['sites','plans','work','grades'];
 const zoomOf=st=>Math.min(130,Math.max(75,+st.zoom||({s:92,m:100,l:110}[st.size]||100)));
 const DEF_SET={id:'settings',accent:'#86d9c3',bg:'night',size:'m',headFont:'serif',bodyFont:'sans',loc:{name:'London',lat:51.5246,lng:-0.134,tz:'Europe/London'},clock24:true,unit:'C',name:'Lyra',order:LOWER.slice(),hidden:[]};
+document.querySelectorAll('link[rel=stylesheet][media=print]').forEach(l=>{if(l.sheet)l.media='all';else l.addEventListener('load',()=>l.media='all')});
 let SET=structuredClone(DEF_SET);
 function inkFor(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return'#08261b';const n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?'#0b1a24':'#ffffff'}
 function cacheTheme(){try{const st=document.documentElement.style,v={};for(let i=0;i<st.length;i++){const k=st[i];if(k.startsWith('--'))v[k]=st.getPropertyValue(k)}
-  localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
+  localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad','sk-glass','sk-mag','sk-term','sk-paper','lay-single','lay-panels','lay-compact','ss-icon','ss-list'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
 function applySettings(){
-  const bc=document.body.classList;['lay-auto','lay-single','lay-panels','lay-compact','ss-card','ss-icon','ss-list'].forEach(c=>bc.remove(c));bc.add('lay-'+(SET.layout||'auto'),'ss-'+(SET.siteStyle||'card'));bc.toggle('nomo',SET.motion==='off');
+  const bc=document.body.classList;['lay-auto','lay-single','lay-panels','lay-compact','ss-card','ss-icon','ss-list'].forEach(c=>bc.remove(c));bc.add('lay-'+(SET.layout||'auto'),'ss-'+(SET.siteStyle||'card'));bc.toggle('nomo',SET.motion==='off');['sk-glass','sk-mag','sk-term','sk-paper'].forEach(c=>bc.remove(c));if(SET.skin&&SET.skin!=='def')bc.add('sk-'+SET.skin);
   const st=document.documentElement.style;const a=/^#[0-9a-f]{6}$/i.test(SET.accent)?SET.accent:DEF_SET.accent;st.setProperty('--acc',a);st.setProperty('--accInk',inkFor(a));
   const B=bgPaletteOf(SET)||{...(BGS[SET.bg]||BGS.night)[1]};B['--bgG']=B['--bgG']||B['--bg2'];for(const k in B)if(k.startsWith('--'))st.setProperty(k,B[k]);if(!B.light)['--ink','--ink2','--mut'].forEach(k=>st.removeProperty(k));
-  document.body.classList.toggle('light',!!B.light);if(B.light){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}
+  document.body.classList.toggle('light',!!B.light);if(B.light){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}if(SET.skin==='paper'){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}
   document.body.classList.toggle('nostars',SET.bgStars===false);document.body.classList.toggle('bggrad',!!SET.bgGrad);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',SET.bg==='custom'?(SET.bgColor||'#0f1b2d'):B['--bg']);
   applyFonts(SET);
@@ -884,7 +959,8 @@ function settingsModal(){
   <div class="setg"><h4>背景</h4><div class="chips wrapc">${Object.entries(BGS).map(([k,[n,v]])=>`<button class="chip" data-bg="${k}" aria-pressed="${SET.bg===k}"><span class="dot" style="background:${v['--card2']};outline:1px solid ${v['--line']}"></span>${n}</button>`).join('')}${[['米白','#f4f1ea'],['雾蓝','#e6edf6'],['樱粉','#f8ebee'],['薄荷','#e6f3ec'],['奶茶','#eee3d6']].map(([n,c])=>`<button class="chip" data-bgc="${c}" aria-pressed="${SET.bg==='custom'&&SET.bgColor===c}"><span class="dot" style="background:${c};outline:1px solid #0003"></span>${n}</button>`).join('')}<label class="chip cbg" aria-pressed="${SET.bg==='custom'}"><input type="color" id="bgC" value="${esc(SET.bgColor||'#1a2440')}">自定义颜色</label></div>
     <div class="chips wrapc" style="margin-top:4px"><button class="chip" data-bgstars="1" aria-pressed="${SET.bgStars!==false}">星点</button><button class="chip" data-bggrad="1" aria-pressed="${!!SET.bgGrad}">渐变</button></div>
     </div>
-<div class="setg"><h4>版式</h4><div class="laypick"><button data-lay="auto" aria-pressed="${(SET.layout||'auto')==='auto'}"><svg viewBox="0 0 60 40"><rect x="4" y="4" width="52" height="7" rx="2" fill="currentColor" opacity="0.8"/><rect x="4" y="14" width="30" height="22" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="14" width="19" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="26" width="19" height="10" rx="2" fill="currentColor" opacity="0.55"/></svg>自动</button><button data-lay="single" aria-pressed="${(SET.layout||'auto')==='single'}"><svg viewBox="0 0 60 40"><rect x="14" y="4" width="32" height="7" rx="2" fill="currentColor" opacity="0.8"/><rect x="14" y="14" width="32" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="14" y="24" width="32" height="6" rx="2" fill="currentColor" opacity="0.55"/><rect x="14" y="33" width="32" height="4" rx="2" fill="currentColor" opacity="0.55"/></svg>单栏</button><button data-lay="panels" aria-pressed="${(SET.layout||'auto')==='panels'}"><svg viewBox="0 0 60 40"><rect x="3" y="3" width="54" height="15" rx="4" fill="none" stroke="currentColor" opacity=".7"/><rect x="7" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="3" y="21" width="26" height="16" rx="4" fill="none" stroke="currentColor" opacity=".7"/><rect x="31" y="21" width="26" height="16" rx="4" fill="none" stroke="currentColor" opacity=".7"/></svg>卡片</button><button data-lay="compact" aria-pressed="${(SET.layout||'auto')==='compact'}"><svg viewBox="0 0 60 40"><rect x="4" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="18" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="32" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="46" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="4" y="12" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="18" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="24" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="30" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="36" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/></svg>紧凑</button></div><h4 style="margin-top:14px">网站样式</h4><div class="laypick"><button data-ss="card" aria-pressed="${(SET.siteStyle||'card')==='card'}"><svg viewBox="0 0 60 40"><rect x="4" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="40" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="4" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="40" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/></svg>卡片</button><button data-ss="icon" aria-pressed="${(SET.siteStyle||'card')==='icon'}"><svg viewBox="0 0 60 40"><rect x="6" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="5" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="6" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="5" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="19" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="18" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="19" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="18" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="32" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="31" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="32" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="31" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="45" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="44" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="45" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="44" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/></svg>图标</button><button data-ss="list" aria-pressed="${(SET.siteStyle||'card')==='list'}"><svg viewBox="0 0 60 40"><rect x="6" y="6" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="7" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="14" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="15" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="22" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="23" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="30" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="31" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/></svg>列表</button></div><h4 style="margin-top:14px">动画</h4><div class="chips wrapc"><button class="chip" data-mo="on" aria-pressed="${SET.motion!=='off'}">开</button><button class="chip" data-mo="off" aria-pressed="${SET.motion==='off'}">关</button></div></div>
+<div class="setg"><h4>风格</h4><div class="skinpick"><button data-skin="def" aria-pressed="${(SET.skin||'def')==='def'}"><i style="background:linear-gradient(160deg,#16243a,#0f1a2b);color:#8fd6c0">Aa</i><span>默认</span></button><button data-skin="glass" aria-pressed="${(SET.skin||'def')==='glass'}"><i style="background:radial-gradient(circle at 25% 30%,#7fe0c4aa,transparent 55%),radial-gradient(circle at 80% 70%,#b49cffaa,transparent 55%),#121c2e;color:#fff">◐</i><span>玻璃</span></button><button data-skin="mag" aria-pressed="${(SET.skin||'def')==='mag'}"><i style="background:#111a28;color:#fff;font-family:var(--hf);font-style:italic;font-size:24px;font-weight:900">01</i><span>杂志</span></button><button data-skin="term" aria-pressed="${(SET.skin||'def')==='term'}"><i style="background:#08110d;color:#6dfcb0;font-family:JetBrains Mono,monospace;font-size:15px">&gt;_</i><span>终端</span></button><button data-skin="paper" aria-pressed="${(SET.skin||'def')==='paper'}"><i style="background:#f2ece0 radial-gradient(circle at 1px 1px,rgba(80,60,30,.2) 1px,transparent 0) 0 0/10px 10px;color:#2b2620;font-family:var(--hf)">纸</i><span>纸张</span></button></div><p class="sethint" style="margin:8px 0 0">日记也会一起换。</p></div>
+  <div class="setg"><h4>版式</h4><div class="laypick"><button data-lay="auto" aria-pressed="${(SET.layout||'auto')==='auto'}"><svg viewBox="0 0 60 40"><rect x="4" y="4" width="52" height="7" rx="2" fill="currentColor" opacity="0.8"/><rect x="4" y="14" width="30" height="22" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="14" width="19" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="26" width="19" height="10" rx="2" fill="currentColor" opacity="0.55"/></svg>自动</button><button data-lay="single" aria-pressed="${(SET.layout||'auto')==='single'}"><svg viewBox="0 0 60 40"><rect x="14" y="4" width="32" height="7" rx="2" fill="currentColor" opacity="0.8"/><rect x="14" y="14" width="32" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="14" y="24" width="32" height="6" rx="2" fill="currentColor" opacity="0.55"/><rect x="14" y="33" width="32" height="4" rx="2" fill="currentColor" opacity="0.55"/></svg>单栏</button><button data-lay="panels" aria-pressed="${(SET.layout||'auto')==='panels'}"><svg viewBox="0 0 60 40"><rect x="3" y="3" width="54" height="15" rx="4" fill="none" stroke="currentColor" opacity=".7"/><rect x="7" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="3" y="21" width="26" height="16" rx="4" fill="none" stroke="currentColor" opacity=".7"/><rect x="31" y="21" width="26" height="16" rx="4" fill="none" stroke="currentColor" opacity=".7"/></svg>卡片</button><button data-lay="compact" aria-pressed="${(SET.layout||'auto')==='compact'}"><svg viewBox="0 0 60 40"><rect x="4" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="18" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="32" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="46" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="4" y="12" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="18" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="24" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="30" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="36" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/></svg>紧凑</button></div><h4 style="margin-top:14px">网站样式</h4><div class="laypick"><button data-ss="card" aria-pressed="${(SET.siteStyle||'card')==='card'}"><svg viewBox="0 0 60 40"><rect x="4" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="40" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="4" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="40" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/></svg>卡片</button><button data-ss="icon" aria-pressed="${(SET.siteStyle||'card')==='icon'}"><svg viewBox="0 0 60 40"><rect x="6" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="5" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="6" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="5" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="19" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="18" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="19" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="18" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="32" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="31" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="32" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="31" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="45" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="44" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="45" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="44" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/></svg>图标</button><button data-ss="list" aria-pressed="${(SET.siteStyle||'card')==='list'}"><svg viewBox="0 0 60 40"><rect x="6" y="6" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="7" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="14" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="15" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="22" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="23" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="30" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="31" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/></svg>列表</button></div><h4 style="margin-top:14px">动画</h4><div class="chips wrapc"><button class="chip" data-mo="on" aria-pressed="${SET.motion!=='off'}">开</button><button class="chip" data-mo="off" aria-pressed="${SET.motion==='off'}">关</button></div></div>
   <div class="setg"><h4>字体</h4><p class="sethint" style="margin:0 0 4px">正文</p>${fontChips(SET.bodyFont||'sans',BODY_FONTS,'data-bf','今天')}<p class="sethint" style="margin:8px 0 4px">标题</p>${fontChips(SET.headFont||'serif',HEAD_FONTS,'data-hf','你好')}</div>
   <div class="setg"><h4>缩放 <span class="sethint" id="zoomV" style="font-weight:400">${zoomOf(SET)}%</span></h4><input type="range" id="zoomR" min="75" max="130" step="5" value="${zoomOf(SET)}" style="width:100%;accent-color:var(--acc)" aria-label="缩放">
     <h4 style="margin-top:12px">天气模块 <span class="sethint" id="skyzV" style="font-weight:400">${SET.skyZoom||100}%</span></h4><input type="range" id="skyzR" min="70" max="140" step="5" value="${SET.skyZoom||100}" style="width:100%;accent-color:var(--acc)" aria-label="天气模块缩放"></div>
@@ -904,7 +980,7 @@ function settingsModal(){
     if(d.acc){SET.accent=d.acc;saveSettings();return re()}
     if(d.bg){SET.bg=d.bg;saveSettings();return re()}
     if(d.bgc){SET.bg='custom';SET.bgColor=d.bgc;saveSettings();return re()}
-    if(d.lay){SET.layout=d.lay;saveSettings();return re()}if(d.ss){SET.siteStyle=d.ss;saveSettings();return re()}if(d.mo){SET.motion=d.mo;saveSettings();return re()}
+    if(d.skin){SET.skin=d.skin;saveSettings();return re()}if(d.lay){SET.layout=d.lay;saveSettings();return re()}if(d.ss){SET.siteStyle=d.ss;saveSettings();return re()}if(d.mo){SET.motion=d.mo;saveSettings();return re()}
     if(d.bgstars){SET.bgStars=SET.bgStars===false;saveSettings();return re()}
     if(d.bggrad){SET.bgGrad=!SET.bgGrad;saveSettings();return re()}
     if(d.hf){SET.headFont=d.hf;saveSettings();return re()}
@@ -1437,6 +1513,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02b',d:'2026-12-02',t:'更快更顺，加四种风格',i:['日记列表先画第一屏、往下滑再接着画，切换分区和页面快了十倍左右','打开主页和日记先用这台设备上的内容马上显示，云端在后台核对','字体不再挡住页面显示，手机装到桌面的版本秒开','切页面的动画更短更轻，点完马上能点下一个','新增「风格」：玻璃 / 杂志 / 终端 / 纸张，主页和日记一起换（主页设置 → 风格）']},
 {v:'2026-12-02',d:'2026-12-02',t:'版式和转场动画',i:['主页设置里新增「版式」：自动 / 单栏 / 卡片 / 紧凑','「我的」网站样式：卡片 / 图标（像手机桌面）/ 列表','日记设置里新增列表版式：时间线 / 卡片 / 紧凑','打开时各个模块依次浮现，切换页面和版式有淡入淡出','手机上打开日记从右边滑入，弹窗有弹性动画，按钮按下有回弹','设置里可以把动画关掉（主页设置 → 动画）']},
 {v:'2026-11-29b',d:'2026-11-29',t:'写日记不再有两层滚动',i:['正文框会跟着文字一起变长，整页一起上下滑','拖动分栏或改变窗口大小后也会自动重新撑开']},
 {v:'2026-11-29',d:'2026-11-29',t:'打开网站后能回来',i:['「我的」里的外部网站改成在新页面打开，关掉就回到 Lyra','行程卡片和 DDL 里的链接也一样','日记还是在原页面打开，左上角「← Lyra」返回']},
@@ -1459,7 +1536,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1796169641';let lastChk=0;
+const BUILD='1796170337';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){const n=t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/);toast('有新版本'+(n?'：'+n[1]:''),{label:'刷新',fn:()=>location.reload()});}}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);

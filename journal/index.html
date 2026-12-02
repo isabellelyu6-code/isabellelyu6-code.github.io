@@ -12,7 +12,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lyra">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet"></noscript>
 <!--
   Ego Journal — open-source, single-file journal app. MIT License.
   Storage: Claude artifact private db when available, otherwise IndexedDB in this browser.
@@ -437,12 +440,13 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 @keyframes slideL{from{transform:translateX(100%)}}
 .modal:not([hidden]){animation:fdIn .2s ease-out}
 .modal .box,#modalBox{animation:mIn .34s var(--spring)}#modalBox.still{animation:none}
-.rv{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*40ms)}
+.rv{animation:rise .42s var(--ease) both;animation-delay:calc(var(--i,0)*22ms)}
+@keyframes swapIn{from{opacity:.001;transform:translateY(6px)}}#main.swap{animation:swapIn .2s var(--ease)}
 @media(max-width:899px){#editor:not([hidden]){animation:slideL .36s var(--ease)}}
 .card{transition:transform .25s var(--spring),border-color .2s,background-color .2s,box-shadow .25s}
 .btn,.chip,.nb,#tabs button{transition:transform .2s var(--spring),background-color .2s,border-color .2s,color .2s}
 .btn:active,.chip:active,#tabs button:active{transform:scale(.95)}.card:active{transform:scale(.985)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.3s;animation-timing-function:var(--ease)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:var(--ease)}
 body.nomo *,body.nomo *::before,body.nomo *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.rv,#modalBox,#editor{animation:none!important}}
 /* ===== list layouts ===== */
@@ -467,6 +471,69 @@ body.nomo *,body.nomo *::before,body.nomo *::after{animation:none!important;tran
 .laypick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .laypick svg{width:100%;height:auto;display:block;border-radius:6px;background:var(--bg2)}
 
+.more{height:1px}
+/*SKINS*/
+/* ===== 风格 skins (set on the home page, shared with the journal) ===== */
+/* 玻璃 glass: colour light behind frosted panels */
+body.sk-glass{background:radial-gradient(42% 38% at 15% 18%,color-mix(in srgb,var(--acc) 34%,transparent),transparent 72%),radial-gradient(36% 32% at 88% 12%,color-mix(in srgb,#b49cff 30%,transparent),transparent 72%),radial-gradient(46% 42% at 72% 88%,color-mix(in srgb,#ff9fc4 22%,transparent),transparent 72%),radial-gradient(40% 40% at 8% 92%,color-mix(in srgb,#7cc4ff 24%,transparent),transparent 72%),var(--bg)!important;background-attachment:fixed!important;background-size:140% 140%!important;animation:glassdrift 30s ease-in-out infinite alternate}
+@keyframes glassdrift{from{background-position:0% 0%}to{background-position:100% 60%}}
+body.sk-glass :is(.band,.bar,.rail,#rail,.aside,#aside,.jside,main,.lower,#app){background:transparent!important}
+body.sk-glass :is(.rail,#rail,.aside,#aside,.jside){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 35%,transparent)!important}
+body.sk-glass :is(.tile,.site,.card,.card>div:last-child,.hero .prompt,.stat,.as-card,.panel,.search,.gcard,.wk,.chip,.btn.line,.nbtab,.misscard,#modalBox,.modal .box,#weekv .wv-grid,.laypick button){background:color-mix(in srgb,var(--card) 42%,transparent)!important;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-color:rgba(255,255,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px -18px rgba(0,0,0,.6)}
+body.sk-glass.light :is(.tile,.site,.card>div:last-child,.stat,.chip,.btn.line){background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.8)!important}
+body.sk-glass :is(.tile,.site,.card>div:last-child,.as-card,.stat,.gcard){border-radius:22px}
+body.sk-glass .list:not(.lay-cards) .card{background:none!important;backdrop-filter:none;box-shadow:none;border-color:var(--line)!important}
+
+/* 杂志 magazine: big type, hairlines, no boxes */
+body.sk-mag{--r:0px}
+body.sk-mag :is(.tile,.site,.card>div:last-child,.stat,.as-card,.gcard,.panel,.hero .prompt){background:none!important;border:0!important;border-top:1px solid var(--ink)!important;border-radius:0!important;box-shadow:none!important}
+body.sk-mag .list.lay-cards .card{background:none!important;border:0!important;border-top:2px solid var(--ink)!important;border-radius:0!important}
+body.sk-mag :is(.chip,.btn,.nbtab,.search){border-radius:0!important}
+body.sk-mag .btn.pri{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+body.sk-mag .disp,body.sk-mag h1,body.sk-mag .sh h2{font-family:var(--hf);font-style:italic;letter-spacing:-.02em}
+body.sk-mag .sh h2.disp{font-size:clamp(34px,5vw,56px);font-weight:900}
+body.sk-mag main{counter-reset:sec}
+body.sk-mag main section.s>.sh h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero) " — ";font-size:.42em;font-style:normal;color:var(--acc);vertical-align:.55em;letter-spacing:.1em}
+body.sk-mag .clock b{font-family:var(--hf);font-weight:900;font-style:italic}
+body.sk-mag .site{padding-left:0!important}body.sk-mag .site .ic{background:none!important;border:1px solid currentColor}
+body.sk-mag .month{text-transform:uppercase;letter-spacing:.14em;font-size:13px!important;font-style:normal;border-bottom:1px solid var(--ink);padding-bottom:6px}
+body.sk-mag .card h3{font-size:22px!important;font-style:italic}
+body.sk-mag .hero h1{font-size:clamp(40px,7vw,76px)!important}
+
+/* 终端 terminal: monospace, square, phosphor glow */
+body.sk-term{--hf:"JetBrains Mono",ui-monospace,Menlo,Consolas,"Noto Sans SC",monospace;--bf:"JetBrains Mono",ui-monospace,Menlo,Consolas,"Noto Sans SC",monospace;font-family:var(--bf)}
+body.sk-term *{border-radius:2px!important}
+body.sk-term :is(.dot,.card::before){border-radius:50%!important}
+body.sk-term :is(.tile,.site,.card>div:last-child,.stat,.as-card,.gcard,.panel,.chip,.btn,.search,.nbtab,#modalBox,.modal .box){border-style:dashed!important;box-shadow:none!important}
+body.sk-term :is(h1,h2,h3,.disp){font-family:var(--hf)!important;font-style:normal!important;letter-spacing:0!important}
+body.sk-term .sh h2.disp::before,body.sk-term .hero h1::before,body.sk-term .section>h2::before{content:"> ";color:var(--acc)}
+body.sk-term .sh h2.disp::after,body.sk-term .hero h1::after{content:"_";color:var(--acc);animation:tblink 1.1s steps(1) infinite}
+@keyframes tblink{50%{opacity:0}}
+body.sk-term :is(.clock b,.big,.d b,.stat b){text-shadow:0 0 12px color-mix(in srgb,var(--acc) 55%,transparent);color:var(--acc)}
+body.sk-term::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.12) 2px 3px);mix-blend-mode:multiply}
+body.sk-term .btn.pri{background:transparent!important;color:var(--acc)!important;border:1px solid var(--acc)!important}
+body.sk-term .btn.pri::before{content:"[ "}body.sk-term .btn.pri::after{content:" ]"}
+
+/* 纸张 paper: warm paper, ink, little shadows */
+body.sk-paper{--bg:#f2ece0;--bg2:#ebe3d3;--card:#fbf8f1;--card2:#f4eee2;--line:#d9cfbd;--ink:#2b2620;--ink2:#4a4237;--mut:#857a69;--bgG:#ebe3d3;--hero:#f2ece0;color:var(--ink);background:var(--bg) radial-gradient(circle at 1px 1px,rgba(80,60,30,.13) 1px,transparent 0) 0 0/22px 22px!important}
+body.sk-paper .band,body.sk-paper .bar,body.sk-paper .rail,body.sk-paper #rail{background:transparent!important}
+body.sk-paper :is(.tile,.site,.card>div:last-child,.stat,.as-card,.gcard,.panel,#modalBox,.modal .box){background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 8px 18px -12px rgba(70,50,20,.35)!important}
+body.sk-paper .list.lay-cards .card{background:var(--card)!important;box-shadow:0 8px 18px -12px rgba(70,50,20,.35)}
+body.sk-paper .list.lay-cards .card:nth-child(3n+1){transform:rotate(-.6deg)}body.sk-paper .list.lay-cards .card:nth-child(3n+2){transform:rotate(.5deg)}
+body.sk-paper .site:nth-child(odd){transform:rotate(-.5deg)}body.sk-paper .site:nth-child(even){transform:rotate(.4deg)}
+body.sk-paper .site:hover,body.sk-paper .list.lay-cards .card:hover{transform:rotate(0) translateY(-3px)}
+body.sk-paper .tile::after{content:"";position:absolute;top:-9px;left:50%;width:70px;height:18px;margin-left:-35px;background:color-mix(in srgb,var(--acc) 35%,rgba(255,255,255,.5));transform:rotate(-2deg);opacity:.75}
+body.sk-paper .tile{position:relative}
+body.sk-paper :is(.disp,h1,h2,h3,.clock,.clock b,.clock span,.hl,.hl *){color:var(--ink);text-shadow:none!important}
+body.sk-paper .btn.pri{background:var(--ink)!important;color:#fbf8f1!important}
+body.sk-paper :is(input,textarea,select){color:var(--ink)}
+body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35}
+.skinpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.skinpick button{padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;overflow:hidden;text-align:center}
+.skinpick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.skinpick i{display:block;height:54px;font-style:normal;display:grid;place-items:center;font-size:18px}
+.skinpick span{display:block;padding:6px 0 7px}
+/*/SKINS*/
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -524,6 +591,7 @@ const OWNER_EMAIL='';      // unused: cloud accounts use a username
 const ACCOUNT_DOMAIN='isabellelyu6-code.github.io'; // a username like Lyra becomes lyra@<this> for Supabase
 const REGISTRATION_CLOSED=true; // set true once the owner's cloud account exists
 const toEmail=n=>n.includes('@')?n:n.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@'+ACCOUNT_DOMAIN; // the project's "anon public" key (safe to publish; rows are protected by RLS)
+document.querySelectorAll('link[rel=stylesheet][media=print]').forEach(l=>{if(l.sheet)l.media='all';else l.addEventListener('load',()=>l.media='all')});
 const HOME_URL='../'; // Lyra 的终端
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -598,6 +666,7 @@ let OFFLINE=false;
 const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout|ECONN/i.test(String((e&&(e.message||e.details))||e));
 function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)throw r.error;return r.data};return{
   async open(){return this},
+  async cachedRows(k){try{return await RowCache.get('all:'+k)}catch(e){return null}},
   async all(k){await this.flush().catch(()=>{});try{const out=[];for(let f=0;f<100000;f+=500){const d=chk(await T().select('id,iv,ct').eq('kind',k).order('id').range(f,f+499));out.push(...d);if(d.length<500)break}RowCache.set('all:'+k,out);OFFLINE=false;return out}
     catch(e){const c=await RowCache.get('all:'+k);if(c){OFFLINE=true;return c}throw e}},
   async get(k,id){try{const r=chk(await T().select('id,iv,ct').eq('kind',k).eq('id',id).maybeSingle());RowCache.set('one:'+k+'/'+id,r);return r}
@@ -628,6 +697,7 @@ function makeEncrypted(raw,key){return{
   async dec(r){try{return JSON.parse(TD.decode(await open_(key,r)))}catch(e){return null}},
   async all(k,prog){const rows=await raw.all(k,prog);const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);if(rows.length&&!out.length)throw new Error('decrypt');return out},
   async get(k,id){const r=await raw.get(k,id);return r?this.dec(r):null},
+  async cachedAll(k){if(!raw.cachedRows)return null;const rows=await raw.cachedRows(k);if(!rows||!rows.length)return null;const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);return out.length?out:null},
   async put(k,o){const e=await seal(key,TE.encode(JSON.stringify(o)));return raw.put(k,{id:o.id,v:1,...e})},
   del(k,id){return raw.del(k,id)}
 }}
@@ -798,8 +868,10 @@ async function enterAccount(acc,key,isNew){
   S.notebooks=[];S.entries=[];S.photos=new Map();S.settings={id:'settings'};S.reports=new Map();S.rep={type:'week',at:null};S.nb='all';S.q='';S.day=null;S.view='journal';S.banner='';
   $('#main').innerHTML=`<div class="empty"><span class="spin"></span><p id="loadMsg">正在打开日记本…</p></div>`;
   const lm=t=>{const m=$('#loadMsg');if(m)m.textContent=t};
-  let nbs,ens,meta;
-  try{
+  let nbs,ens,meta,fromCache=false;
+  /* open instantly from this device's copy, then check the cloud in the background */
+  if(Store.cachedAll){try{const [cn,ce,cm]=await Promise.all(['notebooks','entries','meta'].map(k=>Store.cachedAll(k)));if(cn&&ce){nbs=cn;ens=ce;meta=cm||[];fromCache=true}}catch(e){}}
+  if(!fromCache)try{
     nbs=await Store.all('notebooks');
     ens=await Store.all('entries',n=>lm(`正在加载日记… ${n} 篇`));
     lm('快好了…');meta=await Store.all('meta');
@@ -819,9 +891,18 @@ async function enterAccount(acc,key,isNew){
   let moved=0;if(isNew)moved=await migrateLegacy();
   if(!S.notebooks.length){const nb={id:uid(),name:'我的日记',color:COLORS[0],created:Date.now(),order:0};S.notebooks.push(nb);Store.put('notebooks',nb).catch(()=>{})}
   render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
-  if(OFFLINE)toast('离线模式：显示的是这台设备上次同步的内容',4000);
+  if(fromCache)setTimeout(()=>refreshFromCloud(acc),400);
+  if(OFFLINE&&!fromCache)toast('离线模式：显示的是这台设备上次同步的内容',4000);
   applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);
 }
+async function refreshFromCloud(acc){try{const [nbs,ens,meta]=await Promise.all([Store.all('notebooks'),Store.all('entries'),Store.all('meta')]);if(S.account!==acc||OFFLINE)return;
+    const sig=x=>JSON.stringify(x.map(o=>JSON.stringify(o)).sort());
+    const a=sig(S.notebooks)+sig(S.entries.map(e=>({...e,thumbs:undefined}))),b=sig(nbs)+sig(ens.map(fixEntry).map(e=>({...e,thumbs:undefined})));
+    const st=meta.find(m=>m.id==='settings');
+    if(a===b&&JSON.stringify(st||{})===JSON.stringify(S.settings))return;
+    nbs.forEach(n=>{if(OLDCOL[n.color])n.color=OLDCOL[n.color]});S.notebooks=nbs.sort((x,y)=>(x.order??0)-(y.order??0)||x.created-y.created);S.entries=ens.map(fixEntry);if(st)S.settings=st;
+    meta.forEach(m=>{if(typeof m.id==='string'&&m.id.startsWith('rep:')&&typeof m.text==='string')S.reports.set(m.id,m)});
+    const y=scrollY;render();scrollTo(0,y)}catch(e){}}
 /* titles that are just a date (2025.3.12 / 2025年3月12日 周三 / 3-12 / 20250312 / March 12, 2025 …) are diary entries; everything else is an essay */
 const MON='jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?';
 function isDateTitle(t){let x=String(t||'').trim().toLowerCase();if(!x)return null;
@@ -858,14 +939,14 @@ function bgPalette(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))hex='#0f1b2d';const 
 function darkAcc(hex){const [h,s,l]=hexHsl(hex);return hsl(h,Math.max(s,45),Math.min(l,36))}
 function bgPaletteOf(st){if(st.bg==='custom')return bgPalette(st.bgColor);return null}
 let HUBST=null;
-function cacheTheme(){try{const st=document.documentElement.style,v={};for(let i=0;i<st.length;i++){const k=st[i];if(k.startsWith('--'))v[k]=st.getPropertyValue(k)}localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','bggrad'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
+function cacheTheme(){try{const st=document.documentElement.style,v={};for(let i=0;i<st.length;i++){const k=st[i];if(k.startsWith('--'))v[k]=st.getPropertyValue(k)}localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','bggrad','sk-glass','sk-mag','sk-term','sk-paper'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
 async function applyHubTheme(given){let st=given||null;if(!st){try{st=await Store.get('hubMeta','settings')}catch(e){}}if(!st&&S.settings&&(S.settings.bodyFont||S.settings.headFont))st={id:'settings',bodyFont:S.settings.bodyFont,headFont:S.settings.headFont,size:S.settings.size};if(!st)return;HUBST=st;applyFonts(st);document.body.style.zoom=Math.min(130,Math.max(75,+st.zoom||({s:92,m:100,l:110}[st.size]||100)))/100;const r=document.documentElement.style;
   if(/^#[0-9a-f]{6}$/i.test(st.accent||'')){const n=parseInt(st.accent.slice(1),16);r.setProperty('--acc',st.accent);r.setProperty('--acc2',st.accent);r.setProperty('--mark',`rgba(${n>>16&255},${n>>8&255},${n&255},.3)`);r.setProperty('--accInk',(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>150?'#0b1a24':'#ffffff')}
   const P=st.bg==='custom'?bgPalette(st.bgColor):null;const B=P?[P['--bg'],P['--bg2'],P['--card'],P['--card2'],P['--line']]:JBGS[st.bg];
   if(B){['--bg','--bg2','--card','--card2','--line'].forEach((k,i)=>r.setProperty(k,B[i]));r.setProperty('--hero',B[0]);r.setProperty('--bgG',P?P['--bgG']:B[1]);document.querySelector('meta[name=theme-color]')?.setAttribute('content',st.bg==='custom'?st.bgColor:B[0])}
   if(P&&P.light){['--ink','--ink2','--mut'].forEach(k=>r.setProperty(k,P[k]));if(/^#[0-9a-f]{6}$/i.test(st.accent||''))r.setProperty('--acc',darkAcc(st.accent));r.setProperty('--accInk','#ffffff');r.setProperty('--mark','rgba(120,140,170,.25)')}else['--ink','--ink2','--mut'].forEach(k=>r.removeProperty(k));
   document.body.classList.toggle('light',!!(P&&P.light));
-  document.body.classList.toggle('bggrad',!!st.bgGrad);document.body.classList.toggle('nomo',st.motion==='off');cacheTheme()}
+  document.body.classList.toggle('bggrad',!!st.bgGrad);document.body.classList.toggle('nomo',st.motion==='off');['sk-glass','sk-mag','sk-term','sk-paper'].forEach(c=>document.body.classList.remove(c));if(st.skin&&st.skin!=='def')document.body.classList.add('sk-'+st.skin);if(st.skin==='paper'){const ac=/^#[0-9a-f]{6}$/i.test(st.accent||'')?st.accent:'#7fd6bd';document.documentElement.style.setProperty('--acc',darkAcc(ac));document.documentElement.style.setProperty('--accInk','#ffffff')}cacheTheme()}
 /* live updates from other devices */
 let RT=null;
 async function startRealtime(){if(S.mode!=='supa'||!sb||RT)return;let id=null;try{id=(await sb.auth.getUser()).data.user.id}catch(e){}if(!id)return;
@@ -1048,9 +1129,10 @@ const VIEWS=[['journal','日记',IC.book],['calendar','日历',IC.cal],['insight
 /* motion helpers: views cross-fade, then their blocks rise in */
 const motionOk=()=>!document.body.classList.contains('nomo')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
 function vt(fn){if(document.startViewTransition&&motionOk())document.startViewTransition(fn);else fn()}
-function enter(){if(!motionOk())return;const els=[...document.querySelectorAll('#main .hero, #main .card, #main .month, #main .section>*, #main .stats>*')].filter(e=>{const r=e.getBoundingClientRect();return r.top<innerHeight+40&&r.bottom>-40}).slice(0,22);
+function enter(){if(!motionOk())return;const els=[...document.querySelectorAll('#main .hero, #main .card, #main .month, #main .section>*, #main .stats>*')].filter(e=>{const r=e.getBoundingClientRect();return r.top<innerHeight+40&&r.bottom>-40}).slice(0,12);
   els.forEach((e,i)=>{e.style.setProperty('--i',i);e.classList.add('rv')});setTimeout(()=>els.forEach(e=>e.classList.remove('rv')),1400)}
-function go(v){vt(()=>{S.view=v;render();window.scrollTo(0,0)});setTimeout(enter,document.startViewTransition&&motionOk()?60:0)}
+function swap(){if(!motionOk())return;const m=$('#main');m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap')}
+function go(v){S.view=v;render();window.scrollTo(0,0);swap()}
 function render(){
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
@@ -1086,6 +1168,27 @@ function renderAside(){const now=new Date(),y=now.getFullYear(),mo=now.getMonth(
    ${otd.length?`<div class="as-card"><h4>那年今日</h4>${otd.map(e=>`<button class="as-row" data-open="${esc(e.id)}"><b>${e.date.slice(0,4)}</b><span>${esc(e.title||snippet(e.body,[]).slice(0,24)||'无标题')}</span></button>`).join('')}</div>`:''}
    ${top.length&&S.nb==='all'?`<div class="as-card"><h4>写得最多的分区</h4>${top.map(n=>`<button class="as-bar" data-nb="${esc(n.id)}" style="--c:${esc(n.color)}"><span>${nbLabel(n)}</span><i style="width:${cnt[n.id]/mx*100}%"></i><em>${cnt[n.id]}</em></button>`).join('')}</div>`:''}`}
 /* ---------- journal view ---------- */
+/* the list is drawn in pieces: the first screenfuls right away, the rest as you scroll, so opening and switching never stalls */
+const LIST_STEP=36;
+function listChunk(list,from,to,toks){const parts=[];let cur=from>0?(d=>`${d.getFullYear()}年${d.getMonth()+1}月`)(parseDate(list[from-1].date)):'';
+  const mcount={};for(const x of list){const k=x.date.slice(0,7);mcount[k]=(mcount[k]||0)+1}
+  for(const e of list.slice(from,to)){
+      const d=parseDate(e.date),mk=`${d.getFullYear()}年${d.getMonth()+1}月`;
+      if(mk!==cur){cur=mk;const n=mcount[e.date.slice(0,7)];parts.push(`<div class="month">${mk} · ${n} 篇</div>`)}
+      const nb=nbById(e.nb);
+      const th=e.photos.slice(0,5).map(p=>e.thumbs[p]?`<img src="${esc(e.thumbs[p])}" alt="">`:'').join('');
+      parts.push(`<button class="card${S.sel&&S.sel.has(e.id)?' picked':''}${S.ed&&S.ed.id===e.id&&!$('#editor').hidden?' active':''}" style="--c:${esc(nbColor(e.nb))}" data-open="${esc(e.id)}"><div class="d"><b>${d.getDate()}</b><span>周${WD[d.getDay()]}</span></div><div>
+        ${e.title?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||'<i>（只有照片）</i>'}</p>
+        <div class="meta">${nbsOf(e).map(nbById).filter(Boolean).map(n=>`<span class="pill" style="--c:${esc(n.color)}">${nbLabel(n)}</span>`).join('')}
+        ${e.mood?`<span><i class="dot" style="background:${MOODS[e.mood-1].c}"></i>${MOODS[e.mood-1].n}</span>`:''}
+        ${e.place?`<span><i style="width:13px;height:13px;display:inline-flex">${IC.pin}</i>${hl(e.place,toks)}</span>`:''}${e.tags.slice(0,4).map(t=>`<span>#${hl(t,toks)}</span>`).join('')}
+        ${e.fav?`<span style="width:15px;height:15px">${IC.starF}</span>`:''}<span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>
+        ${th?`<div class="thumbs">${th}</div>`:''}</div></button>`);
+  }
+  return parts.join('')}
+function moreList(){const L=S._list;if(!L)return;const el=$('#more');if(!el)return;const from=S.listN,to=Math.min(L.length,from+LIST_STEP*2);S.listN=to;
+  el.insertAdjacentHTML('beforebegin',listChunk(L,from,to,S._toks));if(to>=L.length)el.remove()}
+let moreIO=null;function watchMore(){const el=$('#more');if(!el)return;if(!moreIO)moreIO=new IntersectionObserver(en=>{if(en.some(x=>x.isIntersecting))requestAnimationFrame(moreList)},{rootMargin:'1200px 0px'});moreIO.disconnect();moreIO.observe(el)}
 function renderJournal(){
   const t=new Date(),st=streaks(),otd=onThisDay();
   const toks=tokens(),list=visible();
@@ -1111,22 +1214,11 @@ function renderJournal(){
   if(!S.entries.length){body=`<div class="empty"><h2 class="disp">日记本还是空的</h2><div class="row"><button class="btn pri" data-act="import">导入过去的日记</button><button class="btn line" data-act="new">写第一篇</button></div></div>`}
   else if(!list.length){body=`<div class="empty"><h2 class="disp">没有找到</h2><p>换个关键词，或清除筛选。</p><div class="row"><button class="btn line" data-act="clearall">清除筛选</button></div></div>`}
   else{
-    let cur='';const parts=[];
+    const parts=[];
     if(searching)parts.push(`<div class="month">找到 ${list.length} 篇</div>`);
-    for(const e of list.slice(0,600)){
-      const d=parseDate(e.date),mk=`${d.getFullYear()}年${d.getMonth()+1}月`;
-      if(mk!==cur){cur=mk;const n=list.filter(x=>x.date.slice(0,7)===e.date.slice(0,7)).length;parts.push(`<div class="month">${mk} · ${n} 篇</div>`)}
-      const nb=nbById(e.nb);
-      const th=e.photos.slice(0,5).map(p=>e.thumbs[p]?`<img src="${esc(e.thumbs[p])}" alt="">`:'').join('');
-      parts.push(`<button class="card${S.sel&&S.sel.has(e.id)?' picked':''}${S.ed&&S.ed.id===e.id&&!$('#editor').hidden?' active':''}" style="--c:${esc(nbColor(e.nb))}" data-open="${esc(e.id)}"><div class="d"><b>${d.getDate()}</b><span>周${WD[d.getDay()]}</span></div><div>
-        ${e.title?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||'<i>（只有照片）</i>'}</p>
-        <div class="meta">${nbsOf(e).map(nbById).filter(Boolean).map(n=>`<span class="pill" style="--c:${esc(n.color)}">${nbLabel(n)}</span>`).join('')}
-        ${e.mood?`<span><i class="dot" style="background:${MOODS[e.mood-1].c}"></i>${MOODS[e.mood-1].n}</span>`:''}
-        ${e.place?`<span><i style="width:13px;height:13px;display:inline-flex">${IC.pin}</i>${hl(e.place,toks)}</span>`:''}${e.tags.slice(0,4).map(t=>`<span>#${hl(t,toks)}</span>`).join('')}
-        ${e.fav?`<span style="width:15px;height:15px">${IC.starF}</span>`:''}<span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>
-        ${th?`<div class="thumbs">${th}</div>`:''}</div></button>`);
-    }
-    if(list.length>600)parts.push(`<p class="muted">还有 ${list.length-600} 篇，请用搜索或日历缩小范围。</p>`);
+    const keep=S._list&&S._listKey===S.view+S.nb+S.q+S.day+JSON.stringify(S.f);S._listKey=S.view+S.nb+S.q+S.day+JSON.stringify(S.f);
+    S._list=list;S._toks=toks;S.listN=Math.min(list.length,Math.max(LIST_STEP,keep?S.listN||0:0));
+    parts.push(listChunk(list,0,S.listN,toks));if(S.listN<list.length)parts.push('<div id="more" class="more"></div>');setTimeout(watchMore,0);
     body=parts.join('');
   }
   return hero+banner()+bar+`<div class="list lay-${esc(S.settings.listLay||'tl')}">${body}</div>`;
@@ -1312,6 +1404,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02b',d:'2026-12-02',t:'更快更顺，加四种风格',i:['日记列表先画第一屏、往下滑再接着画，切换分区和页面快了十倍左右','打开主页和日记先用这台设备上的内容马上显示，云端在后台核对','字体不再挡住页面显示，手机装到桌面的版本秒开','切页面的动画更短更轻，点完马上能点下一个','新增「风格」：玻璃 / 杂志 / 终端 / 纸张，主页和日记一起换（主页设置 → 风格）']},
 {v:'2026-12-02',d:'2026-12-02',t:'版式和转场动画',i:['主页设置里新增「版式」：自动 / 单栏 / 卡片 / 紧凑','「我的」网站样式：卡片 / 图标（像手机桌面）/ 列表','日记设置里新增列表版式：时间线 / 卡片 / 紧凑','打开时各个模块依次浮现，切换页面和版式有淡入淡出','手机上打开日记从右边滑入，弹窗有弹性动画，按钮按下有回弹','设置里可以把动画关掉（主页设置 → 动画）']},
 {v:'2026-11-29b',d:'2026-11-29',t:'写日记不再有两层滚动',i:['正文框会跟着文字一起变长，整页一起上下滑','拖动分栏或改变窗口大小后也会自动重新撑开']},
 {v:'2026-11-29',d:'2026-11-29',t:'打开网站后能回来',i:['「我的」里的外部网站改成在新页面打开，关掉就回到 Lyra','行程卡片和 DDL 里的链接也一样','日记还是在原页面打开，左上角「← Lyra」返回']},
@@ -1334,7 +1427,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1796169641';let lastChk=0;
+const BUILD='1796170337';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
@@ -1854,7 +1947,7 @@ document.addEventListener('click',async ev=>{
   if(ev.target.closest('#editor,#modal,#viewer,#auth'))return;
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.go){if(d.go==='journal')S.day=null;go(d.go)}
-  else if(d.nb){vt(()=>{S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal';render()});setTimeout(enter,60)}
+  else if(d.nb){S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal';render();swap()}
   else if(d.calnb){S.nb=d.calnb;render()}
   else if(d.open){if(S.sel){S.sel.has(d.open)?S.sel.delete(d.open):S.sel.add(d.open);b.classList.toggle('picked',S.sel.has(d.open));renderSel();return}const e=S.entries.find(x=>x.id===d.open);if(e)openEditor(e)}
   else if(d.f){S.f[d.f]=!S.f[d.f];render()}

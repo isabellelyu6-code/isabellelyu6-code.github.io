@@ -1,6 +1,7 @@
 // Lyra service worker: makes the app installable and lets the pages open offline.
-// Pages are network-first (always the newest version when online); data never goes through here.
-const CACHE = 'lyra-v2';
+// Pages open straight from the cache (instant), and the newest version is fetched in the background for next time;
+// the page itself shows "有新版本" when one is waiting. Data never goes through here.
+const CACHE = 'lyra-v3';
 const SHELL = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -17,10 +18,12 @@ self.addEventListener('fetch', e => {
   const cdn = /(^|\.)(jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname);
   if (!same && !cdn) return; // Supabase, weather etc. go straight to the network
   if (same) {
-    e.respondWith(fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
+    const net = fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
       return res;
-    }).catch(() => caches.match(r, {ignoreSearch: true}).then(m => m || caches.match('./'))));
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(caches.match(r, {ignoreSearch: true}).then(m => m || net.catch(() => caches.match('./'))));
   } else {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
