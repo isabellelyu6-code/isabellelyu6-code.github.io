@@ -1391,6 +1391,7 @@ function renderInsights(){
   const nbc=S.notebooks.map(n=>[n,ys.filter(e=>inNb(e,n.id)).length]);const nmax=Math.max(1,...nbc.map(x=>x[1]));
   return banner()+`<section class="section"><h2 class="disp">回顾</h2><h3>${S.year} 年数据</h3>
   <div class="chips">${years.map(y=>`<button class="chip" data-year="${y}" aria-pressed="${y===S.year}">${y}</button>`).join('')}</div>
+  <p class="muted" style="margin:8px 0 0;font-size:13px">这里只算 ${S.year} 年的 ${ys.length} 篇。全部一共 ${S.entries.length} 篇：${years.map(y=>`${y} 年 ${S.entries.filter(e=>+e.date.slice(0,4)===y).length}`).join(' · ')}</p>
   ${(()=>{const yd=S.year===new Date().getFullYear()?Math.round((new Date()-new Date(S.year,0,1))/864e5)+1:(S.year%4?365:366);const wf=w>=10000?[(w/10000).toFixed(w>=100000?0:1),'万字']:[w.toLocaleString(),'字'];
   return `<div class="stats" style="margin-top:10px">
   <div class="stat" role="button" tabindex="0" data-stat="n"><span>日记</span><b>${ys.length}<i>篇</i></b><em>平均每天 ${(ys.length/Math.max(1,days)).toFixed(1)} 篇</em></div>
@@ -1561,6 +1562,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02m',d:'2026-12-02',t:'回顾写清楚算的是哪一年',i:['回顾顶部注明只算所选年份，并列出每年各多少篇、全部一共多少篇']},
 {v:'2026-12-02l',d:'2026-12-02',t:'检查更新按钮',i:['主页设置底部、日记设置的「账号」页都有「检查更新」，点一下直接换成最新版','设置里能看到当前版本时间','往下拉刷新时也会顺便检查新版本','修好了更新卡在旧版的问题：有网时总是先拿最新版']},
 {v:'2026-12-02k',d:'2026-12-02',t:'打开就是最新版',i:['打开 Lyra 时如果有新版本，会马上自动换成新版，不用再手动刷新','正在打字时不会自动刷新，只会提示']},
 {v:'2026-12-02j',d:'2026-12-02',t:'图标多了一百个，回顾再加料',i:['「我的」网站图标从 19 个加到 120 个，还能搜：输「化学」「飞机」「音乐」就找到','回顾的热力图修好了，写得越多格子越亮','去掉「什么时候写」','新增「每月一句」：每个月最长那篇的第一句话，点开就是那篇','新增「字数一点点堆起来」：今年字数的累积曲线','新增「开心的日子」：心情是愉快、非常愉快的那些天']},
@@ -1624,7 +1626,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796225724';let lastChk=0;
+const BUILD='1796226068';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
