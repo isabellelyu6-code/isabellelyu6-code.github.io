@@ -102,7 +102,8 @@ body.bggrad{background:linear-gradient(165deg,var(--bg) 0%,var(--bg) 35%,var(--b
   .as-open:hover{color:var(--acc)}
   .jwrap:not(.noside) .hero .otd{display:none}
   .jmain{min-width:0}
-  .jside{display:flex;flex-direction:column;gap:14px;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:30px 22px 30px 18px;border-left:1px solid var(--line);scrollbar-width:none}
+  .jside{display:flex;flex-direction:column;gap:14px;position:sticky;top:0;align-self:start;height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:30px 22px 60px 18px;border-left:1px solid var(--line);scrollbar-width:thin;scrollbar-color:transparent transparent}
+.jside:hover{scrollbar-color:var(--line) transparent}.jside>*{flex:none}
 }
 .as-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .as-stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
@@ -1596,6 +1597,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02o',d:'2026-12-02',t:'概览可以上下滑',i:['右边概览可以单独上下滑动，滑到底也不会带着整页跑','鼠标放上去会出现细滚动条，触屏上也能滑']},
 {v:'2026-12-02n',d:'2026-12-02',t:'电脑上的概览换成好玩的',i:['连续写作圆环：离下一个里程碑（400 天、500 天…）还差几天','这一周：每天一根柱子，越高写得越多，颜色是心情','以前的你说：随机一句以前日记里的话，点 ↻ 换一句，点句子打开那篇','这个月常写的词，点词就搜','保留「那年今日」，去掉了日历格子和分区排行']},
 {v:'2026-12-02m',d:'2026-12-02',t:'回顾写清楚算的是哪一年',i:['回顾顶部注明只算所选年份，并列出每年各多少篇、全部一共多少篇']},
 {v:'2026-12-02l',d:'2026-12-02',t:'检查更新按钮',i:['主页设置底部、日记设置的「账号」页都有「检查更新」，点一下直接换成最新版','设置里能看到当前版本时间','往下拉刷新时也会顺便检查新版本','修好了更新卡在旧版的问题：有网时总是先拿最新版']},
@@ -1661,7 +1663,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796226436';let lastChk=0;
+const BUILD='1796226935';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
