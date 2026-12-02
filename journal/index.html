@@ -100,7 +100,7 @@ body.bggrad{background:linear-gradient(165deg,var(--bg) 0%,var(--bg) 35%,var(--b
   .jwrap.noside{grid-template-columns:minmax(0,1fr);max-width:820px;margin:0 auto}
   .as-open{display:block;position:fixed;right:0;top:40%;z-index:30;writing-mode:vertical-rl;padding:12px 7px;border-radius:12px 0 0 12px;background:var(--card2);border:1px solid var(--line);border-right:0;color:var(--mut);font-size:12.5px;letter-spacing:.1em}
   .as-open:hover{color:var(--acc)}
-  .jwrap:not(.noside) .hero .otd{display:none}
+  .jwrap:not(.noside) .hero .otd,.jwrap:not(.noside) .mquote{display:none}
   .jmain{min-width:0}
   .jside{display:flex;flex-direction:column;gap:14px;position:sticky;top:0;align-self:start;height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:30px 22px 60px 18px;border-left:1px solid var(--line);scrollbar-width:thin;scrollbar-color:transparent transparent}
 .jside:hover{scrollbar-color:var(--line) transparent}.jside>*{flex:none}
@@ -679,6 +679,7 @@ body.editing .vback2{display:none}
 .heatw .hhalf{display:none}.heatw .hhalf+.hhalf{margin-top:10px}
 @container (max-width:520px){.heatw .hfull{display:none}.heatw .hhalf{display:block}}
 
+.mquote{margin:14px 0 4px;text-align:left}.mquote .qt{font-size:15px}
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1334,6 +1335,7 @@ function monthWords(){const now=new Date(),mk=`${now.getFullYear()}-${pad(now.ge
   if(asWords&&asWords.key===key)return asWords.w;let w=[];try{if(window.Intl&&Intl.Segmenter){const seg=new Intl.Segmenter('zh',{granularity:'word'}),c=new Map();
     for(const e of L)for(const x of seg.segment(mdPlain(e.body||''))){if(!x.isWordLike)continue;const t=x.segment.toLowerCase();if(t.length<2||STOPW.has(t)||/^\d+$/.test(t))continue;c.set(t,(c.get(t)||0)+1)}
     w=[...c.entries()].filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,8)}}catch(e){}asWords={key,w};return w}
+function quoteCard(cls=''){if(!asQ||!S.entries.find(e=>e.id===asQ.id))pickQuote();return asQ?`<div class="as-card as-quote${cls}"><h4>以前的你说<button data-act="asq" title="换一句" aria-label="换一句"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></h4><button class="qt" data-open="${esc(asQ.id)}">“${esc(asQ.t)}”<span>${longDate(asQ.date)}</span></button></div>`:''}
 function renderAside(){const now=new Date(),st=streaks();
   /* streak ring toward the next milestone */
   const ms=[7,30,50,100,200,300,365,400,500,600,700,730,800,900,1000,1500,2000];const next=ms.find(x=>x>st.cur)||Math.ceil((st.cur+1)/500)*500;const prev=[...ms].reverse().find(x=>x<=st.cur)||0;
@@ -1348,7 +1350,7 @@ function renderAside(){const now=new Date(),st=streaks();
     <p class="as-note">这周写了 ${wk.reduce((a,x)=>a+x.w,0).toLocaleString()} 字${wk.some(x=>x.m)?' · 颜色是心情':''}</p></div>`;
   /* a sentence from the past */
   if(!asQ||!S.entries.find(e=>e.id===asQ.id))pickQuote();
-  const q=asQ?`<div class="as-card as-quote"><h4>以前的你说<button data-act="asq" title="换一句" aria-label="换一句"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></h4><button class="qt" data-open="${esc(asQ.id)}">“${esc(asQ.t)}”<span>${longDate(asQ.date)}</span></button></div>`:'';
+  const q=quoteCard();
   const otd=onThisDay().slice(0,4);
   const otdH=otd.length?`<div class="as-card"><h4>那年今日</h4>${otd.map(e=>`<button class="as-row" data-open="${esc(e.id)}"><b>${e.date.slice(0,4)}</b><span>${esc(e.title||snippet(e.body,[]).slice(0,24)||'无标题')}</span></button>`).join('')}</div>`:'';
   const mw=monthWords();
@@ -1385,6 +1387,7 @@ function renderJournal(){
     <p class="prompt serif">${esc(PROMPTS[S.prompt])}</p>
     <div class="row"><button class="btn pri" data-act="new-prompt">回答这个问题</button><button class="btn ghost" data-act="new">随便写写</button><button class="btn ghost" data-act="shuffle">换一个</button></div>
     ${caps.sample&&S.entries.filter(e=>!e.ai).length>=5?`<div class="otd">有 ${S.entries.filter(e=>!e.ai).length} 篇日记还没整理：<button data-act="aiorg">让 AI 自动分区、加心情和地点</button></div>`:''}
+    ${quoteCard(' mquote')}
     ${otd.length?`<div class="otd">那年今日：${otd.slice(0,3).map(e=>`<button data-open="${esc(e.id)}">${e.date.slice(0,4)}年 · ${esc(e.title||snippet(e.body,[]).slice(0,18)||'无标题')}</button>`).join('，')}</div>`:''}
   </section>`;
   const counts=nbCounts();
@@ -1658,6 +1661,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02u',d:'2026-12-02',t:'手机日记里也有「以前的你说」',i:['手机上日记首页、今天的问题下面多了一张「以前的你说」：随机一句以前日记里的话，点 ↻ 换一句，点这句话打开那篇日记']},
 {v:'2026-12-02t',d:'2026-12-02',t:'去掉左下角的主页圆圈',i:['往下滚以后不再出现左下角的圆形主页按钮，改成左上角一直有「‹ Lyra」，点了回主页']},
 {v:'2026-12-02s',d:'2026-12-02',t:'右滑回上一页，「‹ Lyra」回主页，一整年改回一条',i:['日记里在屏幕上往右滑（电脑上触控板两指往右划）就回到上一页','标题旁的「‹ Lyra」改成直接回 Lyra 主页，往下滚以后左下角有个圆的主页按钮；电脑上不显示这个按钮','一整年改回原来那一条，格子变小、都是正方形；手机上分成上半年和下半年两行，不会挤成细条']},
 {v:'2026-12-02r',d:'2026-12-02',t:'日记里能返回上一页，一整年换成 12 个小月历',i:['日记里切到别的页面、分区、某一天、点了某个词之后，左上角出现「‹ 返回」，一步步退回去','安卓和电脑浏览器的返回键也一样能用','一整年改成 12 个小月历，格子是正方形，手机上也看得清','手机上点过的格子不会再留下奇怪的框']},
@@ -1729,7 +1733,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796237394';let lastChk=0;
+const BUILD='1796241786';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -2290,7 +2294,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
     else if(a==='paste')pasteImport();
-    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='asq'){pickQuote();const sd=document.querySelector('.jside');if(sd){const h=sd.querySelector('.as-head').outerHTML;sd.innerHTML=h+renderAside()}}else if(a==='changelog')changelog();else if(a==='forceupd')forceUpdate();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
+    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='asq'){pickQuote();const sd=document.querySelector('.jside');if(sd){const h=sd.querySelector('.as-head').outerHTML;sd.innerHTML=h+renderAside()}const mq=document.querySelector('.mquote');if(mq)mq.outerHTML=quoteCard(' mquote');}else if(a==='changelog')changelog();else if(a==='forceupd')forceUpdate();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
     else if(a==='logout')logout();else if(a==='chpw')changePassword();else if(a==='delacc')deleteAccount();
     else if(a==='calprev'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()-1,1);render()}
     else if(a==='calnext'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+1,1);render()}
