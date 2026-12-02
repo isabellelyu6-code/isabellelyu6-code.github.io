@@ -657,9 +657,9 @@ button.rec:hover{border-color:var(--acc);transform:translateY(-2px)}
 
 .vback{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 12px 0 6px;margin:0 12px 0 0;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:var(--bf,inherit);font-size:14px;font-weight:600;font-style:normal;letter-spacing:0;line-height:1;vertical-align:.32em;cursor:pointer;transition:transform .2s,border-color .2s}
 .vback svg{width:17px;height:17px}.vback:hover{border-color:var(--acc);color:var(--acc)}.vback:active{transform:scale(.94)}
-.vback2{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 85%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);box-shadow:0 8px 22px -8px rgba(0,0,0,.6);opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
-.vback2.on{opacity:1;transform:none;pointer-events:auto}.vback2 svg{width:20px;height:20px}
-@media(min-width:900px){.vback2{bottom:28px;left:calc(var(--railW,300px) + 20px)}}
+.vback2{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:40;display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 12px 0 6px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 85%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);font-family:var(--bf,inherit);font-size:14px;font-weight:600;line-height:1;box-shadow:0 6px 18px -8px rgba(0,0,0,.6);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .2s}
+.vback2.on{opacity:1;transform:none;pointer-events:auto}.vback2 svg{width:17px;height:17px}.vback2:active{transform:scale(.94)}
+@media(min-width:900px){.vback2{display:none}}
 body.editing .vback2{display:none}
 
 #swTip{position:fixed;left:0;top:50%;z-index:95;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--mut);opacity:0;transform:translate(-48px,-50%);pointer-events:none;box-shadow:0 8px 20px -8px rgba(0,0,0,.6);transition:background-color .15s,color .15s}
@@ -1291,7 +1291,7 @@ function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback
   const ch='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
   if(!b){b=document.createElement('button');b.id='vback';b.className='vback';b.dataset.act='gohome';b.setAttribute('aria-label','回到 Lyra 主页');b.innerHTML=ch+'<span>Lyra</span>'}
   const h=m.querySelector('h1,h2.disp');if(h){if(h.firstElementChild!==b)h.prepend(b)}else if(m.firstElementChild!==b)m.prepend(b);
-  if(!f){f=document.createElement('button');f.id='vback2';f.className='vback2';f.dataset.act='gohome';f.setAttribute('aria-label','回到 Lyra 主页');f.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg>';document.body.appendChild(f)}
+  if(!f){f=document.createElement('button');f.id='vback2';f.className='vback2';f.dataset.act='gohome';f.setAttribute('aria-label','回到 Lyra 主页');f.innerHTML=ch+'<span>Lyra</span>';document.body.appendChild(f)}
   if(!vbackUI.io&&'IntersectionObserver' in window)vbackUI.io=new IntersectionObserver(en=>{const x=$('#vback2');if(x)x.classList.toggle('on',!en[0].isIntersecting)});
   if(vbackUI.io){vbackUI.io.disconnect();vbackUI.io.observe(b)}}
 (function swipeBack(){let x0=null,y0=0,dx=0,on=false;const tip=document.createElement('div');tip.id='swTip';tip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';document.body.appendChild(tip);
@@ -1658,6 +1658,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02t',d:'2026-12-02',t:'去掉左下角的主页圆圈',i:['往下滚以后不再出现左下角的圆形主页按钮，改成左上角一直有「‹ Lyra」，点了回主页']},
 {v:'2026-12-02s',d:'2026-12-02',t:'右滑回上一页，「‹ Lyra」回主页，一整年改回一条',i:['日记里在屏幕上往右滑（电脑上触控板两指往右划）就回到上一页','标题旁的「‹ Lyra」改成直接回 Lyra 主页，往下滚以后左下角有个圆的主页按钮；电脑上不显示这个按钮','一整年改回原来那一条，格子变小、都是正方形；手机上分成上半年和下半年两行，不会挤成细条']},
 {v:'2026-12-02r',d:'2026-12-02',t:'日记里能返回上一页，一整年换成 12 个小月历',i:['日记里切到别的页面、分区、某一天、点了某个词之后，左上角出现「‹ 返回」，一步步退回去','安卓和电脑浏览器的返回键也一样能用','一整年改成 12 个小月历，格子是正方形，手机上也看得清','手机上点过的格子不会再留下奇怪的框']},
 {v:'2026-12-02q',d:'2026-12-02',t:'修好成绩被覆盖的问题，加成绩历史',i:['修好一个会让旧数据盖掉新成绩的问题：打开时先显示本机内容那一步，不再往云端写任何东西','没网时攒着的修改，联网上传前会先看云端是不是更新，更新就不覆盖','成绩每次改动都会自动留一个版本（最多 40 个）','成绩旁边的「历史版本」：能看到每个版本和每周备份里填过的分数，「补回来」只填回现在空着的分数']},
@@ -1728,7 +1729,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796237257';let lastChk=0;
+const BUILD='1796237394';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}

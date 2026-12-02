@@ -1693,6 +1693,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02t',d:'2026-12-02',t:'去掉左下角的主页圆圈',i:['往下滚以后不再出现左下角的圆形主页按钮，改成左上角一直有「‹ Lyra」，点了回主页']},
 {v:'2026-12-02s',d:'2026-12-02',t:'右滑回上一页，「‹ Lyra」回主页，一整年改回一条',i:['日记里在屏幕上往右滑（电脑上触控板两指往右划）就回到上一页','标题旁的「‹ Lyra」改成直接回 Lyra 主页，往下滚以后左下角有个圆的主页按钮；电脑上不显示这个按钮','一整年改回原来那一条，格子变小、都是正方形；手机上分成上半年和下半年两行，不会挤成细条']},
 {v:'2026-12-02r',d:'2026-12-02',t:'日记里能返回上一页，一整年换成 12 个小月历',i:['日记里切到别的页面、分区、某一天、点了某个词之后，左上角出现「‹ 返回」，一步步退回去','安卓和电脑浏览器的返回键也一样能用','一整年改成 12 个小月历，格子是正方形，手机上也看得清','手机上点过的格子不会再留下奇怪的框']},
 {v:'2026-12-02q',d:'2026-12-02',t:'修好成绩被覆盖的问题，加成绩历史',i:['修好一个会让旧数据盖掉新成绩的问题：打开时先显示本机内容那一步，不再往云端写任何东西','没网时攒着的修改，联网上传前会先看云端是不是更新，更新就不覆盖','成绩每次改动都会自动留一个版本（最多 40 个）','成绩旁边的「历史版本」：能看到每个版本和每周备份里填过的分数，「补回来」只填回现在空着的分数']},
@@ -1755,7 +1756,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796237257';let lastChk=0;
+const BUILD='1796237394';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
