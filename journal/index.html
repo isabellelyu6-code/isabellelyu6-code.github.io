@@ -429,6 +429,44 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   .skyc button,.ib2{min-width:32px;min-height:32px}
 }
 .cl{max-height:min(62vh,560px);overflow:auto;margin:4px -4px 8px;padding:0 4px}.cl-v{padding:12px 0;border-top:1px solid var(--line)}.cl-v:first-child{border-top:0}.cl-d{font-size:12px;color:var(--acc)}.cl-v b{display:block;margin:2px 0 4px;font-size:15px}.cl-v ul{margin:0;padding-left:1.2em;color:var(--ink2,var(--ink));font-size:13.5px;line-height:1.7}
+/* ===== motion ===== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.35,.5,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes mIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes fdIn{from{opacity:0}}
+@keyframes slideL{from{transform:translateX(100%)}}
+.modal:not([hidden]){animation:fdIn .2s ease-out}
+.modal .box,#modalBox{animation:mIn .34s var(--spring)}#modalBox.still{animation:none}
+.rv{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*40ms)}
+@media(max-width:899px){#editor:not([hidden]){animation:slideL .36s var(--ease)}}
+.card{transition:transform .25s var(--spring),border-color .2s,background-color .2s,box-shadow .25s}
+.btn,.chip,.nb,#tabs button{transition:transform .2s var(--spring),background-color .2s,border-color .2s,color .2s}
+.btn:active,.chip:active,#tabs button:active{transform:scale(.95)}.card:active{transform:scale(.985)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s;animation-timing-function:var(--ease)}
+body.nomo *,body.nomo *::before,body.nomo *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.rv,#modalBox,#editor{animation:none!important}}
+/* ===== list layouts ===== */
+.list.lay-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;align-items:start}
+.list.lay-cards .month{grid-column:1/-1;margin:22px 0 0}
+.list.lay-cards .card{display:flex;flex-direction:column;gap:8px;margin:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.list.lay-cards .card::before{left:16px;top:0;width:30px;height:3px;border-radius:0 0 3px 3px;box-shadow:none}
+.list.lay-cards .card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--c) 60%,var(--line));box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
+.list.lay-cards .card>div:last-child{display:flex;flex-direction:column;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}.list.lay-cards .card.active,.list.lay-cards .card.picked{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.list.lay-cards .card .thumbs{order:-1;margin:0 0 10px}
+.list.lay-cards .card .thumbs img{width:100%;height:150px;object-fit:cover;border-radius:12px}.list.lay-cards .card .thumbs img:not(:first-child){display:none}
+.list.lay-cards .card p{-webkit-line-clamp:4}
+.list.lay-compact .card{padding-bottom:12px}
+.list.lay-compact .card>div:last-child{display:flex;align-items:baseline;gap:12px;min-width:0}
+.list.lay-compact .card h3{font-size:15.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+.list.lay-compact .card p{-webkit-line-clamp:1;font-size:14px;flex:1 1 0;min-width:0}.list.lay-compact .card h3+p{display:none}
+.list.lay-compact .card .meta{margin:0;flex:none;flex-wrap:nowrap}.list.lay-compact .card .meta>span:not(:last-child){display:none}
+.list.lay-compact .card .thumbs{display:none}
+.list.lay-compact .card .d{min-width:74px}
+.laypick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-width:520px}
+.laypick button{display:grid;gap:6px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-align:center}
+.laypick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.laypick svg{width:100%;height:auto;display:block;border-radius:6px;background:var(--bg2)}
+
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -519,7 +557,7 @@ const IC={
 };
 function toastAct(msg,label,fn){toast(msg,6000);const t=$('#toast');const b=document.createElement('button');b.className='tact';b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.appendChild(b)}
 function toast(msg,ms=2600){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)}
-function modal(html){$('#modalBox').innerHTML=html;$('#modal').hidden=false}
+function modal(html){$('#modalBox').classList.toggle('still',!$('#modal').hidden);$('#modalBox').innerHTML=html;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true;$('#modalBox').innerHTML=''}
 function ask(title,msg,ok='确定',danger=false){return new Promise(res=>{modal(`<h3>${esc(title)}</h3><p class="muted">${esc(msg)}</p><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div>`);$('#modalBox').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;$('#modalBox').onclick=null;closeModal();res(a==='yes')}})}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('无法加载 '+src));document.head.appendChild(s)})}
@@ -782,7 +820,7 @@ async function enterAccount(acc,key,isNew){
   if(!S.notebooks.length){const nb={id:uid(),name:'我的日记',color:COLORS[0],created:Date.now(),order:0};S.notebooks.push(nb);Store.put('notebooks',nb).catch(()=>{})}
   render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
   if(OFFLINE)toast('离线模式：显示的是这台设备上次同步的内容',4000);
-  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);
+  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);
 }
 /* titles that are just a date (2025.3.12 / 2025年3月12日 周三 / 3-12 / 20250312 / March 12, 2025 …) are diary entries; everything else is an essay */
 const MON='jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?';
@@ -827,7 +865,7 @@ async function applyHubTheme(given){let st=given||null;if(!st){try{st=await Stor
   if(B){['--bg','--bg2','--card','--card2','--line'].forEach((k,i)=>r.setProperty(k,B[i]));r.setProperty('--hero',B[0]);r.setProperty('--bgG',P?P['--bgG']:B[1]);document.querySelector('meta[name=theme-color]')?.setAttribute('content',st.bg==='custom'?st.bgColor:B[0])}
   if(P&&P.light){['--ink','--ink2','--mut'].forEach(k=>r.setProperty(k,P[k]));if(/^#[0-9a-f]{6}$/i.test(st.accent||''))r.setProperty('--acc',darkAcc(st.accent));r.setProperty('--accInk','#ffffff');r.setProperty('--mark','rgba(120,140,170,.25)')}else['--ink','--ink2','--mut'].forEach(k=>r.removeProperty(k));
   document.body.classList.toggle('light',!!(P&&P.light));
-  document.body.classList.toggle('bggrad',!!st.bgGrad);cacheTheme()}
+  document.body.classList.toggle('bggrad',!!st.bgGrad);document.body.classList.toggle('nomo',st.motion==='off');cacheTheme()}
 /* live updates from other devices */
 let RT=null;
 async function startRealtime(){if(S.mode!=='supa'||!sb||RT)return;let id=null;try{id=(await sb.auth.getUser()).data.user.id}catch(e){}if(!id)return;
@@ -1007,7 +1045,12 @@ async function aiOrganize(ids){
 
 /* ---------- render shell ---------- */
 const VIEWS=[['journal','日记',IC.book],['calendar','日历',IC.cal],['insights','回顾',IC.chart],['settings','设置',IC.gear]];
-function go(v){S.view=v;render();window.scrollTo(0,0)}
+/* motion helpers: views cross-fade, then their blocks rise in */
+const motionOk=()=>!document.body.classList.contains('nomo')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+function vt(fn){if(document.startViewTransition&&motionOk())document.startViewTransition(fn);else fn()}
+function enter(){if(!motionOk())return;const els=[...document.querySelectorAll('#main .hero, #main .card, #main .month, #main .section>*, #main .stats>*')].filter(e=>{const r=e.getBoundingClientRect();return r.top<innerHeight+40&&r.bottom>-40}).slice(0,22);
+  els.forEach((e,i)=>{e.style.setProperty('--i',i);e.classList.add('rv')});setTimeout(()=>els.forEach(e=>e.classList.remove('rv')),1400)}
+function go(v){vt(()=>{S.view=v;render();window.scrollTo(0,0)});setTimeout(enter,document.startViewTransition&&motionOk()?60:0)}
 function render(){
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
@@ -1086,7 +1129,7 @@ function renderJournal(){
     if(list.length>600)parts.push(`<p class="muted">还有 ${list.length-600} 篇，请用搜索或日历缩小范围。</p>`);
     body=parts.join('');
   }
-  return hero+banner()+bar+`<div class="list">${body}</div>`;
+  return hero+banner()+bar+`<div class="list lay-${esc(S.settings.listLay||'tl')}">${body}</div>`;
 }
 
 /* ---------- calendar ---------- */
@@ -1175,6 +1218,7 @@ function renderSettings(){
   const where={supa:'加密后保存在云端（Supabase）：任何浏览器、任何设备登录这个账号都能看到。云端只存加密后的内容。',cloud:'加密后保存在你 Claude 账户里这个页面的私人数据库中：换手机、换电脑打开这个页面登录就能看到。',local:'加密后保存在这个浏览器里（IndexedDB），只在这台设备上。清除浏览器数据会丢失，请定期导出备份。',memory:'这个浏览器不能保存，关闭页面就会丢失。请马上导出备份。'}[S.mode];
   const todo=S.entries.filter(e=>!e.ai).length;
   return banner()+`<section class="section"><p style="margin:0 0 10px"><a href="${esc(HOME_URL)}" style="color:var(--acc)">← Lyra</a></p><h2 class="disp">设置</h2>
+  <h3>版式</h3><div class="laypick"><button data-jlay="tl" aria-pressed="${(S.settings.listLay||'tl')==='tl'}"><svg viewBox="0 0 60 42"><line x1="9" y1="4" x2="9" y2="38" stroke="currentColor" opacity=".4"/><circle cx="9" cy="8" r="2.5" fill="currentColor" opacity=".8"/><rect x="15" y="6" width="36" height="3" rx="2" fill="currentColor" opacity="0.7"/><rect x="15" y="11" width="28" height="2" rx="2" fill="currentColor" opacity="0.4"/><circle cx="9" cy="20" r="2.5" fill="currentColor" opacity=".8"/><rect x="15" y="18" width="36" height="3" rx="2" fill="currentColor" opacity="0.7"/><rect x="15" y="23" width="28" height="2" rx="2" fill="currentColor" opacity="0.4"/><circle cx="9" cy="32" r="2.5" fill="currentColor" opacity=".8"/><rect x="15" y="30" width="36" height="3" rx="2" fill="currentColor" opacity="0.7"/><rect x="15" y="35" width="28" height="2" rx="2" fill="currentColor" opacity="0.4"/></svg>时间线</button><button data-jlay="cards" aria-pressed="${(S.settings.listLay||'tl')==='cards'}"><svg viewBox="0 0 60 42"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.6"/><rect x="4" y="22" width="16" height="16" rx="3" fill="currentColor" opacity="0.35"/><rect x="22" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.35"/><rect x="22" y="22" width="16" height="16" rx="3" fill="currentColor" opacity="0.6"/><rect x="40" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.6"/><rect x="40" y="22" width="16" height="16" rx="3" fill="currentColor" opacity="0.35"/></svg>卡片</button><button data-jlay="compact" aria-pressed="${(S.settings.listLay||'tl')==='compact'}"><svg viewBox="0 0 60 42"><rect x="4" y="5" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="5" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="12" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="12" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="19" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="19" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="26" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="26" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="33" width="8" height="3" rx="2" fill="currentColor" opacity="0.8"/><rect x="15" y="33" width="40" height="3" rx="2" fill="currentColor" opacity="0.45"/></svg>紧凑</button></div>
   <h3>字体</h3>
   <p style="margin:8px 0 4px">正文</p>${fontChips((HUBST&&HUBST.bodyFont)||'sans',BODY_FONTS,'data-bf','今天')}
   <p style="margin:8px 0 4px">标题</p>${fontChips((HUBST&&HUBST.headFont)||'serif',HEAD_FONTS,'data-hfont','日记')}
@@ -1217,6 +1261,7 @@ function openEditor(e,isNew=false){
   $('#edTools').innerHTML=`<span class="fmt"><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
   renderEdPhotos();renderEdMoods();renderEdTags();renderEdFav();
   $('#edStatus').textContent=isNew?'新日记':'';
+  {const b=$('#edBody');if(b&&motionOk()&&innerWidth>=900){b.classList.remove('rv');void b.offsetWidth;b.classList.add('rv');setTimeout(()=>b.classList.remove('rv'),600)}}
   $('#editor').hidden=false;document.body.style.overflow=innerWidth>=900?'':'hidden';document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
   autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
@@ -1267,6 +1312,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02',d:'2026-12-02',t:'版式和转场动画',i:['主页设置里新增「版式」：自动 / 单栏 / 卡片 / 紧凑','「我的」网站样式：卡片 / 图标（像手机桌面）/ 列表','日记设置里新增列表版式：时间线 / 卡片 / 紧凑','打开时各个模块依次浮现，切换页面和版式有淡入淡出','手机上打开日记从右边滑入，弹窗有弹性动画，按钮按下有回弹','设置里可以把动画关掉（主页设置 → 动画）']},
 {v:'2026-11-29b',d:'2026-11-29',t:'写日记不再有两层滚动',i:['正文框会跟着文字一起变长，整页一起上下滑','拖动分栏或改变窗口大小后也会自动重新撑开']},
 {v:'2026-11-29',d:'2026-11-29',t:'打开网站后能回来',i:['「我的」里的外部网站改成在新页面打开，关掉就回到 Lyra','行程卡片和 DDL 里的链接也一样','日记还是在原页面打开，左上角「← Lyra」返回']},
 {v:'2026-11-28',d:'2026-11-28',t:'修好手机上的课表标题',i:['「下次上课」标题不再和按钮挤在一起换行','「今天没课」移到标题下面单独一行','手机上按钮简写成「一周」「课表 →」']},
@@ -1288,7 +1334,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1795979290';let lastChk=0;
+const BUILD='1796169641';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
@@ -1808,7 +1854,7 @@ document.addEventListener('click',async ev=>{
   if(ev.target.closest('#editor,#modal,#viewer,#auth'))return;
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.go){if(d.go==='journal')S.day=null;go(d.go)}
-  else if(d.nb){S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal';render()}
+  else if(d.nb){vt(()=>{S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal';render()});setTimeout(enter,60)}
   else if(d.calnb){S.nb=d.calnb;render()}
   else if(d.open){if(S.sel){S.sel.has(d.open)?S.sel.delete(d.open):S.sel.add(d.open);b.classList.toggle('picked',S.sel.has(d.open));renderSel();return}const e=S.entries.find(x=>x.id===d.open);if(e)openEditor(e)}
   else if(d.f){S.f[d.f]=!S.f[d.f];render()}
@@ -1821,6 +1867,7 @@ document.addEventListener('click',async ev=>{
   else if(d.nbdel){delNotebook(d.nbdel)}
   else if(d.nbedit){const nb=nbById(d.nbedit);if(nb)nbEdit(nb)}
   else if(d.nbup){const i=S.notebooks.findIndex(n=>n.id===d.nbup);if(i>0){[S.notebooks[i-1],S.notebooks[i]]=[S.notebooks[i],S.notebooks[i-1]];S.notebooks.forEach((n,j)=>{if(n.order!==j){n.order=j;saveNb(n)}});render()}}
+  else if(d.jlay){S.settings.listLay=d.jlay;Store.put('meta',S.settings).catch(()=>{});vt(()=>render())}
   else if(d.bf||d.hfont||d.fsz){let st=null;try{st=await Store.get('hubMeta','settings')}catch(e){}st=st||{...(HUBST||{}),id:'settings'};if(d.bf)st.bodyFont=d.bf;if(d.hfont)st.headFont=d.hfont;if(d.fsz){st.size=d.fsz;st.zoom={s:92,m:100,l:110}[d.fsz]}let ok=true;try{await Store.put('hubMeta',st)}catch(e){ok=false}if(!ok){Object.assign(S.settings,{bodyFont:st.bodyFont,headFont:st.headFont,size:st.size});Store.put('meta',S.settings).catch(()=>{})}HUBST=st;applyHubTheme(st);render()}
   else if(d.rtype){S.rep.type=d.rtype;render()}
   else if(d.act){const a=d.act;

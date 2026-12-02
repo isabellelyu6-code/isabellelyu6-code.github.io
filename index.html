@@ -404,6 +404,58 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   .skyc button,.ib2{min-width:32px;min-height:32px}
 }
 .cl{max-height:min(62vh,560px);overflow:auto;margin:4px -4px 8px;padding:0 4px}.cl-v{padding:12px 0;border-top:1px solid var(--line)}.cl-v:first-child{border-top:0}.cl-d{font-size:12px;color:var(--acc)}.cl-v b{display:block;margin:2px 0 4px;font-size:15px}.cl-v ul{margin:0;padding-left:1.2em;color:var(--ink2,var(--ink));font-size:13.5px;line-height:1.7}
+
+/* ===== motion ===== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.35,.5,1)}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.985)}}
+@keyframes mIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes fdIn{from{opacity:0}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(40px)}}
+@keyframes pop{40%{transform:scale(1.18)}}
+.modal:not([hidden]){animation:fdIn .2s ease-out}
+.modal .box{animation:mIn .34s var(--spring)}.modal .box.still{animation:none}
+#weekv:not([hidden]){animation:sheetUp .38s var(--ease)}
+.rv{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+.site{transition:border-color .2s,transform .25s var(--spring),background-color .2s,box-shadow .25s}
+.site:hover{box-shadow:0 10px 26px -14px color-mix(in srgb,var(--c) 70%,transparent)}
+.site:hover .ic{transform:scale(1.07) rotate(-3deg)}.site .ic{transition:transform .3s var(--spring)}
+.site:active{transform:scale(.97)}
+.btn{transition:transform .2s var(--spring),filter .2s,background-color .2s,border-color .2s}.btn:active{transform:scale(.95)}
+.chip{transition:background-color .2s,border-color .2s,color .2s,transform .2s var(--spring)}.chip:active{transform:scale(.94)}
+input[type=checkbox]:checked{animation:pop .3s var(--spring)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+body.nomo *,body.nomo *::before,body.nomo *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.rv,.modal .box,#weekv{animation:none!important}}
+
+/* ===== layouts ===== */
+body.lay-single .lower{grid-template-columns:minmax(0,1fr)!important;max-width:860px}
+body.lay-single .lower>section{grid-column:1/-1!important;grid-row:auto!important}
+body.lay-panels .lower{row-gap:20px}
+body.lay-panels #lower>section{background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);border-radius:24px;padding:20px clamp(14px,2.4vw,24px) 18px;margin-top:20px;backdrop-filter:blur(6px)}
+body.lay-panels .site,body.lay-panels .tile{background:var(--card2)}
+body.lay-compact section.s{padding:16px 0 2px}body.lay-compact .sh{margin-bottom:8px}
+body.lay-compact .sh h2.disp{font-size:clamp(20px,2.4vw,26px)}
+body.lay-compact .site{min-height:52px;padding:9px 12px;gap:10px;border-radius:13px}body.lay-compact .site .ic{width:34px;height:34px;border-radius:10px}
+body.lay-compact .sites{gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+body.lay-compact .tile{padding:11px 13px}
+/* site styles */
+body.ss-icon .sites{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px 4px}
+body.ss-icon .site{flex-direction:column;justify-content:flex-start;text-align:center;background:none;border-color:transparent;min-height:0;padding:12px 4px 10px;gap:8px;box-shadow:none}
+body.ss-icon .site:hover{background:var(--card);border-color:var(--line)}
+body.ss-icon .site .ic{width:58px;height:58px;border-radius:18px;background:color-mix(in srgb,var(--c) 24%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+body.ss-icon .site .ic svg{width:26px;height:26px}
+body.ss-icon .site b{font-size:12.5px;font-weight:500;-webkit-line-clamp:1;max-width:100%}
+body.ss-icon .apptag{position:absolute;top:6px;right:12px;margin:0;font-size:9px;background:var(--bg)}
+body.ss-list .sites{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 18px}
+body.ss-list .site{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:54px;padding:10px 4px;box-shadow:none}
+body.ss-list .site:hover{transform:translateX(4px);background:none}
+body.ss-list .site .ic{width:32px;height:32px;border-radius:9px}
+body.ss-list .site b{font-weight:500}
+@media(max-width:600px){body.ss-icon .sites{grid-template-columns:repeat(4,minmax(0,1fr))}body.ss-icon .site .ic{width:52px;height:52px}body.ss-list .sites{grid-template-columns:1fr}}
+.laypick{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.laypick button{display:grid;gap:6px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;text-align:center}
+.laypick button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.laypick svg{width:100%;height:auto;display:block;border-radius:6px;background:var(--bg2)}
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -721,7 +773,7 @@ async function enterAccount(acc,key,isNew,quiet){
     for(const x of S.sites)if(/^https:\/\/claude\.ai\/artifact\//.test(x.url||'')&&/北欧/.test(x.name||'')){x.url='https://isabellelyu6-code.github.io/christmas-nordic/';await DB.put('sites',x)}
     const g=S.meta.find(x=>x.id==='grades'),c5=g&&g.mods.find(m=>m.code==='CHEM0005'),li=c5?c5.parts.findIndex(p=>p.n==='Lab'&&+p.w===20):-1;
     if(li>=0){c5.parts.splice(li,1,{n:'Lab · Worksheet D',w:5.5,s:''},{n:'Lab · Worksheet F',w:5.5,s:''},{n:'Lab · Practical E test',w:1,s:''},{n:'Lab · Moodle test',w:8,s:''});await DB.put('meta',g)} }
-  deriveMeta();applySettings();S.ready=true;SY.last=Date.now();renderAll();renderSync();loadInbox();startRealtime();setTimeout(whatsNew,1500);setTimeout(autoBackup,4000);
+  deriveMeta();applySettings();S.ready=true;SY.last=Date.now();renderAll();renderSync();loadInbox();startRealtime();reveal();setTimeout(whatsNew,1500);setTimeout(autoBackup,4000);
   if(!quiet&&OFFLINE)toast('离线模式：显示的是这台设备上次同步的内容');
 }
 function deriveMeta(){const tt=S.meta.find(x=>x.id==='timetable'),tr=S.meta.find(x=>x.id==='trip'),st=S.meta.find(x=>x.id==='settings');
@@ -797,6 +849,7 @@ function inkFor(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return'#08
 function cacheTheme(){try{const st=document.documentElement.style,v={};for(let i=0;i<st.length;i++){const k=st[i];if(k.startsWith('--'))v[k]=st.getPropertyValue(k)}
   localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
 function applySettings(){
+  const bc=document.body.classList;['lay-auto','lay-single','lay-panels','lay-compact','ss-card','ss-icon','ss-list'].forEach(c=>bc.remove(c));bc.add('lay-'+(SET.layout||'auto'),'ss-'+(SET.siteStyle||'card'));bc.toggle('nomo',SET.motion==='off');
   const st=document.documentElement.style;const a=/^#[0-9a-f]{6}$/i.test(SET.accent)?SET.accent:DEF_SET.accent;st.setProperty('--acc',a);st.setProperty('--accInk',inkFor(a));
   const B=bgPaletteOf(SET)||{...(BGS[SET.bg]||BGS.night)[1]};B['--bgG']=B['--bgG']||B['--bg2'];for(const k in B)if(k.startsWith('--'))st.setProperty(k,B[k]);if(!B.light)['--ink','--ink2','--mut'].forEach(k=>st.removeProperty(k));
   document.body.classList.toggle('light',!!B.light);if(B.light){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}
@@ -817,8 +870,11 @@ function applySettings(){
   if(S.account)cacheTheme();
   $('#lower')?.setAttribute('data-plans-work',order.indexOf('work')===order.indexOf('plans')+1&&!hid.has('plans')&&!hid.has('work')?'pair':'');
 }
+/* entrance: the page's blocks rise in one after another */
+function reveal(){if(SET.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const els=[...document.querySelectorAll('.hello .hl>*, .hello>*:not(.hl):not(.lyra-bg), #mod-terminal, .side>.tile, #lower>section')].filter(e=>e.offsetParent);
+  els.forEach((e,i)=>{e.style.setProperty('--i',Math.min(i,10));e.classList.remove('rv');void e.offsetWidth;e.classList.add('rv')});setTimeout(()=>els.forEach(e=>e.classList.remove('rv')),1600)}
 let setT=null;
-function saveSettings(){saveSettings.at=Date.now();applySettings();const i=S.meta.findIndex(m=>m.id==='settings');if(i<0)S.meta.push(SET);else S.meta[i]=SET;clearTimeout(setT);setT=setTimeout(()=>{saveSettings.at=Date.now();DB.put('meta',SET)},500)}
+function saveSettings(){saveSettings.at=Date.now();const ev=window.event;if(ev&&ev.type==='click'&&document.startViewTransition&&SET.motion!=='off'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(()=>applySettings());else applySettings();const i=S.meta.findIndex(m=>m.id==='settings');if(i<0)S.meta.push(SET);else S.meta[i]=SET;clearTimeout(setT);setT=setTimeout(()=>{saveSettings.at=Date.now();DB.put('meta',SET)},500)}
 function settingsModal(){
   const hid=new Set(SET.hidden||[]),order=(SET.order||LOWER);
   const lowerRows=order.map((k,i)=>`<div class="mrow"><label><input type="checkbox" data-mod="${k}" ${hid.has(k)?'':'checked'}> ${MODS.find(m=>m[0]===k)[1]}</label><span><button class="ib2" data-up="${k}" ${i?'':'disabled'} aria-label="上移">↑</button><button class="ib2" data-down="${k}" ${i<order.length-1?'':'disabled'} aria-label="下移">↓</button></span></div>`).join('');
@@ -828,6 +884,7 @@ function settingsModal(){
   <div class="setg"><h4>背景</h4><div class="chips wrapc">${Object.entries(BGS).map(([k,[n,v]])=>`<button class="chip" data-bg="${k}" aria-pressed="${SET.bg===k}"><span class="dot" style="background:${v['--card2']};outline:1px solid ${v['--line']}"></span>${n}</button>`).join('')}${[['米白','#f4f1ea'],['雾蓝','#e6edf6'],['樱粉','#f8ebee'],['薄荷','#e6f3ec'],['奶茶','#eee3d6']].map(([n,c])=>`<button class="chip" data-bgc="${c}" aria-pressed="${SET.bg==='custom'&&SET.bgColor===c}"><span class="dot" style="background:${c};outline:1px solid #0003"></span>${n}</button>`).join('')}<label class="chip cbg" aria-pressed="${SET.bg==='custom'}"><input type="color" id="bgC" value="${esc(SET.bgColor||'#1a2440')}">自定义颜色</label></div>
     <div class="chips wrapc" style="margin-top:4px"><button class="chip" data-bgstars="1" aria-pressed="${SET.bgStars!==false}">星点</button><button class="chip" data-bggrad="1" aria-pressed="${!!SET.bgGrad}">渐变</button></div>
     </div>
+<div class="setg"><h4>版式</h4><div class="laypick"><button data-lay="auto" aria-pressed="${(SET.layout||'auto')==='auto'}"><svg viewBox="0 0 60 40"><rect x="4" y="4" width="52" height="7" rx="2" fill="currentColor" opacity="0.8"/><rect x="4" y="14" width="30" height="22" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="14" width="19" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="26" width="19" height="10" rx="2" fill="currentColor" opacity="0.55"/></svg>自动</button><button data-lay="single" aria-pressed="${(SET.layout||'auto')==='single'}"><svg viewBox="0 0 60 40"><rect x="14" y="4" width="32" height="7" rx="2" fill="currentColor" opacity="0.8"/><rect x="14" y="14" width="32" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="14" y="24" width="32" height="6" rx="2" fill="currentColor" opacity="0.55"/><rect x="14" y="33" width="32" height="4" rx="2" fill="currentColor" opacity="0.55"/></svg>单栏</button><button data-lay="panels" aria-pressed="${(SET.layout||'auto')==='panels'}"><svg viewBox="0 0 60 40"><rect x="3" y="3" width="54" height="15" rx="4" fill="none" stroke="currentColor" opacity=".7"/><rect x="7" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="37" y="7" width="12" height="7" rx="2" fill="currentColor" opacity="0.55"/><rect x="3" y="21" width="26" height="16" rx="4" fill="none" stroke="currentColor" opacity=".7"/><rect x="31" y="21" width="26" height="16" rx="4" fill="none" stroke="currentColor" opacity=".7"/></svg>卡片</button><button data-lay="compact" aria-pressed="${(SET.layout||'auto')==='compact'}"><svg viewBox="0 0 60 40"><rect x="4" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="18" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="32" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="46" y="4" width="12" height="5" rx="2" fill="currentColor" opacity="0.8"/><rect x="4" y="12" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="18" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="24" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="30" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/><rect x="4" y="36" width="52" height="4" rx="2" fill="currentColor" opacity="0.45"/></svg>紧凑</button></div><h4 style="margin-top:14px">网站样式</h4><div class="laypick"><button data-ss="card" aria-pressed="${(SET.siteStyle||'card')==='card'}"><svg viewBox="0 0 60 40"><rect x="4" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="40" y="8" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="4" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="22" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/><rect x="40" y="22" width="16" height="10" rx="2" fill="currentColor" opacity="0.55"/></svg>卡片</button><button data-ss="icon" aria-pressed="${(SET.siteStyle||'card')==='icon'}"><svg viewBox="0 0 60 40"><rect x="6" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="5" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="6" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="5" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="19" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="18" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="19" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="18" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="32" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="31" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="32" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="31" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="45" y="6" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="44" y="17" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/><rect x="45" y="22" width="9" height="9" rx="3" fill="currentColor" opacity=".7"/><rect x="44" y="33" width="11" height="2" rx="2" fill="currentColor" opacity="0.4"/></svg>图标</button><button data-ss="list" aria-pressed="${(SET.siteStyle||'card')==='list'}"><svg viewBox="0 0 60 40"><rect x="6" y="6" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="7" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="14" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="15" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="22" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="23" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/><rect x="6" y="30" width="5" height="5" rx="1.5" fill="currentColor" opacity=".7"/><rect x="14" y="31" width="38" height="3" rx="2" fill="currentColor" opacity="0.45"/></svg>列表</button></div><h4 style="margin-top:14px">动画</h4><div class="chips wrapc"><button class="chip" data-mo="on" aria-pressed="${SET.motion!=='off'}">开</button><button class="chip" data-mo="off" aria-pressed="${SET.motion==='off'}">关</button></div></div>
   <div class="setg"><h4>字体</h4><p class="sethint" style="margin:0 0 4px">正文</p>${fontChips(SET.bodyFont||'sans',BODY_FONTS,'data-bf','今天')}<p class="sethint" style="margin:8px 0 4px">标题</p>${fontChips(SET.headFont||'serif',HEAD_FONTS,'data-hf','你好')}</div>
   <div class="setg"><h4>缩放 <span class="sethint" id="zoomV" style="font-weight:400">${zoomOf(SET)}%</span></h4><input type="range" id="zoomR" min="75" max="130" step="5" value="${zoomOf(SET)}" style="width:100%;accent-color:var(--acc)" aria-label="缩放">
     <h4 style="margin-top:12px">天气模块 <span class="sethint" id="skyzV" style="font-weight:400">${SET.skyZoom||100}%</span></h4><input type="range" id="skyzR" min="70" max="140" step="5" value="${SET.skyZoom||100}" style="width:100%;accent-color:var(--acc)" aria-label="天气模块缩放"></div>
@@ -847,6 +904,7 @@ function settingsModal(){
     if(d.acc){SET.accent=d.acc;saveSettings();return re()}
     if(d.bg){SET.bg=d.bg;saveSettings();return re()}
     if(d.bgc){SET.bg='custom';SET.bgColor=d.bgc;saveSettings();return re()}
+    if(d.lay){SET.layout=d.lay;saveSettings();return re()}if(d.ss){SET.siteStyle=d.ss;saveSettings();return re()}if(d.mo){SET.motion=d.mo;saveSettings();return re()}
     if(d.bgstars){SET.bgStars=SET.bgStars===false;saveSettings();return re()}
     if(d.bggrad){SET.bgGrad=!SET.bgGrad;saveSettings();return re()}
     if(d.hf){SET.headFont=d.hf;saveSettings();return re()}
@@ -1270,7 +1328,7 @@ $('#weekv').addEventListener('click',e=>{document.querySelectorAll('.wv-pop').fo
 document.addEventListener('keydown',e=>{if($('#weekv').hidden)return;if(e.key==='Escape')closeWeek();else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){wvStart.setDate(wvStart.getDate()+(e.key==='ArrowRight'?7:-7));renderWeek()}});
 {let x0=null;$('#weekv').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});$('#weekv').addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70&&!e.target.closest('.wv-days')){wvStart.setDate(wvStart.getDate()+(dx<0?7:-7));const s2=new Date(wvStart);s2.setDate(s2.getDate()+((pd(wvSel).getDay()+6)%7));wvSel=dk(s2);renderWeek()}},{passive:true})}
 /* ---------- modal ---------- */
-function modal(h){$('#box').classList.remove('wide');$('#box').innerHTML=h;$('#modal').hidden=false;setTimeout(()=>$('#box input')?.focus(),50)}
+function modal(h){$('#box').classList.remove('wide');$('#box').classList.toggle('still',!$('#modal').hidden);$('#box').innerHTML=h;$('#modal').hidden=false;setTimeout(()=>$('#box input')?.focus(),50)}
 function closeModal(){$('#modal').hidden=true;$('#box').onclick=null;$('#box').classList.remove('wide')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{
@@ -1379,6 +1437,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02',d:'2026-12-02',t:'版式和转场动画',i:['主页设置里新增「版式」：自动 / 单栏 / 卡片 / 紧凑','「我的」网站样式：卡片 / 图标（像手机桌面）/ 列表','日记设置里新增列表版式：时间线 / 卡片 / 紧凑','打开时各个模块依次浮现，切换页面和版式有淡入淡出','手机上打开日记从右边滑入，弹窗有弹性动画，按钮按下有回弹','设置里可以把动画关掉（主页设置 → 动画）']},
 {v:'2026-11-29b',d:'2026-11-29',t:'写日记不再有两层滚动',i:['正文框会跟着文字一起变长，整页一起上下滑','拖动分栏或改变窗口大小后也会自动重新撑开']},
 {v:'2026-11-29',d:'2026-11-29',t:'打开网站后能回来',i:['「我的」里的外部网站改成在新页面打开，关掉就回到 Lyra','行程卡片和 DDL 里的链接也一样','日记还是在原页面打开，左上角「← Lyra」返回']},
 {v:'2026-11-28',d:'2026-11-28',t:'修好手机上的课表标题',i:['「下次上课」标题不再和按钮挤在一起换行','「今天没课」移到标题下面单独一行','手机上按钮简写成「一周」「课表 →」']},
@@ -1400,7 +1459,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1795979290';let lastChk=0;
+const BUILD='1796169641';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){const n=t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/);toast('有新版本'+(n?'：'+n[1]:''),{label:'刷新',fn:()=>location.reload()});}}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
