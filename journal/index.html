@@ -90,7 +90,7 @@ body.bggrad{background:linear-gradient(165deg,var(--bg) 0%,var(--bg) 35%,var(--b
 @keyframes ctxin{from{opacity:0;transform:scale(.97)}}
 @keyframes vin{from{opacity:0;transform:translateY(4px)}}
 #main>*,#lower>section,.modal .box{animation:vin .18s ease-out}
-@media(prefers-reduced-motion:reduce){#main>*,#lower>section,.modal .box,.ctx{animation:none}}
+
 .card,.nbtab,.rail .nb{-webkit-touch-callout:none}
 .as-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.08em;margin-bottom:-4px}
 .as-head button{font-size:12px;color:var(--mut);padding:4px 8px;border-radius:8px;letter-spacing:0}.as-head button:hover{background:var(--card);color:var(--acc)}
@@ -422,7 +422,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
   body.edfull #editor .tools{justify-content:center}
   #editor.sheet{transition:inset .2s ease}
 }
-@media (prefers-reduced-motion:reduce){#editor.sheet{transition:none}}
+
 
 /* touch screens (iPad, phones): no sticky hover lifts, no text-selection pop-ups on buttons, comfortable tap targets */
 @media (hover:none){
@@ -448,7 +448,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .btn:active,.chip:active,#tabs button:active{transform:scale(.95)}.card:active{transform:scale(.985)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:var(--ease)}
 body.nomo *,body.nomo *::before,body.nomo *::after{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){.rv,#modalBox,#editor{animation:none!important}}
+
 /* ===== list layouts ===== */
 .list.lay-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;align-items:start}
 .list.lay-cards .month{grid-column:1/-1;margin:22px 0 0}
@@ -534,6 +534,29 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .skinpick i{display:block;height:54px;font-style:normal;display:grid;place-items:center;font-size:18px}
 .skinpick span{display:block;padding:6px 0 7px}
 /*/SKINS*/
+/* ===== phone editor: a normal scrolling page (so the keyboard never pushes it around), sliding in over the list ===== */
+@keyframes edIn{from{transform:translateX(100%);box-shadow:-30px 0 60px rgba(0,0,0,0)}to{box-shadow:-30px 0 60px rgba(0,0,0,.45)}}
+@keyframes edOut{to{transform:translateX(100%)}}
+@keyframes appBack{to{transform:translateX(-22%);filter:brightness(.6)}}
+@keyframes appFwd{from{transform:translateX(-22%);filter:brightness(.6)}}
+@media(max-width:899px){
+  body.editing:not(:has(#editor.entering)):not(:has(#editor.leaving)) :is(.app,#tabs,#fab){display:none!important}
+  body.editing #editor.sheet:not(.entering):not(.leaving){position:relative;inset:auto;top:auto!important;height:auto!important;min-height:100dvh;overflow:visible;padding-top:0;animation:none;z-index:auto}
+  body.editing #editor:not(.entering):not(.leaving) .sh-top{position:sticky;top:env(safe-area-inset-top);z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  body.editing #editor .tools{order:1;position:sticky;top:calc(env(safe-area-inset-top) + var(--edH,60px));z-index:5;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:0;border-bottom:1px solid var(--line)}
+  body.editing #editor .tools::-webkit-scrollbar{display:none}
+  body.editing #editor .tools>*{flex:none}
+  body.editing #editor .sh-body{order:2;overflow:visible;flex:1 0 auto;padding-bottom:40vh}
+  #editor.entering,#editor.leaving{position:fixed!important;inset:0!important;height:auto!important;overflow:hidden;z-index:80}
+  #editor.entering{animation:edIn .34s cubic-bezier(.2,.85,.25,1) both}
+  #editor.leaving{animation:edOut .26s cubic-bezier(.4,0,.8,.4) both}
+  body:has(#editor.entering) .app{animation:appBack .34s cubic-bezier(.2,.85,.25,1) both}
+  body:has(#editor.leaving) .app{animation:appFwd .3s cubic-bezier(.2,.85,.25,1) both}
+}
+/* view switching: slide in the direction of the tab */
+@keyframes vR{from{opacity:0;transform:translateX(28px)}}@keyframes vL{from{opacity:0;transform:translateX(-28px)}}
+#main.swapR{animation:vR .3s cubic-bezier(.2,.85,.25,1)}#main.swapL{animation:vL .3s cubic-bezier(.2,.85,.25,1)}
+
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1127,12 +1150,12 @@ async function aiOrganize(ids){
 /* ---------- render shell ---------- */
 const VIEWS=[['journal','日记',IC.book],['calendar','日历',IC.cal],['insights','回顾',IC.chart],['settings','设置',IC.gear]];
 /* motion helpers: views cross-fade, then their blocks rise in */
-const motionOk=()=>!document.body.classList.contains('nomo')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const motionOk=()=>!document.body.classList.contains('nomo');
 function vt(fn){if(document.startViewTransition&&motionOk())document.startViewTransition(fn);else fn()}
 function enter(){if(!motionOk())return;const els=[...document.querySelectorAll('#main .hero, #main .card, #main .month, #main .section>*, #main .stats>*')].filter(e=>{const r=e.getBoundingClientRect();return r.top<innerHeight+40&&r.bottom>-40}).slice(0,12);
   els.forEach((e,i)=>{e.style.setProperty('--i',i);e.classList.add('rv')});setTimeout(()=>els.forEach(e=>e.classList.remove('rv')),1400)}
-function swap(){if(!motionOk())return;const m=$('#main');m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap')}
-function go(v){S.view=v;render();window.scrollTo(0,0);swap()}
+function swap(dir){if(!motionOk())return;const m=$('#main');m.classList.remove('swap','swapR','swapL');void m.offsetWidth;m.classList.add(dir<0?'swapL':dir>0?'swapR':'swap');clearTimeout(swap.t);swap.t=setTimeout(()=>m.classList.remove('swap','swapR','swapL'),400)}
+function go(v){const ix=k=>VIEWS.findIndex(x=>x[0]===k),d=Math.sign(ix(v)-ix(S.view));S.view=v;render();window.scrollTo(0,0);swap(d);if(v==='journal'||v==='insights')setTimeout(enter,0)}
 function render(){
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
@@ -1354,7 +1377,10 @@ function openEditor(e,isNew=false){
   renderEdPhotos();renderEdMoods();renderEdTags();renderEdFav();
   $('#edStatus').textContent=isNew?'新日记':'';
   {const b=$('#edBody');if(b&&motionOk()&&innerWidth>=900){b.classList.remove('rv');void b.offsetWidth;b.classList.add('rv');setTimeout(()=>b.classList.remove('rv'),600)}}
-  $('#editor').hidden=false;document.body.style.overflow=innerWidth>=900?'':'hidden';document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
+  const phone=innerWidth<900,wasOpen=!$('#editor').hidden;if(phone&&!wasOpen)S._ly=scrollY;
+  $('#editor').hidden=false;document.body.style.overflow='';
+  if(phone){const ed=$('#editor');ed.style.setProperty('--edH',(ed.querySelector('.sh-top')?.offsetHeight||60)+'px');
+    if(!wasOpen&&motionOk()){ed.classList.add('entering');const done=()=>{ed.classList.remove('entering');scrollTo(0,0)};ed.addEventListener('animationend',done,{once:true});setTimeout(()=>{if(ed.classList.contains('entering'))done()},500)}else if(!wasOpen)scrollTo(0,0)}document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
   autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
 /* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
@@ -1379,7 +1405,10 @@ async function persist(){
   try{await Store.put('entries',copy);if(S.ed&&S.ed.id===copy.id)$('#edStatus').textContent='已保存'}
   catch(err){S.dirty=true;$('#edStatus').textContent='保存失败';toast(err&&err.code==='quota_exceeded'?'存储已满：请导出备份并删除一些照片':'保存失败，稍后会再试');saveT=setTimeout(persist,5000)}
 }
-async function closeEditor(){if(document.body.classList.contains('edfull'))setFull(false);await persist();$('#editor').hidden=true;document.body.style.overflow='';S.ed=null;stopMic();render();tripSync().catch(()=>{})}
+async function closeEditor(){if(document.body.classList.contains('edfull'))setFull(false);await persist();const ed=$('#editor');
+  if(innerWidth<900&&motionOk()&&!ed.hidden){ed.classList.add('leaving');S.ed=null;stopMic();render();scrollTo(0,S._ly||0);
+    await new Promise(r=>{ed.addEventListener('animationend',r,{once:true});setTimeout(r,400)});ed.hidden=true;ed.classList.remove('leaving');document.body.style.overflow='';tripSync().catch(()=>{});return}
+  ed.hidden=true;document.body.style.overflow='';S.ed=null;stopMic();render();if(innerWidth<900)scrollTo(0,S._ly||0);tripSync().catch(()=>{})}
 $('#edClose').onclick=closeEditor;
 
 /* drag the dividers to resize the sidebar and the list (remembered on this device) */
@@ -1404,6 +1433,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02c',d:'2026-12-02',t:'手机写日记不再被键盘顶歪',i:['手机上写日记改成普通页面，键盘弹出时顶部不会空出一大块','「完成」和排版工具栏固定在顶部，往下写也一直看得到','打开日记从右边推进来、列表往左退，关掉再推回去，回到原来的位置','切换日记 / 日历 / 回顾 / 设置时按方向滑动，卡片依次浮现','动画不再跟随手机的「减弱动态效果」，想关在主页设置 → 动画']},
 {v:'2026-12-02b',d:'2026-12-02',t:'更快更顺，加四种风格',i:['日记列表先画第一屏、往下滑再接着画，切换分区和页面快了十倍左右','打开主页和日记先用这台设备上的内容马上显示，云端在后台核对','字体不再挡住页面显示，手机装到桌面的版本秒开','切页面的动画更短更轻，点完马上能点下一个','新增「风格」：玻璃 / 杂志 / 终端 / 纸张，主页和日记一起换（主页设置 → 风格）']},
 {v:'2026-12-02',d:'2026-12-02',t:'版式和转场动画',i:['主页设置里新增「版式」：自动 / 单栏 / 卡片 / 紧凑','「我的」网站样式：卡片 / 图标（像手机桌面）/ 列表','日记设置里新增列表版式：时间线 / 卡片 / 紧凑','打开时各个模块依次浮现，切换页面和版式有淡入淡出','手机上打开日记从右边滑入，弹窗有弹性动画，按钮按下有回弹','设置里可以把动画关掉（主页设置 → 动画）']},
 {v:'2026-11-29b',d:'2026-11-29',t:'写日记不再有两层滚动',i:['正文框会跟着文字一起变长，整页一起上下滑','拖动分栏或改变窗口大小后也会自动重新撑开']},
@@ -1427,13 +1457,13 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1796170337';let lastChk=0;
+const BUILD='1796170743';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
 
 /* iPad / phone keyboard: keep the editor inside the visible area so the top bar doesn't slide away */
-if(window.visualViewport){const vv=visualViewport,fit=()=>{const ed=$('#editor');if(!ed||ed.hidden||!matchMedia('(hover:none)').matches){if(ed){ed.style.height='';ed.style.top=''}return}
+if(window.visualViewport){const vv=visualViewport,fit=()=>{const ed=$('#editor');if(!ed||ed.hidden||!matchMedia('(hover:none)').matches||innerWidth<900){if(ed){ed.style.height='';ed.style.top='';ed.style.bottom=''}return}
   ed.style.top=vv.offsetTop+'px';ed.style.height=vv.height+'px';ed.style.bottom='auto'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
   new MutationObserver(fit).observe($('#editor'),{attributes:true,attributeFilter:['hidden']})}
 new MutationObserver(()=>{const open=!$('#editor').hidden;document.body.classList.toggle('editing',open);if(!open&&document.body.classList.contains('edfull'))setFull(false)}).observe($('#editor'),{attributes:true,attributeFilter:['hidden']});
