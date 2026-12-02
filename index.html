@@ -550,6 +550,8 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 /*/UXCSS*/
+.ghv{border-top:1px solid var(--line);padding:12px 0}.ghh{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}.ghh span{font-size:12.5px;color:var(--mut)}.ghs{font-size:13px;line-height:1.7;margin-top:6px;color:var(--ink2,var(--ink))}
+
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -599,7 +601,7 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}
       <div id="work"></div>
     </section>
     <section class="s" id="grades-s">
-      <div class="sh"><h2 class="disp">成绩</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="chips wrapc" id="gradeTargets" style="padding:0"></div><button class="btn pri" data-gadd="1">+ 课程</button></div></div>
+      <div class="sh"><h2 class="disp">成绩</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="chips wrapc" id="gradeTargets" style="padding:0"></div><button class="btn line" data-ghist="1">历史版本</button><button class="btn pri" data-gadd="1">+ 课程</button></div></div>
       <div class="grades" id="grades"></div>
     </section>
 </main>
@@ -721,7 +723,8 @@ function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)th
     catch(e){const c=await RowCache.get('one:'+k+'/'+id);if(c!==null){OFFLINE=true;return c}throw e}},
   /* writes made without internet wait in this browser and are sent when the connection comes back */
   async flush(){if(this._fl)return this._fl;this._fl=(async()=>{let q=(await RowCache.get('outbox'))||[];if(!q.length||!navigator.onLine)return;
-      while(q.length){const op=q[0];try{if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
+      while(q.length){const op=q[0];try{let stale=false;if(op.op==='put'){try{const cur=await T().select('updated_at').eq('kind',op.k).eq('id',op.row.id).maybeSingle();if(cur&&cur.data&&cur.data.updated_at&&new Date(cur.data.updated_at)>new Date(op.at))stale=true}catch(e){}}
+        if(stale){}else if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
         catch(e){if(isNetErr(e))break;}q.shift();await RowCache.set('outbox',q)}
       if(!q.length){OFFLINE=false;try{window.dispatchEvent(new Event('lyra-synced'))}catch(e){}}})().finally(()=>{this._fl=null});return this._fl},
   async queue(op){const q=(await RowCache.get('outbox'))||[];const i=q.findIndex(x=>x.k===op.k&&(x.row?x.row.id:x.id)===(op.row?op.row.id:op.id));if(i>=0)q.splice(i,1);q.push(op);await RowCache.set('outbox',q);
@@ -823,7 +826,7 @@ const HK={sites:'hubSites',plans:'hubPlans',work:'hubWork',meta:'hubMeta'};
 const DB={
   all:k=>Store.all(HK[k]),
   cached:k=>Store.cachedAll?Store.cachedAll(HK[k]):null,
-  put(k,o){const c=JSON.parse(JSON.stringify(o));return track(()=>Store.put(HK[k],c)).catch(()=>{})},
+  put(k,o){const c=JSON.parse(JSON.stringify(o));if(k==='meta'&&c.id==='grades')gradesHist(c);return track(()=>Store.put(HK[k],c)).catch(()=>{})},
   del(k,id){return track(()=>Store.del(HK[k],id)).catch(()=>{})}
 };
 const S={mode:'memory',account:null,key:null,tt:[],trip:null,sites:[],plans:[],work:[],meta:[],editing:false,wf:'todo',wc:'all',showDone:false,ready:false};
@@ -850,6 +853,13 @@ async function enterAccount(acc,key,isNew,quiet){
   if(!fromCache)try{const r=await Promise.all(['sites','plans','work','meta'].map(k=>DB.all(k)));[S.sites,S.plans,S.work,S.meta]=r}
   catch(e){$('#sites').innerHTML='<div class="empty">内容暂时没加载出来（数据还在）。 <button class="btn line" data-act="retry">再试一次</button></div>';return}
   S.sites.forEach(x=>{if(MAPC[x.color])x.color=MAPC[x.color];if(!ICONS[x.icon])x.icon=iconKey(x)});
+  if(!fromCache){await migrate();S.migrated=true;S.fresh=true}
+  deriveMeta();applySettings();S.ready=true;SY.last=Date.now();renderAll();renderSync();loadInbox();startRealtime();reveal();if(fromCache)setTimeout(()=>refreshFromCloud(acc),300);setTimeout(whatsNew,1500);setTimeout(autoBackup,4000);
+  if(!quiet&&OFFLINE)toast('离线模式：显示的是这台设备上次同步的内容');
+}
+/* one-off seeding and data fixes: only ever run on data fresh from the cloud, never on this device's old copy
+   (running them on an old copy once wrote that old copy back over newer grades) */
+async function migrate(){
   if(!S.meta.find(x=>x.id==='seed')){
     let o=0;for(const x of SEED_SITES){const it={id:uid(),order:o++,...x};S.sites.push(it);await DB.put('sites',it)}
     for(const r of SEED_WORK){const it={id:uid(),status:S0,weight:'',note:'',time:'',...r};S.work.push(it);await DB.put('work',it)}
@@ -872,13 +882,13 @@ async function enterAccount(acc,key,isNew,quiet){
     for(const x of S.sites)if(/^https:\/\/claude\.ai\/artifact\//.test(x.url||'')&&/北欧/.test(x.name||'')){x.url='https://isabellelyu6-code.github.io/christmas-nordic/';await DB.put('sites',x)}
     const g=S.meta.find(x=>x.id==='grades'),c5=g&&g.mods.find(m=>m.code==='CHEM0005'),li=c5?c5.parts.findIndex(p=>p.n==='Lab'&&+p.w===20):-1;
     if(li>=0){c5.parts.splice(li,1,{n:'Lab · Worksheet D',w:5.5,s:''},{n:'Lab · Worksheet F',w:5.5,s:''},{n:'Lab · Practical E test',w:1,s:''},{n:'Lab · Moodle test',w:8,s:''});await DB.put('meta',g)} }
-  deriveMeta();applySettings();S.ready=true;SY.last=Date.now();renderAll();renderSync();loadInbox();startRealtime();reveal();if(fromCache)setTimeout(()=>refreshFromCloud(acc),300);setTimeout(whatsNew,1500);setTimeout(autoBackup,4000);
-  if(!quiet&&OFFLINE)toast('离线模式：显示的是这台设备上次同步的内容');
 }
 async function refreshFromCloud(acc){try{const r=await Promise.all(['sites','plans','work','meta'].map(k=>DB.all(k)));if(S.account!==acc||OFFLINE)return;
     const sig=a=>JSON.stringify(a.map(o=>JSON.stringify(o)).sort());let ch=false;
     ['sites','plans','work','meta'].forEach((k,i)=>{if(sig(S[k])!==sig(r[i])){S[k]=r[i];ch=true}});
-    if(ch){S.sites.forEach(x=>{if(MAPC[x.color])x.color=MAPC[x.color];if(!ICONS[x.icon])x.icon=iconKey(x)});deriveMeta();applySettings();renderAll()}}catch(e){}}
+    S.sites.forEach(x=>{if(MAPC[x.color])x.color=MAPC[x.color];if(!ICONS[x.icon])x.icon=iconKey(x)});
+    if(!S.migrated){S.migrated=true;await migrate()}S.fresh=true;
+    if(ch){deriveMeta();applySettings();renderAll()}}catch(e){}}
 /* DDL months fold open/closed; the choice is remembered on this device */
 function wFold(){try{return JSON.parse(localStorage.getItem('lyra-wfold')||'{}')}catch(e){return {}}}
 function toggleFold(g,open){const f=wFold();f[g]=open;try{localStorage.setItem('lyra-wfold',JSON.stringify(f))}catch(e){}renderWork()}
@@ -1071,6 +1081,26 @@ async function startRealtime(){if(S.mode!=='supa'||!sb||RT)return;let uid=null;t
 
 /* ---------- grades ---------- */
 const TARGETS=[['First',70],['2:1',60],['2:2',50],['Pass',40]];
+/* grades keep their own history (last 40 versions), so a score can always be brought back */
+let ghT=null,ghLast=null;
+function gradesHist(g){clearTimeout(ghT);ghT=setTimeout(()=>{if(!S.fresh)return;const h=S.meta.find(m=>m.id==='gradesHist')||{id:'gradesHist',list:[]};const mods=JSON.parse(JSON.stringify(g.mods||[]));const sig=JSON.stringify(mods);
+  if(h.list[0]&&JSON.stringify(h.list[0].mods)===sig)return;h.list=[{at:Date.now(),mods},...h.list].slice(0,40);if(!S.meta.includes(h))S.meta.push(h);const c=JSON.parse(JSON.stringify(h));track(()=>Store.put(HK.meta,c)).catch(()=>{})},2500)}
+const gFilled=mods=>(mods||[]).reduce((a,m)=>a+m.parts.filter(p=>String(p.s??'').trim()!=='').length,0);
+function gSummary(mods){return (mods||[]).map(m=>{const f=m.parts.filter(p=>String(p.s??'').trim()!=='');return f.length?`<b>${esc(m.code)}</b> ${f.map(p=>`${esc(p.n||'—')} ${esc(String(p.s))}`).join(' · ')}`:''}).filter(Boolean).join('<br>')||'<span style="color:var(--mut)">没有分数</span>'}
+/* fill only the empty scores from an older version: nothing you typed later is overwritten */
+function gMerge(cur,old){const out=JSON.parse(JSON.stringify(cur||[]));let n=0;
+  for(const om of old||[]){let m=out.find(x=>x.code===om.code);if(!m){out.push(JSON.parse(JSON.stringify(om)));n+=om.parts.filter(p=>String(p.s??'').trim()!=='').length;continue}
+    for(const op of om.parts){if(String(op.s??'').trim()==='')continue;let p=m.parts.find(x=>(x.n||'')===(op.n||''));if(!p){m.parts.push(JSON.parse(JSON.stringify(op)));n++}else if(String(p.s??'').trim()===''){p.s=op.s;n++}}}
+  return {mods:out,n}}
+async function gradesHistModal(){const h=S.meta.find(m=>m.id==='gradesHist');const vers=(h?h.list:[]).map(v=>({k:'h'+v.at,at:v.at,mods:v.mods,src:'自动记录'}));
+  const bk=S.meta.find(m=>m.id==='backups');for(const b of (bk?bk.list:[])){try{const snap=await Store.get('hubBackup',b.id);const g=snap&&snap.meta&&snap.meta.find(m=>m.id==='grades');if(g)vers.push({k:'b'+b.id,at:b.at,mods:g.mods,src:'每周备份'})}catch(e){}}
+  vers.sort((a,b)=>b.at-a.at);const cur=gradesDoc();
+  modal(`<h3>成绩历史版本</h3><p class="sethint">现在填了 ${gFilled(cur&&cur.mods)} 个分数。「补回来」只把旧版本里有、现在空着的分数填回去，不会改你后来填的。</p>
+   ${vers.length?vers.map(v=>`<div class="ghv"><div class="ghh"><b>${new Date(v.at).toLocaleString('zh-CN',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b><span>${v.src} · ${gFilled(v.mods)} 个分数</span><button class="btn line" data-gmerge="${v.k}">补回来</button></div><div class="ghs">${gSummary(v.mods)}</div></div>`).join(''):'<div class="empty">还没有历史版本</div>'}
+   <div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);$('#box').classList.add('wide');
+  $('#box').onclick=async e=>{if(e.target.closest('[data-a=no]'))return closeModal();const b=e.target.closest('[data-gmerge]');if(!b)return;const v=vers.find(x=>x.k===b.dataset.gmerge);if(!v)return;
+    let g=gradesDoc();if(!g){g={id:'grades',target:70,mods:[]};S.meta.push(g)}const r=gMerge(g.mods,v.mods);if(!r.n)return toast('这一版里没有现在缺的分数');
+    g.mods=r.mods;await DB.put('meta',g);renderGrades();closeModal();toast(`补回了 ${r.n} 个分数`)}}
 function gradesDoc(){return S.meta.find(m=>m.id==='grades')||null}
 let grT=null;function saveGrades(g){clearTimeout(grT);grT=setTimeout(()=>DB.put('meta',g),600)}
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:null};
@@ -1094,6 +1124,7 @@ function gradesEvent(e){const g=gradesDoc();const t=e.target;const d=t.dataset;
     clearTimeout(gradesEvent.t);gradesEvent.t=setTimeout(()=>{const a=document.activeElement,k=a&&[a.dataset.gm,a.dataset.gp,a.dataset.f].join('|'),pos=a&&a.selectionStart;renderGrades();if(k){const n=[...document.querySelectorAll('#grades input')].find(x=>[x.dataset.gm,x.dataset.gp,x.dataset.f].join('|')===k);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},700);return}
 }
 async function gradesClick(d){let g=gradesDoc();
+  if(d.ghist!=null){gradesHistModal();return true}
   if(d.gadd!=null){if(!g){g={id:'grades',target:70,mods:[]};S.meta.push(g)}g.mods.push({code:'NEW0000',parts:[{n:'Exam',w:80,s:''},{n:'Coursework',w:20,s:''}]});DB.put('meta',g);renderGrades();return true}
   if(!g)return false;
   if(d.gt){g.target=+d.gt;DB.put('meta',g);renderGrades();return true}
@@ -1601,7 +1632,7 @@ document.addEventListener('click',e=>{
   if(d.editwork){const w=S.work.find(x=>x.id===d.editwork);if(w)workModal(w);return}
   if(d.wf){S.wf=d.wf;renderWork();return}
   if(d.wc){S.wc=d.wc;renderWork();return}
-  if(d.gadd!=null||d.gt||d.gpadd!=null||d.gpdel||d.gdel!=null){gradesClick(d);return}
+  if(d.gadd!=null||d.gt||d.gpadd!=null||d.gpdel||d.gdel!=null||d.ghist!=null){gradesClick(d);return}
   if(d.skyz){SET.skyZoom=Math.min(140,Math.max(70,(SET.skyZoom||100)+10*+d.skyz));saveSettings();toast(`天气 ${SET.skyZoom}%`);return}
   if(d.skyhide){SET.hidden=[...new Set([...(SET.hidden||[]),'sky'])];saveSettings();return}
   const a=d.act;if(a==='skyshow'){SET.hidden=(SET.hidden||[]).filter(x=>x!=='sky');saveSettings();return}if(a==='skytoggle'){$('#sky').classList.toggle('open');b.setAttribute('aria-expanded',$('#sky').classList.contains('open'));return}if(a==='settings')return settingsModal();if(a==='sync')return SY.err?retrySync():null;if(a==='acct')return acctModal();if(a==='tt')return ttModal();if(a==='week')return weekView();if(a==='retry'&&S.account)return enterAccount(S.account,S.key,false);if(a==='editsites'){S.editing=!S.editing;renderSites()}else if(a==='addsite')siteModal(null);else if(a==='addwork')workModal(null);else if(a==='togdone'){S.showDone=!S.showDone;renderPlans()}
@@ -1662,6 +1693,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02q',d:'2026-12-02',t:'修好成绩被覆盖的问题，加成绩历史',i:['修好一个会让旧数据盖掉新成绩的问题：打开时先显示本机内容那一步，不再往云端写任何东西','没网时攒着的修改，联网上传前会先看云端是不是更新，更新就不覆盖','成绩每次改动都会自动留一个版本（最多 40 个）','成绩旁边的「历史版本」：能看到每个版本和每周备份里填过的分数，「补回来」只填回现在空着的分数']},
 {v:'2026-12-02p',d:'2026-12-02',t:'一整年的格子不再乱跳',i:['热力图改成自动铺满宽度，一眼看完整年，不用左右滑','上面标了月份','鼠标放上去只描个边，不再放大抖动']},
 {v:'2026-12-02o',d:'2026-12-02',t:'概览可以上下滑',i:['右边概览可以单独上下滑动，滑到底也不会带着整页跑','鼠标放上去会出现细滚动条，触屏上也能滑']},
 {v:'2026-12-02n',d:'2026-12-02',t:'电脑上的概览换成好玩的',i:['连续写作圆环：离下一个里程碑（400 天、500 天…）还差几天','这一周：每天一根柱子，越高写得越多，颜色是心情','以前的你说：随机一句以前日记里的话，点 ↻ 换一句，点句子打开那篇','这个月常写的词，点词就搜','保留「那年今日」，去掉了日历格子和分区排行']},
@@ -1721,7 +1753,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796227017';let lastChk=0;
+const BUILD='1796236247';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}

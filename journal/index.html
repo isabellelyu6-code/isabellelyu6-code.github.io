@@ -788,7 +788,8 @@ function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)th
     catch(e){const c=await RowCache.get('one:'+k+'/'+id);if(c!==null){OFFLINE=true;return c}throw e}},
   /* writes made without internet wait in this browser and are sent when the connection comes back */
   async flush(){if(this._fl)return this._fl;this._fl=(async()=>{let q=(await RowCache.get('outbox'))||[];if(!q.length||!navigator.onLine)return;
-      while(q.length){const op=q[0];try{if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
+      while(q.length){const op=q[0];try{let stale=false;if(op.op==='put'){try{const cur=await T().select('updated_at').eq('kind',op.k).eq('id',op.row.id).maybeSingle();if(cur&&cur.data&&cur.data.updated_at&&new Date(cur.data.updated_at)>new Date(op.at))stale=true}catch(e){}}
+        if(stale){}else if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
         catch(e){if(isNetErr(e))break;}q.shift();await RowCache.set('outbox',q)}
       if(!q.length){OFFLINE=false;try{window.dispatchEvent(new Event('lyra-synced'))}catch(e){}}})().finally(()=>{this._fl=null});return this._fl},
   async queue(op){const q=(await RowCache.get('outbox'))||[];const i=q.findIndex(x=>x.k===op.k&&(x.row?x.row.id:x.id)===(op.row?op.row.id:op.id));if(i>=0)q.splice(i,1);q.push(op);await RowCache.set('outbox',q);
@@ -1599,6 +1600,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02q',d:'2026-12-02',t:'修好成绩被覆盖的问题，加成绩历史',i:['修好一个会让旧数据盖掉新成绩的问题：打开时先显示本机内容那一步，不再往云端写任何东西','没网时攒着的修改，联网上传前会先看云端是不是更新，更新就不覆盖','成绩每次改动都会自动留一个版本（最多 40 个）','成绩旁边的「历史版本」：能看到每个版本和每周备份里填过的分数，「补回来」只填回现在空着的分数']},
 {v:'2026-12-02p',d:'2026-12-02',t:'一整年的格子不再乱跳',i:['热力图改成自动铺满宽度，一眼看完整年，不用左右滑','上面标了月份','鼠标放上去只描个边，不再放大抖动']},
 {v:'2026-12-02o',d:'2026-12-02',t:'概览可以上下滑',i:['右边概览可以单独上下滑动，滑到底也不会带着整页跑','鼠标放上去会出现细滚动条，触屏上也能滑']},
 {v:'2026-12-02n',d:'2026-12-02',t:'电脑上的概览换成好玩的',i:['连续写作圆环：离下一个里程碑（400 天、500 天…）还差几天','这一周：每天一根柱子，越高写得越多，颜色是心情','以前的你说：随机一句以前日记里的话，点 ↻ 换一句，点句子打开那篇','这个月常写的词，点词就搜','保留「那年今日」，去掉了日历格子和分区排行']},
@@ -1666,7 +1668,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796227017';let lastChk=0;
+const BUILD='1796236247';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
