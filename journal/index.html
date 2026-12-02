@@ -609,8 +609,14 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 .heatm{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:10.5px;color:var(--mut);margin-bottom:4px;height:14px}.heatm span{white-space:nowrap}
 .heat>*{width:100%;aspect-ratio:1;border-radius:22%;border:0;padding:0;display:block;min-width:0}
 .h0,.hx{background:var(--bg2)}.hx{visibility:hidden}
-.heat .h0,.heatlg .h0{background:var(--bg2)!important}.heat .hl1,.heatlg .hl1{background:color-mix(in srgb,var(--acc) 30%,var(--card))!important}.heat .hl2,.heatlg .hl2{background:color-mix(in srgb,var(--acc) 52%,var(--card))!important}.heat .hl3,.heatlg .hl3{background:color-mix(in srgb,var(--acc) 76%,var(--card))!important}.heat .hl4,.heatlg .hl4{background:var(--acc)!important}
-.heat button{cursor:pointer}.heat button:hover{outline:1.5px solid var(--ink);outline-offset:0}
+.hgrid .h0,.heatlg .h0{background:color-mix(in srgb,var(--ink) 7%,transparent)!important}.hgrid .hl1,.heatlg .hl1{background:color-mix(in srgb,var(--acc) 30%,var(--card))!important}.hgrid .hl2,.heatlg .hl2{background:color-mix(in srgb,var(--acc) 52%,var(--card))!important}.hgrid .hl3,.heatlg .hl3{background:color-mix(in srgb,var(--acc) 76%,var(--card))!important}.hgrid .hl4,.heatlg .hl4{background:var(--acc)!important}
+.hmons{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 12px}
+.hmh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.hmh b{font-family:var(--hf);font-size:13.5px}.hmh span{font-size:11px;color:var(--mut)}
+.hgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.hgrid>*{aspect-ratio:1;border-radius:25%;border:0;padding:0;display:block;min-width:0;-webkit-appearance:none;appearance:none}
+.hgrid .hx{visibility:hidden}.hgrid .hf{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 10%,transparent)}
+.hgrid button{cursor:pointer}@media(hover:hover){.hgrid button:hover{box-shadow:0 0 0 1.5px var(--ink)}}
+.hgrid button:focus{outline:none}.hgrid button:focus-visible{box-shadow:0 0 0 1.5px var(--ink)}
 .heatlg{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--mut);margin-top:8px}.heatlg i{width:11px;height:11px;border-radius:3px;display:block}
 .whobadge{display:inline-flex;align-items:baseline;gap:10px;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));font-weight:700;font-size:15px;margin-bottom:10px}
 .whobadge span{font-weight:400;font-size:12.5px;color:var(--mut)}
@@ -648,6 +654,10 @@ button.rec:hover{border-color:var(--acc);transform:translateY(-2px)}
 .as-quote .qt{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 0 0;color:var(--ink);font-family:var(--hf);font-size:15.5px;line-height:1.65;cursor:pointer}
 .as-quote .qt span{display:block;font-family:var(--bf,inherit);font-size:12px;color:var(--mut);margin-top:6px}.as-quote .qt:hover{color:var(--acc)}
 .as-words{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.as-words button{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2,var(--bg2));color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.as-words button:hover{border-color:var(--acc);color:var(--acc)}
+
+.vback{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 14px 0 8px;margin:6px 0 4px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:20;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 16px -10px rgba(0,0,0,.6)}
+.vback svg{width:17px;height:17px}.vback:active{transform:scale(.94)}
+@media(min-width:900px){.vback{margin-left:clamp(16px,4vw,48px)}}
 
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
@@ -1248,7 +1258,17 @@ function vt(fn){if(document.startViewTransition&&motionOk())document.startViewTr
 function enter(){if(!motionOk())return;const els=[...document.querySelectorAll('#main .hero, #main .card, #main .month, #main .section>*, #main .stats>*')].filter(e=>{const r=e.getBoundingClientRect();return r.top<innerHeight+40&&r.bottom>-40}).slice(0,12);
   els.forEach((e,i)=>{e.style.setProperty('--i',i);e.classList.add('rv')});setTimeout(()=>els.forEach(e=>e.classList.remove('rv')),1400)}
 function swap(dir){if(!motionOk())return;const m=$('#main');m.classList.remove('swap','swapR','swapL');void m.offsetWidth;m.classList.add(dir<0?'swapL':dir>0?'swapR':'swap');clearTimeout(swap.t);swap.t=setTimeout(()=>m.classList.remove('swap','swapR','swapL'),400)}
-function go(v){const ix=k=>VIEWS.findIndex(x=>x[0]===k),d=Math.sign(ix(v)-ix(S.view));S.view=v;render();window.scrollTo(0,0);swap(d);if(v==='journal'||v==='insights')setTimeout(enter,0)}
+function go(v){const ix=k=>VIEWS.findIndex(x=>x[0]===k),d=Math.sign(ix(v)-ix(S.view));nav(()=>{S.view=v});render();window.scrollTo(0,0);swap(d);if(v==='journal'||v==='insights')setTimeout(enter,0)}
+/* back: every jump (tab, partition, day, word, tag) is remembered, so 「‹ 返回」 and the phone's back gesture go to the previous page */
+S.back=[];
+const navSnap=()=>({v:S.view,nb:S.nb,q:S.q||'',day:S.day||null,y:scrollY});
+function nav(fn){const b=navSnap();fn();const a=navSnap();if(a.v!==b.v||a.nb!==b.nb||a.q!==b.q||a.day!==b.day){S.back.push(b);if(S.back.length>40)S.back.shift();try{history.pushState({lyra:S.back.length},'')}catch(e){}}vbackUI()}
+function goBack(fromPop){if(!$('#modal').hidden){closeModal();return}if(!$('#editor').hidden&&innerWidth<900){closeEditor();return}
+  const b=S.back.pop();if(!b){vbackUI();return}S.view=b.v;S.nb=b.nb;S.q=b.q;S.day=b.day;render();const q=$('#q');if(q)q.value=S.q;swap(-1);requestAnimationFrame(()=>scrollTo(0,b.y||0));if(!fromPop)try{S.ignorePop=true;history.back()}catch(e){}}
+addEventListener('popstate',()=>{if(S.ignorePop){S.ignorePop=false;return}if(S.back.length||!$('#modal').hidden||(!$('#editor').hidden&&innerWidth<900))goBack(true)});
+function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback');const on=S.back.length>0;
+  if(!on){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='vback';b.className='vback';b.dataset.act='vback';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>返回'}
+  if(m.firstElementChild!==b)m.prepend(b)}
 function render(){
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
@@ -1268,7 +1288,7 @@ function render(){
   else if(S.view==='calendar')m.innerHTML=renderCalendar();
   else if(S.view==='insights')m.innerHTML=renderInsights();
   else m.innerHTML=renderSettings();
-}
+;vbackUI()}
 function banner(){return S.banner?`<div class="banner">${esc(S.banner)}</div>`:''}
 
 /* ---------- right-hand overview (wide screens) ---------- */
@@ -1386,10 +1406,11 @@ function funBuild(ys){
   const per={};ys.forEach(e=>{const k=e.date.slice(0,10);per[k]=(per[k]||0)+wd(e)});const vals=Object.values(per).sort((a,b)=>a-b);const q=p=>vals[Math.floor((vals.length-1)*p)]||1;
   const lv=n=>!n?0:n<=q(.25)?1:n<=q(.5)?2:n<=q(.8)?3:4;
   const y=S.year,start=new Date(y,0,1),off=(start.getDay()+6)%7,end=y===new Date().getFullYear()?new Date():new Date(y,11,31);
-  const ncol=Math.ceil((off+Math.round((end-start)/864e5)+1)/7);let mlab='';for(let m=0;m<12;m++){const d1=new Date(y,m,1);if(d1>end)break;const col=Math.floor((off+Math.round((d1-start)/864e5))/7);mlab+=`<span style="grid-column:${col+1}">${m+1}月</span>`}
-  let cells='';for(let i=0;i<off;i++)cells+='<i class="hx"></i>';
-  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const k=dayKey(d),n=per[k]||0;cells+=n?`<button class="hl${lv(n)}" data-day="${k}" title="${d.getMonth()+1}/${d.getDate()} · ${n} 字"></button>`:`<i class="h0" title="${d.getMonth()+1}/${d.getDate()}"></i>`}
-  const heat=`<h3>一整年</h3><div class="heatw" style="--n:${ncol}"><div class="heatm">${mlab}</div><div class="heat">${cells}</div></div><div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div>`;
+  /* twelve little month calendars: bigger squares than one long strip, and they fit a phone */
+  let mon='';for(let m=0;m<12;m++){const d1=new Date(y,m,1);if(d1>end)break;const dim=new Date(y,m+1,0).getDate();let c='';for(let i=0;i<(d1.getDay()+6)%7;i++)c+='<i class="hx"></i>';
+    for(let d=1;d<=dim;d++){const dt=new Date(y,m,d);if(dt>end){c+='<i class="hf"></i>';continue}const k=dayKey(dt),n=per[k]||0;c+=n?`<button class="hl${lv(n)}" data-day="${k}" title="${m+1}/${d} · ${n} 字"></button>`:`<i class="h0" title="${m+1}/${d}"></i>`}
+    const tot=Object.entries(per).filter(([k])=>k.startsWith(`${y}-${pad(m+1)}`)).length;mon+=`<div class="hmon"><div class="hmh"><b>${m+1}月</b><span>${tot}天</span></div><div class="hgrid">${c}</div></div>`}
+  const heat=`<h3>一整年</h3><div class="heatw"><div class="hmons">${mon}</div></div><div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div>`;
   /* favourite words */
   let wordsHtml='';try{if(window.Intl&&Intl.Segmenter){const seg=new Intl.Segmenter('zh',{granularity:'word'}),cnt=new Map();
     for(const e of ys){const t=mdPlain(e.body||'');for(const x of seg.segment(t)){if(!x.isWordLike)continue;const w=x.segment.toLowerCase();if(w.length<2||STOPW.has(w)||/^\d+$/.test(w))continue;cnt.set(w,(cnt.get(w)||0)+1)}}
@@ -1600,6 +1621,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02r',d:'2026-12-02',t:'日记里能返回上一页，一整年换成 12 个小月历',i:['日记里切到别的页面、分区、某一天、点了某个词之后，左上角出现「‹ 返回」，一步步退回去','安卓和电脑浏览器的返回键也一样能用','一整年改成 12 个小月历，格子是正方形，手机上也看得清','手机上点过的格子不会再留下奇怪的框']},
 {v:'2026-12-02q',d:'2026-12-02',t:'修好成绩被覆盖的问题，加成绩历史',i:['修好一个会让旧数据盖掉新成绩的问题：打开时先显示本机内容那一步，不再往云端写任何东西','没网时攒着的修改，联网上传前会先看云端是不是更新，更新就不覆盖','成绩每次改动都会自动留一个版本（最多 40 个）','成绩旁边的「历史版本」：能看到每个版本和每周备份里填过的分数，「补回来」只填回现在空着的分数']},
 {v:'2026-12-02p',d:'2026-12-02',t:'一整年的格子不再乱跳',i:['热力图改成自动铺满宽度，一眼看完整年，不用左右滑','上面标了月份','鼠标放上去只描个边，不再放大抖动']},
 {v:'2026-12-02o',d:'2026-12-02',t:'概览可以上下滑',i:['右边概览可以单独上下滑动，滑到底也不会带着整页跑','鼠标放上去会出现细滚动条，触屏上也能滑']},
@@ -1668,7 +1690,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796236247';let lastChk=0;
+const BUILD='1796236658';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -2195,15 +2217,15 @@ document.addEventListener('click',async ev=>{
   if(ev.target.closest('#editor,#modal,#viewer,#auth'))return;
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.go){if(d.go==='journal')S.day=null;go(d.go)}
-  else if(d.nb){S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal';render();swap()}
+  else if(d.nb){nav(()=>{S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal'});render();swap()}
   else if(d.calnb){S.nb=d.calnb;render()}
   else if(d.open){if(S.sel){S.sel.has(d.open)?S.sel.delete(d.open):S.sel.add(d.open);b.classList.toggle('picked',S.sel.has(d.open));renderSel();return}const e=S.entries.find(x=>x.id===d.open);if(e)openEditor(e)}
   else if(d.f){S.f[d.f]=!S.f[d.f];render()}
   else if(d.mood){S.f.mood=S.f.mood===d.mood?'':d.mood;render()}
-  else if(d.day){S.day=d.day;S.view='journal';render();window.scrollTo(0,0)}
+  else if(d.day){nav(()=>{S.day=d.day;S.view='journal'});render();window.scrollTo(0,0);swap(1)}
   else if(d.year){S.year=+d.year;render()}
-  else if(d.place){S.q=d.place;S.view='journal';S.nb='all';render();const q=$('#q');if(q)q.value=d.place}
-  else if(d.tag){S.q='#'+d.tag;S.view='journal';S.day=null;render()}
+  else if(d.place){nav(()=>{S.q=d.place;S.view='journal';S.nb='all'});render();scrollTo(0,0);swap(1);const q=$('#q');if(q)q.value=d.place}
+  else if(d.tag){nav(()=>{S.q='#'+d.tag;S.view='journal';S.day=null});render()}
   else if(d.nbcolor){const nb=nbById(d.nbcolor);nb.color=d.c;saveNb(nb);render()}
   else if(d.nbdel){delNotebook(d.nbdel)}
   else if(d.nbedit){const nb=nbById(d.nbedit);if(nb)nbEdit(nb)}
@@ -2223,6 +2245,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='toggleempty'){try{localStorage.setItem('lyra-empty',localStorage.getItem('lyra-empty')==='1'?'0':'1')}catch(e){}render()}
     else if(a==='selmode'){S.sel=S.sel?null:new Set();render();renderSel()}
     else if(a==='clearday'){S.day=null;render()}
+    else if(a==='vback'){goBack()}
     else if(a==='clearall'){S.q='';S.day=null;S.f={fav:false,photo:false,mood:''};render()}
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
