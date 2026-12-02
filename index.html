@@ -1534,6 +1534,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02f',d:'2026-12-02',t:'手机写日记界面更紧凑',i:['顶部去掉多余的空白，「完成」那一栏变薄','工具栏变成一行小图标（照片 / 识别文字 / 语音）','日期和分区并排成两个小胶囊，正文一打开就能看到更多']},
 {v:'2026-12-02e',d:'2026-12-02',t:'圣诞北欧可以返回了',i:['圣诞北欧页面左上角加了「‹ Lyra」，点一下回到主页','往下滑时它会变淡，不挡内容','Lyra 的离线缓存不再管别的网页，圣诞北欧总是最新版']},
 {v:'2026-12-02d',d:'2026-12-02',t:'设置分成几页',i:['主页设置分成：外观 / 版式 / 文字 / 通用','日记设置分成：外观 / 分区 / 数据 / 账号','会记住你上次看的是哪一页']},
 {v:'2026-12-02c',d:'2026-12-02',t:'手机写日记不再被键盘顶歪',i:['手机上写日记改成普通页面，键盘弹出时顶部不会空出一大块','「完成」和排版工具栏固定在顶部，往下写也一直看得到','打开日记从右边推进来、列表往左退，关掉再推回去，回到原来的位置','切换日记 / 日历 / 回顾 / 设置时按方向滑动，卡片依次浮现','动画不再跟随手机的「减弱动态效果」，想关在主页设置 → 动画']},
@@ -1560,7 +1561,7 @@ function changelog(){showChanges(CHANGES,'更新日志')}
 function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
-const BUILD='1796171474';let lastChk=0;
+const BUILD='1796179578';let lastChk=0;
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){const n=t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/);toast('有新版本'+(n?'：'+n[1]:''),{label:'刷新',fn:()=>location.reload()});}}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);
