@@ -1662,6 +1662,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-02n',d:'2026-12-02',t:'电脑上的概览换成好玩的',i:['连续写作圆环：离下一个里程碑（400 天、500 天…）还差几天','这一周：每天一根柱子，越高写得越多，颜色是心情','以前的你说：随机一句以前日记里的话，点 ↻ 换一句，点句子打开那篇','这个月常写的词，点词就搜','保留「那年今日」，去掉了日历格子和分区排行']},
 {v:'2026-12-02m',d:'2026-12-02',t:'回顾写清楚算的是哪一年',i:['回顾顶部注明只算所选年份，并列出每年各多少篇、全部一共多少篇']},
 {v:'2026-12-02l',d:'2026-12-02',t:'检查更新按钮',i:['主页设置底部、日记设置的「账号」页都有「检查更新」，点一下直接换成最新版','设置里能看到当前版本时间','往下拉刷新时也会顺便检查新版本','修好了更新卡在旧版的问题：有网时总是先拿最新版']},
 {v:'2026-12-02k',d:'2026-12-02',t:'打开就是最新版',i:['打开 Lyra 时如果有新版本，会马上自动换成新版，不用再手动刷新','正在打字时不会自动刷新，只会提示']},
@@ -1718,7 +1719,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796226068';let lastChk=0;
+const BUILD='1796226436';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
