@@ -697,6 +697,20 @@ body.editing .vback2{display:none}
 .placein{display:flex;gap:8px;align-items:center}.placein input{flex:1;min-width:0}
 .placein .btn{flex:none;display:inline-flex;align-items:center;gap:5px;height:44px;padding:0 14px}.placein .btn svg{width:17px;height:17px}
 .placein .btn.busy svg{animation:locp 1s ease-in-out infinite}@keyframes locp{50%{opacity:.3}}
+/* phone editor: one slim top row — 完成 · date · partition · star · delete */
+@media(max-width:899px){
+  body.editing #editor .sh-top{flex-wrap:nowrap!important;gap:6px!important;padding:6px 10px!important}
+  body.editing #editor .sh-top #edClose{order:0;flex:none;padding:0 12px}
+  body.editing #editor .sh-top .st{display:none}
+  body.editing #editor .sh-top .ed-meta{order:1;flex:1 1 0!important;min-width:0;display:flex;gap:6px;margin:0}
+  body.editing #editor .sh-top #edFav{order:2}body.editing #editor .sh-top #edDel{order:3}
+  body.editing #editor .sh-top .icon{width:34px;height:34px;flex:none}
+  body.editing #editor .sh-top #edDate{flex:1 1 auto;min-width:0;max-width:none;font-size:12px;padding:0 6px 0 9px}
+  body.editing #editor .sh-top #edDate::-webkit-calendar-picker-indicator{display:none}
+  body.editing #editor .sh-top .nbtoggle{flex:1 1 auto;min-width:0;justify-content:center;padding:0 8px}
+  body.editing #editor .sh-top .nbtoggle b{display:none}body.editing #editor .sh-top .nbtoggle>span{display:inline;font-size:13px;color:var(--ink)}
+  body.editing #editor .sh-top #edDate{flex:none;width:auto}
+}
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1694,6 +1708,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03e',d:'2026-12-03',t:'手机编辑页顶部合成一行',i:['完成、日期时间、分区、收藏、删除都在同一行，正文再往上提一截','分区按钮显示「分区 ▾」，点开选择，选完在列表里能看到高亮']},
 {v:'2026-12-03d',d:'2026-12-03',t:'自动填地点，去掉标签',i:['新写一篇日记时会自动读你现在的位置，填成「城市 · 区 · 地点名」（第一次会问你要不要允许定位）','地点旁边多了「定位」按钮，旧日记也能一点就填上','编辑页底下的「标签」去掉了，以前加过的标签还留着']},
 {v:'2026-12-03c',d:'2026-12-03',t:'手机编辑页：工具栏挪到底部',i:['H、B、列表、预览、图片、扫描、语音这一排挪到屏幕最下面，打开日记上面只剩完成、日期和分区，下面直接是正文','打字时键盘弹出来，工具栏会贴在键盘上面','分区按钮变小，只按名字长短显示，点 ▾ 展开']},
 {v:'2026-12-03b',d:'2026-12-03',t:'手机编辑页顶栏重新排好',i:['「完成」那一栏回到最顶上，往下翻也一直固定在上面，不会再空出一截或者把内容盖住','日期时间和分区都放在「完成」下面一行，随时能点；点分区展开的选项会自动滑回顶部给你看','顶栏和正文之间留了更多空隙，不那么挤']},
@@ -1770,7 +1785,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796305749';let lastChk=0;
+const BUILD='1796305866';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}

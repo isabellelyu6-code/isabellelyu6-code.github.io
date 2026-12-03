@@ -1693,6 +1693,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03e',d:'2026-12-03',t:'手机编辑页顶部合成一行',i:['完成、日期时间、分区、收藏、删除都在同一行，正文再往上提一截','分区按钮显示「分区 ▾」，点开选择，选完在列表里能看到高亮']},
 {v:'2026-12-03d',d:'2026-12-03',t:'自动填地点，去掉标签',i:['新写一篇日记时会自动读你现在的位置，填成「城市 · 区 · 地点名」（第一次会问你要不要允许定位）','地点旁边多了「定位」按钮，旧日记也能一点就填上','编辑页底下的「标签」去掉了，以前加过的标签还留着']},
 {v:'2026-12-03c',d:'2026-12-03',t:'手机编辑页：工具栏挪到底部',i:['H、B、列表、预览、图片、扫描、语音这一排挪到屏幕最下面，打开日记上面只剩完成、日期和分区，下面直接是正文','打字时键盘弹出来，工具栏会贴在键盘上面','分区按钮变小，只按名字长短显示，点 ▾ 展开']},
 {v:'2026-12-03b',d:'2026-12-03',t:'手机编辑页顶栏重新排好',i:['「完成」那一栏回到最顶上，往下翻也一直固定在上面，不会再空出一截或者把内容盖住','日期时间和分区都放在「完成」下面一行，随时能点；点分区展开的选项会自动滑回顶部给你看','顶栏和正文之间留了更多空隙，不那么挤']},
@@ -1761,7 +1762,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796305749';let lastChk=0;
+const BUILD='1796305866';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
