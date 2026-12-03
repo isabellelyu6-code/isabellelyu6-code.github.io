@@ -694,6 +694,9 @@ body.editing .vback2{display:none}
   body.editing #editor .sh-top .nbtoggle i{font-size:0;margin-left:2px}body.editing #editor .sh-top .nbtoggle i::after{content:'▾';font-size:11px;color:var(--acc)}
   body.editing #editor .sh-top .nbtoggle[aria-expanded="true"] i::after{content:'▴'}
 }
+.placein{display:flex;gap:8px;align-items:center}.placein input{flex:1;min-width:0}
+.placein .btn{flex:none;display:inline-flex;align-items:center;gap:5px;height:44px;padding:0 14px}.placein .btn svg{width:17px;height:17px}
+.placein .btn.busy svg{animation:locp 1s ease-in-out infinite}@keyframes locp{50%{opacity:.3}}
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1613,8 +1616,8 @@ function openEditor(e,isNew=false){
    <div class="photos" id="edPhotos"></div>
    <textarea class="ed-text" id="edText" placeholder="开始写…">${esc(S.ed.body)}</textarea>
    <div class="moods" id="edMoods"></div>
-   <div class="field"><label for="edPlace">地点</label><input type="text" id="edPlace" value="${esc(S.ed.place)}" placeholder="地点"></div>
-   <div class="field"><label for="edTagIn">标签</label><div class="tagin" id="edTags"></div></div>`;
+   <div class="field"><label for="edPlace">地点</label><div class="placein"><input type="text" id="edPlace" value="${esc(S.ed.place)}" placeholder="地点"><button type="button" class="btn line" id="edLoc" title="用现在的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>定位</span></button></div></div>
+   <div class="field" style="display:none"><div class="tagin" id="edTags"></div></div>`;
   $('#edTools').innerHTML=`<span class="fmt"><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
   renderEdPhotos();renderEdMoods();renderEdTags();renderEdFav();
   $('#edStatus').textContent=isNew?'新日记':'';
@@ -1628,6 +1631,7 @@ function openEditor(e,isNew=false){
   document.querySelectorAll('#editor .sh-top .ed-meta').forEach(x=>x.remove());
   if(phone){const mt=$('#edBody .ed-meta'),dI=$('#edDate');if(mt){$('#editor .sh-top').appendChild(mt);
     const up=()=>{if(S.ed&&dI.value&&dI.value.slice(0,16)!==S.ed.date){S.ed.date=dI.value.slice(0,16);touch()}};dI.addEventListener('input',up);dI.addEventListener('change',up);dI.addEventListener('blur',up)}}
+  if(isNew&&!S.ed.place)autoPlace();
   autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
 /* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
@@ -1639,6 +1643,16 @@ function autosize(){const t=$('#edText');if(!t)return;const sc=[];for(let p=t.pa
 try{document.fonts.ready.then(()=>autosize())}catch(e){}
 function renderEdFav(){$('#edFav').innerHTML=S.ed.fav?IC.starF:IC.star;$('#edFav').setAttribute('aria-pressed',S.ed.fav)}
 function renderEdMoods(){$('#edMoods').innerHTML=`<span class="muted" style="margin-right:4px">心情</span>`+MOODS.map((m,i)=>`<button data-mood-set="${i+1}" style="background:${m.c}" aria-pressed="${S.ed.mood===i+1}" aria-label="${m.n}" title="${m.n}"></button>`).join('')+`<span class="muted" id="moodName">${S.ed.mood?MOODS[S.ed.mood-1].n:''}</span>`}
+/* place: read where you are now and turn it into a readable name (OpenStreetMap) */
+function locate(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('这个设备不能定位'));
+  navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(new Error(e.code===1?'没有定位权限，可以在系统设置里允许':'定位失败')),{enableHighAccuracy:false,timeout:12000,maximumAge:300000})})}
+async function placeName(c){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${c.latitude}&lon=${c.longitude}&zoom=17&accept-language=zh-CN,zh,en`);if(!r.ok)throw 0;const j=await r.json(),a=j.address||{};
+  const city=a.city||a.town||a.village||a.county||a.state||'',spot=j.name||a.amenity||a.building||a.shop||a.tourism||a.road||'',area=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
+  return [city,area,spot].filter((x,i,l)=>x&&l.indexOf(x)===i).join(' · ')||j.display_name||''}catch(e){return `${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)}`}}
+async function fillPlace(quiet){const id=S.ed&&S.ed.id,b=$('#edLoc');if(b)b.classList.add('busy');
+  try{const c=await locate(),n=await placeName(c);if(!S.ed||S.ed.id!==id||!n)return;if(quiet&&S.ed.place)return;S.ed.place=n;const i=$('#edPlace');if(i)i.value=n;touch();if(!quiet)toast('已填上地点')}
+  catch(e){if(!quiet)toast(e.message)}finally{if(b)b.classList.remove('busy')}}
+async function autoPlace(){try{if(navigator.permissions){const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='denied')return}}catch(e){}fillPlace(true)}
 function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button class="chip" data-tagdel="${i}">#${esc(t)} ✕</button>`).join('')+`<input type="text" id="edTagIn" placeholder="标签">`}
 function renderEdPhotos(){const e=S.ed;$('#edPhotos').innerHTML=e.photos.map(p=>`<figure><img src="${esc(S.photos.get(p)||e.thumbs[p]||'')}" data-view="${esc(p)}" alt="照片"><button class="x" data-pdel="${esc(p)}" aria-label="移除照片">✕</button></figure>`).join('');$('#edPhotos').style.display=e.photos.length?'':'none'}
 let saveT=null;
@@ -1680,6 +1694,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03d',d:'2026-12-03',t:'自动填地点，去掉标签',i:['新写一篇日记时会自动读你现在的位置，填成「城市 · 区 · 地点名」（第一次会问你要不要允许定位）','地点旁边多了「定位」按钮，旧日记也能一点就填上','编辑页底下的「标签」去掉了，以前加过的标签还留着']},
 {v:'2026-12-03c',d:'2026-12-03',t:'手机编辑页：工具栏挪到底部',i:['H、B、列表、预览、图片、扫描、语音这一排挪到屏幕最下面，打开日记上面只剩完成、日期和分区，下面直接是正文','打字时键盘弹出来，工具栏会贴在键盘上面','分区按钮变小，只按名字长短显示，点 ▾ 展开']},
 {v:'2026-12-03b',d:'2026-12-03',t:'手机编辑页顶栏重新排好',i:['「完成」那一栏回到最顶上，往下翻也一直固定在上面，不会再空出一截或者把内容盖住','日期时间和分区都放在「完成」下面一行，随时能点；点分区展开的选项会自动滑回顶部给你看','顶栏和正文之间留了更多空隙，不那么挤']},
 {v:'2026-12-03a',d:'2026-12-03',t:'手机上改日记时间不会被挡住了',i:['手机编辑日记时，日期时间挪到最上面「完成」旁边，点它不会再滑到工具栏下面被挡住','下面那行只剩分区']},
@@ -1755,7 +1770,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796305687';let lastChk=0;
+const BUILD='1796305749';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -1788,6 +1803,7 @@ $('#edBody').addEventListener('focusout',ev=>{if(ev.target.id!=='edTagIn')return
 function addTags(v,refocus=true){const inp=$('#edTagIn');if(inp)inp.value='';const ts=v.split(/[\s,，#]+/).map(s=>s.trim()).filter(Boolean);for(const t of ts)if(!S.ed.tags.includes(t))S.ed.tags.push(t.slice(0,30));renderEdTags();if(refocus)$('#edTagIn').focus();touch()}
 $('#edBody').addEventListener('click',async ev=>{const t=ev.target.closest('button,img');if(!t)return;const e=S.ed;
   if(t.dataset.moodSet){const m=+t.dataset.moodSet;e.mood=e.mood===m?null:m;renderEdMoods();touch()}
+  else if(t.closest('#edLoc'))fillPlace(false);
   else if(t.dataset.tagdel){e.tags.splice(+t.dataset.tagdel,1);renderEdTags();touch()}
   else if(t.dataset.pdel){const p=t.dataset.pdel;e.photos=e.photos.filter(x=>x!==p);delete e.thumbs[p];renderEdPhotos();touch();Store.del('photos',p).catch(()=>{})}
   else if(t.dataset.view){viewPhoto(t.dataset.view)}});
