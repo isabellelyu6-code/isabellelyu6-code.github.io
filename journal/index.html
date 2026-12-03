@@ -563,7 +563,9 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
   body.editing #editor #edDate{width:auto;text-align:left;line-height:34px}
   body.editing #editor .nbtoggle{overflow:hidden;white-space:nowrap;gap:6px}
   body.editing #editor .nbtoggle>span{display:none}body.editing #editor .nbtoggle b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}body.editing #editor .nbtoggle i{font-size:12px}
-  body.editing #editor .ed-meta{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  body.editing #editor .ed-meta{grid-template-columns:minmax(0,1fr)}
+  body.editing #editor .sh-top #edDate{flex:0 1 auto;width:auto;max-width:52vw;height:34px;min-height:0;margin:0 0 0 4px;padding:0 11px;border-radius:17px;font-size:13.5px;line-height:34px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+  body.editing #editor .sh-top .st{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
   body.editing #editor .tools{padding-top:2px!important;padding-bottom:2px!important}
   body.editing #editor .ed-title{padding-top:10px!important}
   body.editing #editor .tools>*{flex:none}
@@ -1609,6 +1611,10 @@ function openEditor(e,isNew=false){
   $('#editor').hidden=false;document.body.style.overflow='';
   if(phone){const ed=$('#editor'),setH=()=>ed.style.setProperty('--edH',(ed.querySelector('.sh-top')?.offsetHeight||48)+'px');setH();
     if(!wasOpen&&motionOk()){ed.classList.add('entering');const done=()=>{ed.classList.remove('entering');scrollTo(0,0);setH()};ed.addEventListener('animationend',done,{once:true});setTimeout(()=>{if(ed.classList.contains('entering'))done()},500)}else if(!wasOpen)scrollTo(0,0);requestAnimationFrame(setH)}document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
+  /* phones: the date sits in the top bar, so tapping it never scrolls it under the toolbar */
+  document.querySelectorAll('#editor .sh-top #edDate').forEach(x=>x.remove());
+  if(phone){const dI=$('#edDate');if(dI&&dI.parentElement.classList.contains('ed-meta')){$('#edStatus').before(dI);
+    const up=()=>{if(S.ed&&dI.value&&dI.value.slice(0,16)!==S.ed.date){S.ed.date=dI.value.slice(0,16);touch()}};dI.addEventListener('input',up);dI.addEventListener('change',up);dI.addEventListener('blur',up)}}
   autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
 /* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
@@ -1661,6 +1667,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03a',d:'2026-12-03',t:'手机上改日记时间不会被挡住了',i:['手机编辑日记时，日期时间挪到最上面「完成」旁边，点它不会再滑到工具栏下面被挡住','下面那行只剩分区']},
 {v:'2026-12-02u',d:'2026-12-02',t:'手机日记里也有「以前的你说」',i:['手机上日记首页、今天的问题下面多了一张「以前的你说」：随机一句以前日记里的话，点 ↻ 换一句，点这句话打开那篇日记']},
 {v:'2026-12-02t',d:'2026-12-02',t:'去掉左下角的主页圆圈',i:['往下滚以后不再出现左下角的圆形主页按钮，改成左上角一直有「‹ Lyra」，点了回主页']},
 {v:'2026-12-02s',d:'2026-12-02',t:'右滑回上一页，「‹ Lyra」回主页，一整年改回一条',i:['日记里在屏幕上往右滑（电脑上触控板两指往右划）就回到上一页','标题旁的「‹ Lyra」改成直接回 Lyra 主页，往下滚以后左下角有个圆的主页按钮；电脑上不显示这个按钮','一整年改回原来那一条，格子变小、都是正方形；手机上分成上半年和下半年两行，不会挤成细条']},
@@ -1733,7 +1740,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796241786';let lastChk=0;
+const BUILD='1796305303';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
