@@ -686,7 +686,7 @@ body.editing .vback2{display:none}
 .mquote{margin:14px 0 4px;text-align:left}.mquote .qt{font-size:15px}
 /* phone editor: tools along the bottom (lifted above the keyboard), slim date / partition chips on top */
 @media(max-width:899px){
-  body.editing #editor:not(.entering):not(.leaving) .tools{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:20;justify-content:space-between;border-top:1px solid var(--line);border-bottom:0;padding:4px 10px calc(4px + env(safe-area-inset-bottom))!important;transform:translateY(calc(-1 * var(--kb,0px)));transition:transform .12s ease-out}
+  body.editing #editor:not(.entering):not(.leaving) .tools{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:20;justify-content:space-between;border-top:1px solid var(--line);border-bottom:0;padding:4px 10px calc(4px + env(safe-area-inset-bottom))!important}
   body.editing #editor .sh-top .ed-meta{display:flex;flex-wrap:nowrap;gap:8px}
   body.editing #editor .sh-top .ed-meta>*{flex:0 1 auto;width:auto;min-width:0}
   body.editing #editor .sh-top #edDate{flex:none}
@@ -711,6 +711,15 @@ body.editing .vback2{display:none}
   body.editing #editor .sh-top .nbtoggle b{display:none}body.editing #editor .sh-top .nbtoggle>span{display:inline;font-size:13px;color:var(--ink)}
   body.editing #editor .sh-top #edDate{flex:none;width:auto}
 }
+html:has(body.editing){scroll-padding-bottom:90px}#main{overflow-x:clip}
+.fpmap{position:relative;height:clamp(320px,62vh,560px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0e1a24;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.fpmap:active{cursor:grabbing}.fp-tiles,.fp-pins{position:absolute;inset:0}.fp-tiles img{position:absolute;left:0;top:0;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) brightness(.92) contrast(.9)}
+.fp-pin{position:absolute;border-radius:50%;background:color-mix(in srgb,var(--acc) 82%,transparent);border:2px solid #fff;color:#06231a;display:grid;place-items:center;font-size:12px;font-weight:700;box-shadow:0 4px 14px -2px rgba(0,0,0,.55);cursor:pointer;padding:0}.fp-pin b{font-weight:700}
+.fp-ctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.fp-ctl button{width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,var(--card2) 88%,transparent);border:1px solid var(--line);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.fp-pop{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);box-shadow:0 10px 26px -8px rgba(0,0,0,.6);max-width:calc(100% - 16px)}.fp-pop[hidden]{display:none}
+.fp-pop b{font-size:13.5px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fp-pop span{font-size:12px;color:var(--mut);white-space:nowrap}.fp-pop button{flex:none;height:30px;padding:0 12px;border-radius:15px;background:var(--acc);color:#06231a;font-weight:600;font-size:13px;border:0;cursor:pointer}
+.fp-cr{position:absolute;left:8px;bottom:6px;font-size:10px;color:rgba(255,255,255,.7);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1353,7 +1362,7 @@ function render(){
   else if(S.view==='calendar')m.innerHTML=renderCalendar();
   else if(S.view==='insights')m.innerHTML=renderInsights();
   else m.innerHTML=renderSettings();
-;vbackUI()}
+;vbackUI();if(S.view==='insights')setTimeout(initMap,0)}
 function banner(){return S.banner?`<div class="banner">${esc(S.banner)}</div>`:''}
 
 /* ---------- right-hand overview (wide screens) ---------- */
@@ -1401,7 +1410,7 @@ function listChunk(list,from,to,toks){const parts=[];let cur=from>0?(d=>`${d.get
         ${e.title?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||'<i>（只有照片）</i>'}</p>
         <div class="meta">${nbsOf(e).map(nbById).filter(Boolean).map(n=>`<span class="pill" style="--c:${esc(n.color)}">${nbLabel(n)}</span>`).join('')}
         ${e.mood?`<span><i class="dot" style="background:${MOODS[e.mood-1].c}"></i>${MOODS[e.mood-1].n}</span>`:''}
-        ${e.place?`<span><i style="width:13px;height:13px;display:inline-flex">${IC.pin}</i>${hl(e.place,toks)}</span>`:''}${e.tags.slice(0,4).map(t=>`<span>#${hl(t,toks)}</span>`).join('')}
+        ${e.tags.slice(0,4).map(t=>`<span>#${hl(t,toks)}</span>`).join('')}
         ${e.fav?`<span style="width:15px;height:15px">${IC.starF}</span>`:''}<span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>
         ${th?`<div class="thumbs">${th}</div>`:''}</div></button>`);
   }
@@ -1510,6 +1519,56 @@ function funBuild(ys){
   const hp=happy.length?`<h3>开心的日子</h3><div class="recs">${happy.map(e=>`<button class="rec" data-open="${esc(e.id)}"><span>${+e.date.slice(5,7)}月${+e.date.slice(8,10)}日 · ${MOODS[e.mood-1].n}</span><b>${tl(e)}</b><em>${esc(line(e)).slice(0,22)}</em></button>`).join('')}</div>`:'';
   return heat+wordsHtml+recs+mline+grow+hp}
 function randomMemory(){const L=S.entries;if(!L.length)return;const e=L[Math.floor(Math.random()*L.length)];haptic();openEditor(e)}
+/* ---------- footprints: every place you have written from, on one map (OpenStreetMap tiles, drawn by hand) ---------- */
+const GEO_KEY='lyra-geo';
+function geoCache(){try{return JSON.parse(localStorage.getItem(GEO_KEY)||'{}')}catch(e){return{}}}
+function geoSave(c){try{localStorage.setItem(GEO_KEY,JSON.stringify(c))}catch(e){}}
+function mapPins(){const gc=geoCache(),g=new Map();
+  for(const e of S.entries){const p=(e.place||'').trim();if(!p)continue;const ll=Array.isArray(e.geo)&&e.geo.length===2?e.geo:(Array.isArray(gc[p])?gc[p]:null);if(!ll)continue;
+    const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);let o=g.get(k);if(!o){o={lat:0,lng:0,n:0,pl:{}};g.set(k,o)}o.lat+=ll[0];o.lng+=ll[1];o.n++;o.pl[p]=(o.pl[p]||0)+1}
+  return [...g.values()].map(o=>({lat:o.lat/o.n,lng:o.lng/o.n,n:o.n,name:Object.entries(o.pl).sort((a,b)=>b[1]-a[1])[0][0]}))}
+const hasPlaces=()=>S.entries.some(e=>(e.place||'').trim());
+let mapSt=null,geoBusy=false;
+const wx=(lng,z)=>(lng+180)/360*256*2**z,wy=(lat,z)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z};
+const ux=(x,z)=>x/(256*2**z)*360-180,uy=(y,z)=>{const n=Math.PI-2*Math.PI*y/(256*2**z);return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
+function initMap(){const el=$('#fpMap');if(!el)return;mapSt=null;
+  el.innerHTML='<div class="fp-tiles"></div><div class="fp-pins"></div><div class="fp-ctl"><button data-fp="in" aria-label="放大">+</button><button data-fp="out" aria-label="缩小">−</button><button data-fp="fit" aria-label="看全部">◎</button></div><div class="fp-pop" hidden></div><span class="fp-cr">© OpenStreetMap</span>';
+  const st=mapSt={el,tiles:el.querySelector('.fp-tiles'),pins:el.querySelector('.fp-pins'),pop:el.querySelector('.fp-pop'),z:3,cx:0,cy:0,imgs:new Map(),P:[],ptr:new Map(),raf:0};
+  const size=()=>({w:el.clientWidth||320,h:el.clientHeight||360});
+  st.fit=()=>{st.P=mapPins();const {w,h}=size();if(!st.P.length){st.z=2;st.cx=wx(0,2);st.cy=wy(20,2);return}
+    const la=st.P.map(p=>p.lat),lo=st.P.map(p=>p.lng),a=[Math.min(...la),Math.max(...la)],b=[Math.min(...lo),Math.max(...lo)];
+    let z=15;for(;z>2;z--){if(wx(b[1],z)-wx(b[0],z)<=w-90&&wy(a[0],z)-wy(a[1],z)<=h-110)break}
+    st.z=Math.min(z,st.P.length===1||z===15?13:z);st.cx=(wx(b[0],st.z)+wx(b[1],st.z))/2;st.cy=(wy(a[0],st.z)+wy(a[1],st.z))/2};
+  st.draw=()=>{st.raf=0;const {w,h}=size(),z=st.z,n=2**z,x0=st.cx-w/2,y0=st.cy-h/2,keep=new Set();
+    for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+h)/256);ty++)for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+w)/256);tx++){if(ty<0||ty>=n)continue;const X=((tx%n)+n)%n,k=`${z}/${X}/${ty}/${tx}`;keep.add(k);
+      let im=st.imgs.get(k);if(!im){im=new Image();im.alt='';im.draggable=false;im.decoding='async';im.src=`https://tile.openstreetmap.org/${z}/${X}/${ty}.png`;im.onerror=()=>im.remove();st.tiles.appendChild(im);st.imgs.set(k,im)}
+      im.style.transform=`translate(${Math.round(tx*256-x0)}px,${Math.round(ty*256-y0)}px)`}
+    for(const [k,im] of st.imgs)if(!keep.has(k)){im.remove();st.imgs.delete(k)}
+    st.pins.innerHTML=st.P.map((p,i)=>{const x=wx(p.lng,z)-x0,y=wy(p.lat,z)-y0;if(x<-30||y<-30||x>w+30||y>h+30)return'';const r=Math.min(22,11+Math.sqrt(p.n)*3);
+      return`<button class="fp-pin" data-pin="${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${r*2}px;height:${r*2}px;margin:${-r}px 0 0 ${-r}px" aria-label="${esc(p.name)} ${p.n} 篇"><b>${p.n}</b></button>`}).join('')};
+  st.go=()=>{if(!st.raf)st.raf=requestAnimationFrame(st.draw)};
+  st.zoom=(d,fx,fy)=>{const {w,h}=size(),nz=Math.max(2,Math.min(18,st.z+d));if(nz===st.z)return;fx=fx??w/2;fy=fy??h/2;const k=2**(nz-st.z),ax=st.cx-w/2+fx,ay=st.cy-h/2+fy;
+    st.cx=ax*k-fx+w/2;st.cy=ay*k-fy+h/2;st.z=nz;for(const im of st.imgs.values())im.remove();st.imgs.clear();st.pop.hidden=true;st.go()};
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.fp-ctl,.fp-pop'))return;st.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});st.moved=false;st.d0=0});
+  el.addEventListener('pointermove',e=>{const q=st.ptr.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x,dy=e.clientY-q.y;
+    if(st.ptr.size===1){st.cx-=dx;st.cy-=dy;if(!st.moved&&Math.abs(e.clientX-q.x0)+Math.abs(e.clientY-q.y0)>6){st.moved=true;try{el.setPointerCapture(e.pointerId)}catch(_){}}q.x=e.clientX;q.y=e.clientY;st.go()}
+    else if(st.ptr.size===2){q.x=e.clientX;q.y=e.clientY;const [a,b]=[...st.ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(!st.d0)st.d0=d;st.moved=true;if(d/st.d0>1.6){st.d0=d;const r=el.getBoundingClientRect();st.zoom(1,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}else if(d/st.d0<.62){st.d0=d;const r=el.getBoundingClientRect();st.zoom(-1,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}}});
+  const up=e=>{st.ptr.delete(e.pointerId);st.d0=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{e.preventDefault();const r=el.getBoundingClientRect();st.zoom(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  el.addEventListener('dblclick',e=>{if(e.target.closest('.fp-pin,.fp-ctl,.fp-pop'))return;const r=el.getBoundingClientRect();st.zoom(1,e.clientX-r.left,e.clientY-r.top)});
+  el.addEventListener('click',e=>{const c=e.target.closest('[data-fp]');if(c){const k=c.dataset.fp;if(k==='in')st.zoom(1);else if(k==='out')st.zoom(-1);else{st.fit();for(const im of st.imgs.values())im.remove();st.imgs.clear();st.pop.hidden=true;st.go()}return}
+    const pn=e.target.closest('[data-pin]');if(pn&&!st.moved){const p=st.P[+pn.dataset.pin];st.pop.hidden=false;st.pop.innerHTML=`<b>${esc(p.name)}</b><span>${p.n} 篇</span><button data-place="${esc(p.name)}">看这几篇</button>`;
+      const {w}=size(),px=parseFloat(pn.style.left),py=parseFloat(pn.style.top);st.pop.style.left=Math.max(8,Math.min(w-st.pop.offsetWidth-8,px-st.pop.offsetWidth/2))+'px';st.pop.style.top=Math.max(8,py-st.pop.offsetHeight-30)+'px'}
+    else if(!e.target.closest('.fp-pop'))st.pop.hidden=true});
+  st.fit();st.draw();new ResizeObserver(()=>st.go()).observe(el);geoFill();}
+/* places typed by hand (or imported) have no coordinates yet: look them up once, slowly, and remember */
+async function geoFill(){if(geoBusy)return;geoBusy=true;try{const gc=geoCache(),todo=[...new Set(S.entries.filter(e=>!(Array.isArray(e.geo)&&e.geo.length===2)).map(e=>(e.place||'').trim()).filter(p=>p&&!(p in gc)))].slice(0,14);
+  for(const p of todo){if(!$('#fpMap'))break;const parts=p.split(/\s*[·,，]\s*/).filter(Boolean);let hit=null;
+    for(const q of [parts.slice().reverse().join(', '),parts.slice(0,-1).reverse().join(', ')]){if(!q||hit)continue;
+      try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));const j=r.ok?await r.json():[];if(j[0])hit=[+(+j[0].lat).toFixed(5),+(+j[0].lon).toFixed(5)]}catch(e){}
+      await new Promise(r=>setTimeout(r,1100))}
+    gc[p]=hit||0;geoSave(gc);if(hit&&mapSt&&$('#fpMap')){mapSt.P=mapPins();mapSt.go()}}
+  if(mapSt&&$('#fpMap')&&todo.length){const was=mapSt.P.length;mapSt.fit();mapSt.go();if(!was)for(const im of mapSt.imgs.values())im.remove()}}finally{geoBusy=false}}
 function renderInsights(){
   const years=[...new Set(S.entries.map(e=>+e.date.slice(0,4)))].sort((a,b)=>b-a);
   if(!years.includes(S.year))years.unshift(S.year);
@@ -1535,7 +1594,7 @@ function renderInsights(){
     const avg=r=>{const n=r.reduce((a,b)=>a+b,0);return n?r.reduce((a,c,i)=>a+c*(i+1),0)/n:null};
     return `<h3>心情变化</h3><div class="mtrend">${pm.map((r,i)=>{const n=r.reduce((a,b)=>a+b,0),av=avg(r);return `<div title="${i+1}月${n?' · 平均 '+MOODS[Math.round(av)-1].n:''}"><div class="mstack">${n?r.map((c,j)=>c?`<i style="flex:${c};background:${MOODS[j].c}"></i>`:'').reverse().join(''):''}</div><span>${i+1}</span></div>`}).join('')}</div>`})()}
   ${(()=>{const pl={};ys.forEach(e=>{const p=(e.place||'').trim();if(p)pl[p]=(pl[p]||0)+1});const L=Object.entries(pl).sort((a,b)=>b[1]-a[1]);if(!L.length)return'';
-    return `<h3>去过的地方 · ${L.length} 个</h3><div class="tagcloud">${L.slice(0,30).map(([p,n])=>`<button class="chip" data-place="${esc(p)}">${esc(p)} <span style="color:var(--mut)">${n}</span></button>`).join('')}</div>`})()}
+    return `<h3>去过的地方 · ${L.length} 个</h3><div class="fpmap" id="fpMap"></div><div class="tagcloud" style="margin-top:12px">${L.slice(0,30).map(([p,n])=>`<button class="chip" data-place="${esc(p)}">${esc(p)} <span style="color:var(--mut)">${n}</span></button>`).join('')}</div>`})()}
   <h3>分区</h3>${nbc.filter(([,c])=>c).sort((x,y)=>y[1]-x[1]).map(([n,c])=>`<div class="hbar"><span>${nbLabel(n)}</span><div class="t"><i style="width:${c/nmax*100}%;background:${esc(n.color)}"></i></div><em>${c}</em></div>`).join('')}
   <h3>常用标签</h3>${top.length?`<div class="tagcloud">${top.map(([t,n])=>`<button class="chip" data-tag="${esc(t)}">#${esc(t)} ${n}</button>`).join('')}</div>`:'<p class="muted">还没有标签。</p>'}
   <p class="muted" style="margin-top:18px">今年拍进日记的照片：${ph} 张</p><div class="reportbox">${renderReportPanel()}</div></section>`;
@@ -1664,7 +1723,7 @@ async function placeName(c){try{const r=await fetch(`https://nominatim.openstree
   const city=a.city||a.town||a.village||a.county||a.state||'',spot=j.name||a.amenity||a.building||a.shop||a.tourism||a.road||'',area=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
   return [city,area,spot].filter((x,i,l)=>x&&l.indexOf(x)===i).join(' · ')||j.display_name||''}catch(e){return `${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)}`}}
 async function fillPlace(quiet){const id=S.ed&&S.ed.id,b=$('#edLoc');if(b)b.classList.add('busy');
-  try{const c=await locate(),n=await placeName(c);if(!S.ed||S.ed.id!==id||!n)return;if(quiet&&S.ed.place)return;S.ed.place=n;const i=$('#edPlace');if(i)i.value=n;touch();if(!quiet)toast('已填上地点')}
+  try{const c=await locate(),n=await placeName(c);if(!S.ed||S.ed.id!==id||!n)return;if(quiet&&S.ed.place)return;S.ed.place=n;S.ed.geo=[+c.latitude.toFixed(5),+c.longitude.toFixed(5)];const i=$('#edPlace');if(i)i.value=n;touch();if(!quiet)toast('已填上地点')}
   catch(e){if(!quiet)toast(e.message)}finally{if(b)b.classList.remove('busy')}}
 async function autoPlace(){try{if(navigator.permissions){const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='denied')return}}catch(e){}fillPlace(true)}
 function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button class="chip" data-tagdel="${i}">#${esc(t)} ✕</button>`).join('')+`<input type="text" id="edTagIn" placeholder="标签">`}
@@ -1708,6 +1767,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03f',d:'2026-12-03',t:'地点：回顾里的大地图，列表不再显示地址',i:['回顾里「去过的地方」变成一张大地图，每个圆点是一个地方，数字是在那里写的篇数；拖动、双指或按钮缩放，点圆点可以跳到那几篇','新写的日记会记下坐标；以前只写了地点文字的，打开地图时会慢慢自动查出位置（每次最多查 14 个）','日记列表里不再显示地点，页面也不会被很长的地址撑宽','手机编辑页底下的工具条，键盘弹出来时会贴在键盘上面']},
 {v:'2026-12-03e',d:'2026-12-03',t:'手机编辑页顶部合成一行',i:['完成、日期时间、分区、收藏、删除都在同一行，正文再往上提一截','分区按钮显示「分区 ▾」，点开选择，选完在列表里能看到高亮']},
 {v:'2026-12-03d',d:'2026-12-03',t:'自动填地点，去掉标签',i:['新写一篇日记时会自动读你现在的位置，填成「城市 · 区 · 地点名」（第一次会问你要不要允许定位）','地点旁边多了「定位」按钮，旧日记也能一点就填上','编辑页底下的「标签」去掉了，以前加过的标签还留着']},
 {v:'2026-12-03c',d:'2026-12-03',t:'手机编辑页：工具栏挪到底部',i:['H、B、列表、预览、图片、扫描、语音这一排挪到屏幕最下面，打开日记上面只剩完成、日期和分区，下面直接是正文','打字时键盘弹出来，工具栏会贴在键盘上面','分区按钮变小，只按名字长短显示，点 ▾ 展开']},
@@ -1785,7 +1845,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796305866';let lastChk=0;
+const BUILD='1796306058';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -1798,8 +1858,14 @@ async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(lo
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
 /* iPad / phone keyboard: keep the editor inside the visible area so the top bar doesn't slide away */
-/* how much the on-screen keyboard covers, so the bottom toolbar can sit just above it */
-if(window.visualViewport){const vv=visualViewport,kb=()=>{const h=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',(h>60?h:0)+'px')};vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb)}
+/* phones: keep the bottom toolbar glued to the top of the on-screen keyboard */
+(function(){const vv=window.visualViewport;if(!vv)return;let raf=0;
+  const put=()=>{raf=0;const t=document.querySelector('#editor .tools');if(!t)return;
+    if(innerWidth>=900||!document.body.classList.contains('editing')){t.style.transform='';return}
+    const lay=document.documentElement.clientHeight,dy=Math.round(vv.offsetTop+vv.height-lay);t.style.transform=dy?`translateY(${dy}px)`:''};
+  const sched=()=>{if(!raf)raf=requestAnimationFrame(put)};
+  vv.addEventListener('resize',sched);vv.addEventListener('scroll',sched);addEventListener('scroll',sched,{passive:true});
+  document.addEventListener('focusin',()=>{sched();setTimeout(sched,120);setTimeout(sched,400)});document.addEventListener('focusout',()=>{setTimeout(sched,50);setTimeout(sched,350)})})();
 if(window.visualViewport){const vv=visualViewport,fit=()=>{const ed=$('#editor');if(!ed||ed.hidden||!matchMedia('(hover:none)').matches||innerWidth<900){if(ed){ed.style.height='';ed.style.top='';ed.style.bottom=''}return}
   ed.style.top=vv.offsetTop+'px';ed.style.height=vv.height+'px';ed.style.bottom='auto'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
   new MutationObserver(fit).observe($('#editor'),{attributes:true,attributeFilter:['hidden']})}
@@ -1807,7 +1873,7 @@ new MutationObserver(()=>{const open=!$('#editor').hidden;document.body.classLis
 $('#edFav').onclick=()=>{S.ed.fav=!S.ed.fav;renderEdFav();touch()};
 $('#edDel').onclick=async()=>{const e=S.ed;clearTimeout(saveT);try{await persist()}catch(err){}const real=S.entries.find(x=>x.id===e.id);S.ed=null;$('#editor').hidden=true;document.body.style.overflow='';stopMic();if(real)delEntry(real);else render()};
 $('#edBody').addEventListener('input',ev=>{const id=ev.target.id,e=S.ed;if(!e)return;
-  if(id==='edTitle')e.title=ev.target.value;else if(id==='edText'){e.body=ev.target.value;autosize()}else if(id==='edPlace')e.place=ev.target.value;else if(id==='edDate'){if(ev.target.value)e.date=ev.target.value.slice(0,16)}else if(id==='edNb')e.nb=ev.target.value;else return;touch()});
+  if(id==='edTitle')e.title=ev.target.value;else if(id==='edText'){e.body=ev.target.value;autosize()}else if(id==='edPlace'){e.place=ev.target.value;delete e.geo}else if(id==='edDate'){if(ev.target.value)e.date=ev.target.value.slice(0,16)}else if(id==='edNb')e.nb=ev.target.value;else return;touch()});
 $('#edBody').addEventListener('click',ev=>{const b=ev.target.closest('[data-ednb]');if(!b||!S.ed)return;const id=b.dataset.ednb;let L=nbsOf(S.ed);
   if(L.includes(id)){if(L.length===1)return toast('至少要在一个分区里');L=L.filter(x=>x!==id)}else L.push(id);
   S.ed.nb=L[0];S.ed.also=L.slice(1);$('#edNbs').querySelectorAll('[data-ednb]').forEach(x=>x.setAttribute('aria-pressed',L.includes(x.dataset.ednb)));$('#edNbT').innerHTML=edNbSum();touch()});
