@@ -684,6 +684,16 @@ body.editing .vback2{display:none}
 @container (max-width:520px){.heatw .hfull{display:none}.heatw .hhalf{display:block}}
 
 .mquote{margin:14px 0 4px;text-align:left}.mquote .qt{font-size:15px}
+/* phone editor: tools along the bottom (lifted above the keyboard), slim date / partition chips on top */
+@media(max-width:899px){
+  body.editing #editor:not(.entering):not(.leaving) .tools{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:20;justify-content:space-between;border-top:1px solid var(--line);border-bottom:0;padding:4px 10px calc(4px + env(safe-area-inset-bottom))!important;transform:translateY(calc(-1 * var(--kb,0px)));transition:transform .12s ease-out}
+  body.editing #editor .sh-top .ed-meta{display:flex;flex-wrap:nowrap;gap:8px}
+  body.editing #editor .sh-top .ed-meta>*{flex:0 1 auto;width:auto;min-width:0}
+  body.editing #editor .sh-top #edDate{flex:none}
+  body.editing #editor .sh-top .nbtoggle{max-width:44vw;padding:0 10px 0 11px}
+  body.editing #editor .sh-top .nbtoggle i{font-size:0;margin-left:2px}body.editing #editor .sh-top .nbtoggle i::after{content:'▾';font-size:11px;color:var(--acc)}
+  body.editing #editor .sh-top .nbtoggle[aria-expanded="true"] i::after{content:'▴'}
+}
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('lyra-theme')||'null');if(t){var r=document.documentElement.style;for(var k in t.v)r.setProperty(k,t.v[k]);if(t.v['--bg'])r.setProperty('--hero',t.v['--bg']);(t.f||[]).forEach(function(u){var l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)});window.__LT=t;var m=document.querySelector('meta[name=theme-color]');if(m&&t.v['--bg'])m.content=t.v['--bg']}}catch(e){}</script>
 </head>
@@ -1670,6 +1680,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03c',d:'2026-12-03',t:'手机编辑页：工具栏挪到底部',i:['H、B、列表、预览、图片、扫描、语音这一排挪到屏幕最下面，打开日记上面只剩完成、日期和分区，下面直接是正文','打字时键盘弹出来，工具栏会贴在键盘上面','分区按钮变小，只按名字长短显示，点 ▾ 展开']},
 {v:'2026-12-03b',d:'2026-12-03',t:'手机编辑页顶栏重新排好',i:['「完成」那一栏回到最顶上，往下翻也一直固定在上面，不会再空出一截或者把内容盖住','日期时间和分区都放在「完成」下面一行，随时能点；点分区展开的选项会自动滑回顶部给你看','顶栏和正文之间留了更多空隙，不那么挤']},
 {v:'2026-12-03a',d:'2026-12-03',t:'手机上改日记时间不会被挡住了',i:['手机编辑日记时，日期时间挪到最上面「完成」旁边，点它不会再滑到工具栏下面被挡住','下面那行只剩分区']},
 {v:'2026-12-02u',d:'2026-12-02',t:'手机日记里也有「以前的你说」',i:['手机上日记首页、今天的问题下面多了一张「以前的你说」：随机一句以前日记里的话，点 ↻ 换一句，点这句话打开那篇日记']},
@@ -1744,7 +1755,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796305534';let lastChk=0;
+const BUILD='1796305687';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -1757,6 +1768,8 @@ async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(lo
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
 /* iPad / phone keyboard: keep the editor inside the visible area so the top bar doesn't slide away */
+/* how much the on-screen keyboard covers, so the bottom toolbar can sit just above it */
+if(window.visualViewport){const vv=visualViewport,kb=()=>{const h=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',(h>60?h:0)+'px')};vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb)}
 if(window.visualViewport){const vv=visualViewport,fit=()=>{const ed=$('#editor');if(!ed||ed.hidden||!matchMedia('(hover:none)').matches||innerWidth<900){if(ed){ed.style.height='';ed.style.top='';ed.style.bottom=''}return}
   ed.style.top=vv.offsetTop+'px';ed.style.height=vv.height+'px';ed.style.bottom='auto'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
   new MutationObserver(fit).observe($('#editor'),{attributes:true,attributeFilter:['hidden']})}
