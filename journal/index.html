@@ -963,8 +963,11 @@ async function init(){
   }
   let id=null;
   if(db&&user){try{id=await user.id()}catch(e){}}
-  if(!(db&&id)&&SUPABASE_URL&&SUPABASE_ANON_KEY){
-    try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){sb=null;S.banner='连不上云端，暂时只能用这台设备上的本地账号。'}
+  if(SUPABASE_URL&&SUPABASE_ANON_KEY){
+    /* inside Claude the same Lyra cloud is used when it can be reached, so every copy shows the same diaries; the artifact's own database is only the fallback */
+    try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+      if(db&&id){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),5000);try{const r=await fetch(SUPABASE_URL+'/rest/v1/',{headers:{apikey:SUPABASE_ANON_KEY},signal:ctl.signal});if(!r||r.status>=500)throw 0}catch(e){sb=null}finally{clearTimeout(tm)}}}
+    catch(e){sb=null;if(!(db&&id))S.banner='连不上云端，暂时只能用这台设备上的本地账号。'}
   }
   if(sb){
     S.mode='supa';const raw=makeSupa(sb);let _ow=0;addEventListener('lyra-offline-write',()=>{if(Date.now()-_ow>60000){_ow=Date.now();toast('没有网络：已存在这台设备上，联网后会自动上传',4000)}});addEventListener('lyra-synced',()=>{if(_ow){_ow=0;toast('离线写的内容已上传 ✓')}});addEventListener('online',()=>raw.flush().catch(()=>{}));setInterval(()=>{if(navigator.onLine)raw.flush().catch(()=>{})},60000);
@@ -1801,6 +1804,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03k',d:'2026-12-03',t:'Claude 里的日记和网页版用同一份数据',i:['之前在 Claude 里打开的日记用的是它自己的一个库，所以日记不全；现在优先连 Lyra 的云端，和网页版、手机看到的是同一份','如果在 Claude 里连不上云端，会退回用 Claude 自带的库']},
 {v:'2026-12-03j',d:'2026-12-03',t:'地图的地点在 Claude 版和网页版之间同步',i:['找到的地点坐标现在存在每篇日记上，不再只留在当前这个页面里，所以 Claude 里识别过的地点，网页版和手机也直接看得到','打开回顾时，这台设备上已经查到、还没存进日记的坐标会自动补存']},
 {v:'2026-12-03i',d:'2026-12-03',t:'打字时隐藏底部工具条',i:['手机编辑页点进正文、标题或地点打字时，底下的工具条自动隐藏；收起键盘后又出现']},
 {v:'2026-12-03h',d:'2026-12-03',t:'编辑页底部工具条固定不动',i:['手机编辑页底下的工具条永远固定在屏幕最下面，打开键盘也不再跟着往上跑']},
@@ -1883,7 +1887,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796306838';let lastChk=0;
+const BUILD='1796306961';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
