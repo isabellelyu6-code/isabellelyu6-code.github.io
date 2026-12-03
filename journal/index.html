@@ -542,7 +542,8 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 @keyframes appFwd{from{transform:translateX(-22%);filter:brightness(.6)}}
 @media(max-width:899px){
   body.editing:not(:has(#editor.entering)):not(:has(#editor.leaving)) :is(.app,#tabs,#fab){display:none!important}
-  html:has(body.editing),body.editing{overflow:visible!important;overflow-y:auto!important;overscroll-behavior:auto!important;height:auto!important}
+  html:has(body.editing){overflow:visible!important;overflow-y:auto!important;overscroll-behavior:auto!important;height:auto!important}
+  body.editing{overflow:visible!important;overscroll-behavior:auto!important;height:auto!important}
   body.editing #editor.sheet:not(.entering):not(.leaving){position:relative;inset:auto;top:auto!important;height:auto!important;min-height:100dvh;overflow:visible;padding-top:0;animation:none;z-index:auto}
   body.editing #editor:not(.entering):not(.leaving) .sh-top{position:sticky;top:env(safe-area-inset-top);z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
   body.editing #editor .tools{order:1;position:sticky;top:calc(env(safe-area-inset-top) + var(--edH,60px));z-index:5;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:0;border-bottom:1px solid var(--line)}
@@ -557,14 +558,15 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
   body.editing #editor .tools>button{font-size:0;gap:0;padding:0 12px}
   body.editing #editor .tools>button svg{width:21px;height:21px}
   body.editing #editor .tools .fmt{padding-right:6px;margin-right:2px}
-  body.editing #editor .sh-body{padding-top:12px}
+  body.editing #editor .sh-body{padding-top:22px}
   body.editing #editor .ed-meta{grid-template-columns:auto minmax(0,1fr);gap:6px}
   body.editing #editor .ed-meta>*{height:34px;min-height:0;font-size:13.5px;padding:0 11px;border-radius:17px;background:var(--card)}
   body.editing #editor #edDate{width:auto;text-align:left;line-height:34px}
   body.editing #editor .nbtoggle{overflow:hidden;white-space:nowrap;gap:6px}
   body.editing #editor .nbtoggle>span{display:none}body.editing #editor .nbtoggle b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}body.editing #editor .nbtoggle i{font-size:12px}
-  body.editing #editor .ed-meta{grid-template-columns:minmax(0,1fr)}
-  body.editing #editor .sh-top #edDate{flex:0 1 auto;width:auto;max-width:52vw;height:34px;min-height:0;margin:0 0 0 4px;padding:0 11px;border-radius:17px;font-size:13.5px;line-height:34px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+  body.editing #editor .sh-top{flex-wrap:wrap;row-gap:8px;padding-bottom:9px!important}
+  body.editing #editor .sh-top .ed-meta{flex:1 0 100%;order:9;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:0}
+  body.editing #editor .sh-top #edDate{width:auto;max-width:56vw}
   body.editing #editor .sh-top .st{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
   body.editing #editor .tools{padding-top:2px!important;padding-bottom:2px!important}
   body.editing #editor .ed-title{padding-top:10px!important}
@@ -1612,8 +1614,9 @@ function openEditor(e,isNew=false){
   if(phone){const ed=$('#editor'),setH=()=>ed.style.setProperty('--edH',(ed.querySelector('.sh-top')?.offsetHeight||48)+'px');setH();
     if(!wasOpen&&motionOk()){ed.classList.add('entering');const done=()=>{ed.classList.remove('entering');scrollTo(0,0);setH()};ed.addEventListener('animationend',done,{once:true});setTimeout(()=>{if(ed.classList.contains('entering'))done()},500)}else if(!wasOpen)scrollTo(0,0);requestAnimationFrame(setH)}document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
   /* phones: the date sits in the top bar, so tapping it never scrolls it under the toolbar */
-  document.querySelectorAll('#editor .sh-top #edDate').forEach(x=>x.remove());
-  if(phone){const dI=$('#edDate');if(dI&&dI.parentElement.classList.contains('ed-meta')){$('#edStatus').before(dI);
+  /* phones: date and partition live in the fixed top bar, so tapping them never scrolls them under the toolbar */
+  document.querySelectorAll('#editor .sh-top .ed-meta').forEach(x=>x.remove());
+  if(phone){const mt=$('#edBody .ed-meta'),dI=$('#edDate');if(mt){$('#editor .sh-top').appendChild(mt);
     const up=()=>{if(S.ed&&dI.value&&dI.value.slice(0,16)!==S.ed.date){S.ed.date=dI.value.slice(0,16);touch()}};dI.addEventListener('input',up);dI.addEventListener('change',up);dI.addEventListener('blur',up)}}
   autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
@@ -1667,6 +1670,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03b',d:'2026-12-03',t:'手机编辑页顶栏重新排好',i:['「完成」那一栏回到最顶上，往下翻也一直固定在上面，不会再空出一截或者把内容盖住','日期时间和分区都放在「完成」下面一行，随时能点；点分区展开的选项会自动滑回顶部给你看','顶栏和正文之间留了更多空隙，不那么挤']},
 {v:'2026-12-03a',d:'2026-12-03',t:'手机上改日记时间不会被挡住了',i:['手机编辑日记时，日期时间挪到最上面「完成」旁边，点它不会再滑到工具栏下面被挡住','下面那行只剩分区']},
 {v:'2026-12-02u',d:'2026-12-02',t:'手机日记里也有「以前的你说」',i:['手机上日记首页、今天的问题下面多了一张「以前的你说」：随机一句以前日记里的话，点 ↻ 换一句，点这句话打开那篇日记']},
 {v:'2026-12-02t',d:'2026-12-02',t:'去掉左下角的主页圆圈',i:['往下滚以后不再出现左下角的圆形主页按钮，改成左上角一直有「‹ Lyra」，点了回主页']},
@@ -1740,7 +1744,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796305303';let lastChk=0;
+const BUILD='1796305534';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -1764,7 +1768,7 @@ $('#edBody').addEventListener('input',ev=>{const id=ev.target.id,e=S.ed;if(!e)re
 $('#edBody').addEventListener('click',ev=>{const b=ev.target.closest('[data-ednb]');if(!b||!S.ed)return;const id=b.dataset.ednb;let L=nbsOf(S.ed);
   if(L.includes(id)){if(L.length===1)return toast('至少要在一个分区里');L=L.filter(x=>x!==id)}else L.push(id);
   S.ed.nb=L[0];S.ed.also=L.slice(1);$('#edNbs').querySelectorAll('[data-ednb]').forEach(x=>x.setAttribute('aria-pressed',L.includes(x.dataset.ednb)));$('#edNbT').innerHTML=edNbSum();touch()});
-$('#edBody').addEventListener('click',ev=>{if(!ev.target.closest('#edNbT'))return;const o=!edNbOpen();try{localStorage.setItem('lyra-ednbs',o?'1':'0')}catch(e){}$('#edNbs').hidden=!o;$('#edNbT').setAttribute('aria-expanded',o);$('#edNbT').innerHTML=edNbSum()});
+$('#editor').addEventListener('click',ev=>{if(!ev.target.closest('#edNbT'))return;const o=!edNbOpen();if(o&&innerWidth<900)scrollTo({top:0,behavior:'smooth'});try{localStorage.setItem('lyra-ednbs',o?'1':'0')}catch(e){}$('#edNbs').hidden=!o;$('#edNbT').setAttribute('aria-expanded',o);$('#edNbT').innerHTML=edNbSum()});
 $('#edBody').addEventListener('change',ev=>{if(ev.target.id==='edNb'&&S.ed){S.ed.nb=ev.target.value;touch()}});
 $('#edBody').addEventListener('keydown',ev=>{if(ev.target.id!=='edTagIn')return;if(ev.key==='Enter'||ev.key===','||ev.key==='，'){ev.preventDefault();addTags(ev.target.value)}else if(ev.key==='Backspace'&&!ev.target.value&&S.ed.tags.length){S.ed.tags.pop();renderEdTags();$('#edTagIn').focus();touch()}});
 $('#edBody').addEventListener('focusout',ev=>{if(ev.target.id!=='edTagIn')return;const v=ev.target.value;if(!v.trim())return;ev.target.value='';setTimeout(()=>{if(S.ed)addTags(v,false)},0)});
