@@ -1527,7 +1527,7 @@ function geoSave(c){try{localStorage.setItem(GEO_KEY,JSON.stringify(c))}catch(e)
 function mapPins(){const gc=geoCache(),g=new Map(),add=(e,name,ll)=>{const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);let o=g.get(k);if(!o){o={lat:0,lng:0,n:0,pl:{},ids:new Set()};g.set(k,o)}o.lat+=ll[0];o.lng+=ll[1];o.n++;o.pl[name]=(o.pl[name]||0)+1;o.ids.add(e.id)};
   for(const e of S.entries){const p=(e.place||'').trim(),seen=new Set();
     if(p){const ll=Array.isArray(e.geo)&&e.geo.length===2?e.geo:(Array.isArray(gc[p])?gc[p]:null);if(ll){add(e,p,ll);seen.add(ll[0].toFixed(2)+','+ll[1].toFixed(2))}}
-    for(const m of Array.isArray(e.ment)?e.ment:[]){const ll=Array.isArray(gc[m])?gc[m]:null;if(!ll)continue;const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(seen.has(k))continue;seen.add(k);add(e,m,ll)}}
+    for(const m of Array.isArray(e.ment)?e.ment:[]){const ll=e.mll&&Array.isArray(e.mll[m])?e.mll[m]:(Array.isArray(gc[m])?gc[m]:null);if(!ll)continue;const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(seen.has(k))continue;seen.add(k);add(e,m,ll)}}
   return [...g.values()].map(o=>({lat:o.lat/o.n,lng:o.lng/o.n,n:o.ids.size,name:Object.entries(o.pl).sort((a,b)=>b[1]-a[1])[0][0].split(/\s*[,，]\s*/)[0],ids:[...o.ids]}))}
 const hasPlaces=()=>S.entries.some(e=>(e.place||'').trim()||(e.ment&&e.ment.length));
 let mapSt=null,geoBusy=false;
@@ -1566,15 +1566,24 @@ function initMap(){const el=$('#fpMap');if(!el)return;mapSt=null;
     else if(!e.target.closest('.fp-pop'))st.pop.hidden=true});
   st.fit();st.draw();new ResizeObserver(()=>st.go()).observe(el);geoFill();}
 /* places typed by hand (or imported) have no coordinates yet: look them up once, slowly, and remember */
-async function geoFill(){if(geoBusy)return;geoBusy=true;try{const gc=geoCache(),names=new Set();
+async function geoFill(){if(geoBusy)return;geoBusy=true;try{const gc=geoCache(),names=new Set();let seeded=false;
+  for(const e of S.entries){if(e.mll)for(const [k,v] of Object.entries(e.mll))if(!(k in gc)){gc[k]=v;seeded=true}if((e.place||'').trim()&&Array.isArray(e.geo)&&e.geo.length===2&&!(e.place.trim() in gc)){gc[e.place.trim()]=e.geo;seeded=true}}
+  if(seeded){geoSave(gc);if(mapSt&&$('#fpMap')){mapSt.P=mapPins();mapSt.go()}}
   for(const e of S.entries){const p=(e.place||'').trim();if(p&&!(Array.isArray(e.geo)&&e.geo.length===2))names.add(p);for(const m of Array.isArray(e.ment)?e.ment:[])names.add(m)}
+  /* coordinates found on this device but not yet saved on the entries: save them so every device sees the same map */
+  for(const e of S.entries){let ch=false;const ms=Array.isArray(e.ment)?e.ment:[];for(const m of ms)if(Array.isArray(gc[m])&&!(e.mll&&Array.isArray(e.mll[m]))){e.mll=Object.assign({},e.mll,{[m]:gc[m]});ch=true}
+    const pl=(e.place||'').trim();if(pl&&Array.isArray(gc[pl])&&!(Array.isArray(e.geo)&&e.geo.length===2)){e.geo=gc[pl];ch=true}
+    if(ch)try{await Store.put('entries',structuredClone(e))}catch(err){}}
   const todo=[...names].filter(p=>p&&!(p in gc)).slice(0,200),meta=()=>{const m=$('#fpMeta');if(m)m.textContent=left>0?`正在定位 ${left} 个地方…`:''};let left=todo.length;meta();
   for(const p of todo){if(!$('#fpMap'))break;const parts=p.split(/\s*[·,，]\s*/).filter(Boolean);let hit=null;
     const qs=p.includes('·')?[parts.slice().reverse().join(', '),parts.slice(0,-1).reverse().join(', ')]:[p,parts.slice(0,2).join(', ')];
     for(const q of qs){if(!q||hit)continue;
       try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));const j=r.ok?await r.json():[];if(j[0])hit=[+(+j[0].lat).toFixed(5),+(+j[0].lon).toFixed(5)]}catch(e){}
       await new Promise(r=>setTimeout(r,1100))}
-    gc[p]=hit||0;geoSave(gc);left--;meta();if(hit&&mapSt&&$('#fpMap')){mapSt.P=mapPins();mapSt.go()}}
+    gc[p]=hit||0;geoSave(gc);left--;
+    for(const e of S.entries){let ch=false;if(Array.isArray(e.ment)&&e.ment.includes(p)&&!(e.mll&&p in e.mll)){e.mll=Object.assign({},e.mll,{[p]:hit||0});ch=true}
+      if(hit&&(e.place||'').trim()===p&&!(Array.isArray(e.geo)&&e.geo.length===2)){e.geo=hit;ch=true}
+      if(ch)try{await Store.put('entries',structuredClone(e))}catch(err){}}meta();if(hit&&mapSt&&$('#fpMap')){mapSt.P=mapPins();mapSt.go()}}
   if(mapSt&&$('#fpMap')&&todo.length){mapSt.fit();for(const im of mapSt.imgs.values())im.remove();mapSt.imgs.clear();mapSt.go();meta()}}finally{geoBusy=false}}
 /* AI reads every diary and lists the real places it mentions; they are saved on the entry (ment) and located by geoFill */
 async function aiFindPlaces(){
@@ -1792,6 +1801,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03j',d:'2026-12-03',t:'地图的地点在 Claude 版和网页版之间同步',i:['找到的地点坐标现在存在每篇日记上，不再只留在当前这个页面里，所以 Claude 里识别过的地点，网页版和手机也直接看得到','打开回顾时，这台设备上已经查到、还没存进日记的坐标会自动补存']},
 {v:'2026-12-03i',d:'2026-12-03',t:'打字时隐藏底部工具条',i:['手机编辑页点进正文、标题或地点打字时，底下的工具条自动隐藏；收起键盘后又出现']},
 {v:'2026-12-03h',d:'2026-12-03',t:'编辑页底部工具条固定不动',i:['手机编辑页底下的工具条永远固定在屏幕最下面，打开键盘也不再跟着往上跑']},
 {v:'2026-12-03g',d:'2026-12-03',t:'地图变小变好看，能从日记正文里找地点',i:['回顾里的地图缩小了，圆角更大，圆点也更小','地图下面多了「从日记里找地点」（在 Claude 里打开时有）：AI 会读你所有日记，找出里面提到的真实地点，存在每篇日记上，再自动放到地图上；只要点一次','点地图上的圆点，会列出在这个地方写的最近几篇，点一篇直接打开']},
@@ -1873,7 +1883,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796306715';let lastChk=0;
+const BUILD='1796306838';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
