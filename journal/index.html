@@ -711,7 +711,7 @@ body.editing .vback2{display:none}
   body.editing #editor .sh-top .nbtoggle b{display:none}body.editing #editor .sh-top .nbtoggle>span{display:inline;font-size:13px;color:var(--ink)}
   body.editing #editor .sh-top #edDate{flex:none;width:auto}
 }
-html:has(body.editing){scroll-padding-bottom:70px}#main{overflow-x:clip}
+html:has(body.editing){scroll-padding-bottom:20px}@media(max-width:899px){body.kbopen #editor .tools{display:none!important}}#main{overflow-x:clip}
 .fpmap{position:relative;height:clamp(230px,36vh,340px);border-radius:22px;box-shadow:0 14px 34px -18px rgba(0,0,0,.6);overflow:hidden;border:1px solid var(--line);background:#0e1a24;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .fpmap:active{cursor:grabbing}.fp-tiles,.fp-pins{position:absolute;inset:0}.fp-tiles img{position:absolute;left:0;top:0;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) brightness(.92) contrast(.9)}
@@ -1792,6 +1792,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-03i',d:'2026-12-03',t:'打字时隐藏底部工具条',i:['手机编辑页点进正文、标题或地点打字时，底下的工具条自动隐藏；收起键盘后又出现']},
 {v:'2026-12-03h',d:'2026-12-03',t:'编辑页底部工具条固定不动',i:['手机编辑页底下的工具条永远固定在屏幕最下面，打开键盘也不再跟着往上跑']},
 {v:'2026-12-03g',d:'2026-12-03',t:'地图变小变好看，能从日记正文里找地点',i:['回顾里的地图缩小了，圆角更大，圆点也更小','地图下面多了「从日记里找地点」（在 Claude 里打开时有）：AI 会读你所有日记，找出里面提到的真实地点，存在每篇日记上，再自动放到地图上；只要点一次','点地图上的圆点，会列出在这个地方写的最近几篇，点一篇直接打开']},
 {v:'2026-12-03f',d:'2026-12-03',t:'地点：回顾里的大地图，列表不再显示地址',i:['回顾里「去过的地方」变成一张大地图，每个圆点是一个地方，数字是在那里写的篇数；拖动、双指或按钮缩放，点圆点可以跳到那几篇','新写的日记会记下坐标；以前只写了地点文字的，打开地图时会慢慢自动查出位置（每次最多查 14 个）','日记列表里不再显示地点，页面也不会被很长的地址撑宽','手机编辑页底下的工具条，键盘弹出来时会贴在键盘上面']},
@@ -1872,7 +1873,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796306299';let lastChk=0;
+const BUILD='1796306715';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -1885,6 +1886,9 @@ async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(lo
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
 /* iPad / phone keyboard: keep the editor inside the visible area so the top bar doesn't slide away */
+/* phones: the bottom toolbar steps aside while the keyboard is open */
+(function(){const isTxt=t=>t&&t.matches&&t.matches('#editor textarea,#editor input[type=text]'),set=()=>document.body.classList.toggle('kbopen',innerWidth<900&&isTxt(document.activeElement));
+  document.addEventListener('focusin',set);document.addEventListener('focusout',()=>setTimeout(set,120))})();
 if(window.visualViewport){const vv=visualViewport,fit=()=>{const ed=$('#editor');if(!ed||ed.hidden||!matchMedia('(hover:none)').matches||innerWidth<900){if(ed){ed.style.height='';ed.style.top='';ed.style.bottom=''}return}
   ed.style.top=vv.offsetTop+'px';ed.style.height=vv.height+'px';ed.style.bottom='auto'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
   new MutationObserver(fit).observe($('#editor'),{attributes:true,attributeFilter:['hidden']})}
