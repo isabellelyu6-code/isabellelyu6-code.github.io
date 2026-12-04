@@ -1693,6 +1693,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-04a',d:'2026-12-04',t:'修「这次更新了」弹窗',i:['「这次更新了」弹窗用的存储名改成专用的，不会再和别的功能撞名，关掉后刷新不再重复出现']},
 {v:'2026-12-03k',d:'2026-12-03',t:'Claude 里的日记和网页版用同一份数据',i:['之前在 Claude 里打开的日记用的是它自己的一个库，所以日记不全；现在优先连 Lyra 的云端，和网页版、手机看到的是同一份','如果在 Claude 里连不上云端，会退回用 Claude 自带的库']},
 {v:'2026-12-03j',d:'2026-12-03',t:'地图的地点在 Claude 版和网页版之间同步',i:['找到的地点坐标现在存在每篇日记上，不再只留在当前这个页面里，所以 Claude 里识别过的地点，网页版和手机也直接看得到','打开回顾时，这台设备上已经查到、还没存进日记的坐标会自动补存']},
 {v:'2026-12-03i',d:'2026-12-03',t:'打字时隐藏底部工具条',i:['手机编辑页点进正文、标题或地点打字时，底下的工具条自动隐藏；收起键盘后又出现']},
@@ -1743,7 +1744,7 @@ const CL_BOX='#box';
 function changeHtml(list){return list.map(c=>`<div class="cl-v"><div class="cl-d">${+c.d.slice(5,7)}月${+c.d.slice(8)}日</div><b>${esc(c.t)}</b><ul>${c.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
 function showChanges(list,title){modal(`<h3>${title}</h3><div class="cl">${changeHtml(list)}</div><div class="row"><button class="btn pri" data-a="clok">好的</button></div>`);$(CL_BOX).onclick=e=>{if(e.target.closest('[data-a=clok]'))closeModal()}}
 function changelog(){showChanges(CHANGES,'更新日志')}
-function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-seen',top)}catch(e){}
+function whatsNew(){let seen=null;try{seen=localStorage.getItem('lyra-changes-seen')}catch(e){}const top=CHANGES[0].v;try{localStorage.setItem('lyra-changes-seen',top)}catch(e){}
   if(!seen||seen===top||!$('#modal').hidden)return;const i=CHANGES.findIndex(c=>c.v===seen);const list=CHANGES.slice(0,i<0?1:Math.min(i,5));if(list.length)showChanges(list,'这次更新了')}
 /*/CL*/
 /*UX*/
@@ -1768,7 +1769,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796306961';let lastChk=0;
+const BUILD='1796395887';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
