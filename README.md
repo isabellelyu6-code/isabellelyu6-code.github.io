@@ -57,7 +57,7 @@ Notes:
 - **Self-hosted** (open `index.html`, or host it on GitHub Pages or any static host): encrypted records are kept in the browser's IndexedDB on that device (`ego-accounts`, `ego-acc-<account>`). Export backups regularly.
 
 ## 自己部署 Self-host
-Each page is a single HTML file with no build step. The Supabase client is kept in `vendor/supabase.js` (MIT) so it loads from the same site; a CDN copy is the fallback:
+Each page is a small HTML shell plus `css/` and `js/` files (plain scripts, no build step, no bundler). The Supabase client is kept in `vendor/supabase.js` (MIT) so it loads from the same site; a CDN copy is the fallback:
 ```
 git clone https://github.com/isabellelyu6-code/isabellelyu6-code.github.io
 # push to GitHub → Settings → Pages → deploy from branch

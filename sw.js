@@ -1,8 +1,9 @@
 // Lyra service worker: makes the app installable and lets the pages open offline.
 // Pages come from the network when it answers within a moment (so a new version shows up right away),
 // and from the cache when offline or the network is slow. Data never goes through here.
-const CACHE = 'lyra-v6';
-const SHELL = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/supabase.js'];
+const CACHE = 'lyra-v7';
+const SHELL = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/supabase.js'].concat(
+  ['./css/app.css', './css/ux.css', './journal/css/app.css', './journal/css/ux.css', './journal/js/accounts.js', './journal/js/boot.js', './journal/js/changes.js', './journal/js/core.js', './journal/js/data.js', './journal/js/editor.js', './journal/js/export.js', './journal/js/review.js', './journal/js/settings.js', './journal/js/tools.js', './journal/js/ux.js', './journal/js/views.js', './js/accounts.js', './js/boot.js', './js/changes.js', './js/core.js', './js/hubdata.js', './js/menu.js', './js/school.js', './js/sites.js', './js/ui.js', './js/ux.js', './js/widgets.js']);
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
   self.skipWaiting();
@@ -19,10 +20,10 @@ self.addEventListener('fetch', e => {
   if (!same && !cdn) return; // Supabase, weather etc. go straight to the network
   // only Lyra's own pages: other sites on this address (like /christmas-nordic/) are left to themselves
   const base = new URL('./', self.location).pathname;
-  if (same && !(u.pathname === base || u.pathname.startsWith(base + 'journal') || u.pathname.startsWith(base + 'icons/') || u.pathname.startsWith(base + 'vendor/') || /^(index\.html|manifest\.webmanifest|icon\.svg|sw\.js)$/.test(u.pathname.slice(base.length)))) return;
+  if (same && !(u.pathname === base || u.pathname.startsWith(base + 'journal') || u.pathname.startsWith(base + 'icons/') || u.pathname.startsWith(base + 'vendor/') || u.pathname.startsWith(base + 'css/') || u.pathname.startsWith(base + 'js/') || /^(index\.html|manifest\.webmanifest|icon\.svg|sw\.js)$/.test(u.pathname.slice(base.length)))) return;
   if (same) {
     const net = fetch(r.url, {cache: 'no-store', credentials: 'same-origin'}).then(res => {
-      if (res.ok && !u.search) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(u.origin + u.pathname, copy)); }
       return res;
     });
     const slow = new Promise(ok => setTimeout(ok, 2500)).then(() => caches.match(r, {ignoreSearch: true}));

@@ -1,0 +1,22 @@
+/*UX*/
+/* ===== shared touch interactions: swipe sheets down, pull to refresh, small haptics ===== */
+const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+(function sheetSwipe(){let y0=null,dy=0,box=null;
+  document.addEventListener('touchstart',e=>{if(innerWidth>600)return;const b=e.target.closest('.modal .box');if(!b)return;
+    if(b.scrollTop>2&&!e.target.closest('h3'))return;box=b;y0=e.touches[0].clientY;dy=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!box)return;dy=e.touches[0].clientY-y0;if(dy<=0){box.style.transform='';return}
+    if(box.scrollTop>2){box=null;return}box.classList.add('drag');box.style.transform=`translateY(${dy}px)`},{passive:true});
+  document.addEventListener('touchend',()=>{if(!box)return;const b=box;box=null;b.classList.remove('drag');
+    if(dy>110){b.classList.add('snap');b.style.transform='translateY(100%)';haptic();setTimeout(()=>{b.classList.remove('snap');b.style.transform='';closeModal()},230)}
+    else{b.classList.add('snap');b.style.transform='';setTimeout(()=>b.classList.remove('snap'),300)}},{passive:true})})();
+(function pullRefresh(){if(!('ontouchstart' in window))return;const el=document.createElement('div');el.id='ptr';
+  el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>';document.body.appendChild(el);
+  let y0=null,d=0,busy=false;const blocked=()=>!document.getElementById('modal')?.hidden||(document.getElementById('editor')&&!document.getElementById('editor').hidden)||(document.getElementById('weekv')&&!document.getElementById('weekv').hidden);
+  document.addEventListener('touchstart',e=>{if(busy||scrollY>0||blocked()||e.touches.length>1)return;y0=e.touches[0].clientY;d=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<0||scrollY>0){y0=null;el.style.cssText='';return}
+    const p=Math.min(1,d/90);el.style.opacity=p;el.style.transform=`translateY(${Math.min(d*.6,64)-70+64*0}px) rotate(${d*3}deg)`;if(d>90&&!el.dataset.h){el.dataset.h=1;haptic(10)}},{passive:true});
+  document.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;delete el.dataset.h;
+    if(d>90&&typeof refreshFromCloud==='function'&&S&&S.account){busy=true;el.classList.add('go');el.style.transform='translateY(0)';el.style.opacity=1;
+      try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
+    el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
+/*/UX*/
