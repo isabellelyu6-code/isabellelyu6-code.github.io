@@ -17,6 +17,13 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
     const p=Math.min(1,d/90);el.style.opacity=p;el.style.transform=`translateY(${Math.min(d*.6,64)-70+64*0}px) rotate(${d*3}deg)`;if(d>90&&!el.dataset.h){el.dataset.h=1;haptic(10)}},{passive:true});
   document.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;delete el.dataset.h;
     if(d>90&&typeof refreshFromCloud==='function'&&S&&S.account){busy=true;el.classList.add('go');el.style.transform='translateY(0)';el.style.opacity=1;
-      try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
+      const lim=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);try{await lim(refreshFromCloud(S.account,true),12000)}catch(e){}try{const t=await lim(fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()),8000);const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
+/* leaving a page: fade out first, so going between the hub and the journal never flashes */
+const navFade=url=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('nomo')){location.href=url;return}
+  document.documentElement.classList.add('leaving');setTimeout(()=>{location.href=url},170)};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||(a.target&&a.target!=='_self')||a.hasAttribute('download'))return;
+  let u;try{u=new URL(a.href,location.href)}catch(x){return}if(u.origin!==location.origin||(u.pathname===location.pathname&&u.search===location.search))return;e.preventDefault();navFade(u.href)});
+/* coming back with the back button restores a frozen copy of the page (dead connections, half-loaded lists): load it fresh instead */
+addEventListener('pageshow',e=>{document.documentElement.classList.remove('leaving');if(e.persisted)location.reload()});
 /*/UX*/

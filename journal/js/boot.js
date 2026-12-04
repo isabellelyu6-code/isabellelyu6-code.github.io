@@ -32,7 +32,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='selmode'){S.sel=S.sel?null:new Set();render();renderSel()}
     else if(a==='clearday'){S.day=null;render()}
     else if(a==='vback'){goBack()}
-    else if(a==='gohome'){location.href=HOME_URL}else if(a==='aifind'){aiFindPlaces()}
+    else if(a==='gohome'){navFade(HOME_URL)}else if(a==='aifind'){aiFindPlaces()}
     else if(a==='clearall'){S.q='';S.day=null;S.f={fav:false,photo:false,mood:''};render()}
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
