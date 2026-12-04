@@ -9,7 +9,7 @@ document.addEventListener('click',async ev=>{
   else if(d.f){S.f[d.f]=!S.f[d.f];render()}
   else if(d.mood){S.f.mood=S.f.mood===d.mood?'':d.mood;render()}
   else if(d.day){nav(()=>{S.day=d.day;S.view='journal'});render();window.scrollTo(0,0);swap(1)}
-  else if(d.year){S.year=+d.year;render()}
+  else if(d.year){S.year=d.year==='all'?'all':+d.year;render()}
   else if(d.place){nav(()=>{S.q=d.place;S.view='journal';S.nb='all'});render();scrollTo(0,0);swap(1);const q=$('#q');if(q)q.value=d.place}
   else if(d.tag){nav(()=>{S.q='#'+d.tag;S.view='journal';S.day=null});render()}
   else if(d.nbcolor){const nb=nbById(d.nbcolor);nb.color=d.c;saveNb(nb);render()}

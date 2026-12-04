@@ -127,7 +127,7 @@ let Store=makeMem();
 const Sys={accounts:null,mkData:null,legacy:null};
 
 /* ---------- state ---------- */
-const S={mode:'memory',notebooks:[],entries:[],photos:new Map(),settings:{id:'settings'},account:null,view:'journal',nb:'all',q:'',day:null,f:{fav:false,photo:false,mood:''},cal:new Date(),year:new Date().getFullYear(),ed:null,dirty:false,prompt:Math.floor(Math.random()*PROMPTS.length),banner:''};
+const S={mode:'memory',notebooks:[],entries:[],photos:new Map(),settings:{id:'settings'},account:null,view:'journal',nb:'all',q:'',day:null,f:{fav:false,photo:false,mood:''},cal:new Date(),year:'all',ed:null,dirty:false,prompt:Math.floor(Math.random()*PROMPTS.length),banner:''};
 const caps={sample:null,dl:null,dict:null};
 S.reports=new Map();S.rep={type:'week',at:null};S.repBusy=false;
 /* ---------- fonts (shared by Lyra and the journal; saved in the account) ---------- */

@@ -1,15 +1,18 @@
 /* ---------- insights ---------- */
 /* ---------- fun bits in 回顾: heat map, when you write, favourite words, records, random memory ---------- */
 const STOPW=new Set('一个 一下 一些 一样 一直 一点 一起 不是 不会 不过 不要 东西 为什么 之后 也是 了一 什么 今天 他们 以后 但是 你们 其实 出来 别的 到了 只是 可以 可能 然后 现在 我们 所以 时候 是不是 有点 有些 没有 然后 真的 自己 觉得 还是 这个 这么 这样 那个 那么 那些 就是 因为 如果 已经 感觉 知道 怎么 起来 还有 不能 不知道 一天 这些 而且 虽然 应该 开始 这种 他的 我的 你的 她的 一次 好像 好多 很多 比较 非常 特别 哈哈 哈哈哈 时间 不行 不了 不了 这是 那是 还在 一直在 一个人 的话 的时候 以前 之前 后来 最后 每天 明天 昨天 早上 晚上 中午 下午 上午'.split(' '));
+/* days from the first entry to today (for the 全部 view) */
+const spanDays=ys=>{if(!ys.length)return 1;const f=ys.reduce((a,e)=>e.date<a?e.date:a,ys[0].date);return Math.max(1,Math.round((new Date()-parseDate(f))/864e5)+1)};
 let funCache=null;
 function funBits(ys){if(!ys.length)return'';const key=S.year+':'+ys.length+':'+ys.reduce((a,e)=>a+(e.body||'').length,0);
   if(!funCache||funCache.key!==key)funCache={key,html:funBuild(ys)};return funCache.html}
 function funBuild(ys){
+  const ALL=S.year==='all';
   const wd=e=>words((e.title||'')+(e.body||''));
   /* heat map */
   const per={};ys.forEach(e=>{const k=e.date.slice(0,10);per[k]=(per[k]||0)+wd(e)});const vals=Object.values(per).sort((a,b)=>a-b);const q=p=>vals[Math.floor((vals.length-1)*p)]||1;
   const lv=n=>!n?0:n<=q(.25)?1:n<=q(.5)?2:n<=q(.8)?3:4;
-  const y=S.year,start=new Date(y,0,1),off=(start.getDay()+6)%7,end=y===new Date().getFullYear()?new Date():new Date(y,11,31);
+  const heatYear=y=>{const start=new Date(y,0,1),end=y===new Date().getFullYear()?new Date():new Date(y,11,31);
   /* one strip, a column per week; on narrow screens the same year is split into two half-year rows */
   const strip=(s0,e0,cls)=>{const o=(s0.getDay()+6)%7,nc=Math.ceil((o+Math.round((e0-s0)/864e5)+1)/7);let ml='',cs='';
     for(let m=s0.getMonth();m<12;m++){const d1=new Date(y,m,1);if(d1>e0)break;const col=Math.floor((o+Math.round((d1-s0)/864e5))/7);if(col<=nc-3||m===s0.getMonth())ml+=`<span style="grid-column:${col+1}/span 3">${m+1}月</span>`}
@@ -18,33 +21,35 @@ function funBuild(ys){
     return`<div class="hs ${cls}" style="--n:${nc}"><div class="heatm">${ml}</div><div class="heat">${cs}</div></div>`};
   const mid=new Date(y,6,1),h1e=end<mid?end:new Date(y,5,30);
   const halves=strip(start,h1e,'hhalf')+(end>=mid?strip(mid,end,'hhalf'):'');
-  const heat=`<h3>一整年</h3><div class="heatw">${strip(start,end,'hfull')}${halves}<div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div></div>`;
+  return `${ALL?`<div class="muted" style="margin:10px 0 2px;font-size:13px">${y}</div>`:''}${strip(start,end,'hfull')}${halves}`};
+  const hyears=ALL?[...new Set(ys.map(e=>+e.date.slice(0,4)))].sort((a,b)=>b-a):[S.year];
+  const heat=`<h3>${ALL?'每一年':'一整年'}</h3><div class="heatw">${hyears.map(heatYear).join('')}<div class="heatlg"><span>少</span><i class="h0"></i><i class="hl1"></i><i class="hl2"></i><i class="hl3"></i><i class="hl4"></i><span>多</span></div></div>`;
   /* favourite words */
   let wordsHtml='';try{if(window.Intl&&Intl.Segmenter){const seg=new Intl.Segmenter('zh',{granularity:'word'}),cnt=new Map();
     for(const e of ys){const t=mdPlain(e.body||'');for(const x of seg.segment(t)){if(!x.isWordLike)continue;const w=x.segment.toLowerCase();if(w.length<2||STOPW.has(w)||/^\d+$/.test(w))continue;cnt.set(w,(cnt.get(w)||0)+1)}}
     const L=[...cnt.entries()].filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,28);if(L.length){const mx=L[0][1],mn=L[L.length-1][1];
-      wordsHtml=`<h3>今年最常写的词</h3><div class="wcloud">${L.map(([w,n],i)=>`<button data-place="${esc(w)}" style="--s:${(.85+((n-mn)/Math.max(1,mx-mn))*1.25).toFixed(2)};--o:${(.55+((n-mn)/Math.max(1,mx-mn))*.45).toFixed(2)}" title="${n} 次">${esc(w)}</button>`).join('')}</div>`}}}catch(e){}
+      wordsHtml=`<h3>${ALL?'':'今年'}最常写的词</h3><div class="wcloud">${L.map(([w,n],i)=>`<button data-place="${esc(w)}" style="--s:${(.85+((n-mn)/Math.max(1,mx-mn))*1.25).toFixed(2)};--o:${(.55+((n-mn)/Math.max(1,mx-mn))*.45).toFixed(2)}" title="${n} 次">${esc(w)}</button>`).join('')}</div>`}}}catch(e){}
   /* records */
   const by=(f)=>ys.reduce((a,e)=>!a||f(e)>f(a)?e:a,null);const longest=by(wd),pics=by(e=>e.photos.length);
   const late=by(e=>{const h=+e.date.slice(11,13),m=+e.date.slice(14,16);return ((h+20)%24)*60+m});const first=[...ys].sort((a,b)=>a.date.localeCompare(b.date))[0];
   const bigDay=Object.entries(per).sort((a,b)=>b[1]-a[1])[0];
   const tl=e=>esc(e.title||snippet(e.body,[]).slice(0,16)||'无题');
-  const rec=[[longest,'最长的一篇',`${wd(longest).toLocaleString()} 字`],[first,'今年第一篇',longDate(first.date)],[late,'写得最晚的一篇',late.date.slice(11,16)],pics&&pics.photos.length?[pics,'照片最多的一篇',`${pics.photos.length} 张`]:null].filter(Boolean);
+  const rec=[[longest,'最长的一篇',`${wd(longest).toLocaleString()} 字`],[first,ALL?'第一篇':'今年第一篇',longDate(first.date)],[late,'写得最晚的一篇',late.date.slice(11,16)],pics&&pics.photos.length?[pics,'照片最多的一篇',`${pics.photos.length} 张`]:null].filter(Boolean);
   const total=ys.reduce((a,e)=>a+wd(e),0);
   const recs=`<h3>纪录</h3><div class="recs">${rec.map(([e,l,v])=>`<button class="rec" data-open="${esc(e.id)}"><span>${l}</span><b>${tl(e)}</b><em>${v}</em></button>`).join('')}${bigDay?`<button class="rec" data-day="${bigDay[0]}"><span>写得最多的一天</span><b>${+bigDay[0].slice(5,7)}月${+bigDay[0].slice(8)}日</b><em>${bigDay[1].toLocaleString()} 字</em></button>`:''}
-   <div class="rec"><span>今年写的字</span><b>≈ ${Math.max(1,Math.round(total/800)).toLocaleString()} 篇作文</b><em>按一篇 800 字算</em></div></div>
+   <div class="rec"><span>${ALL?'':'今年'}写的字</span><b>≈ ${Math.max(1,Math.round(total/800)).toLocaleString()} 篇作文</b><em>按一篇 800 字算</em></div></div>
    <button class="btn line" data-act="randmem" style="margin-top:12px">随机翻一篇</button>`;
     /* one line from each month: the opening of that month's longest entry */
-  const bym={};ys.forEach(e=>{const m=+e.date.slice(5,7);if(!bym[m]||wd(e)>wd(bym[m]))bym[m]=e});
+  const bym={};ys.forEach(e=>{const m=ALL?e.date.slice(0,7):+e.date.slice(5,7);if(!bym[m]||wd(e)>wd(bym[m]))bym[m]=e});
   const line=e=>{const t=mdPlain(e.body||'').replace(/\s+/g,' ').trim();const m=t.match(/^.{6,60}?[。！？!?…]/);return (m?m[0]:t.slice(0,40)+(t.length>40?'…':''))};
-  const months=Object.keys(bym).map(Number).sort((a,b)=>b-a);
-  const mline=months.length?`<h3>每月一句</h3><div class="mlines">${months.map(m=>`<button data-open="${esc(bym[m].id)}"><b>${m}月</b><span>${esc(line(bym[m]))}</span></button>`).join('')}</div>`:'';
+  const months=Object.keys(bym).sort((a,b)=>ALL?b.localeCompare(a):b-a);
+  const mline=months.length?`<h3>每月一句</h3><div class="mlines">${months.map(m=>`<button data-open="${esc(bym[m].id)}"><b>${ALL?m.slice(0,4)+'年'+(+m.slice(5))+'月':m+'月'}</b><span>${esc(line(bym[m]))}</span></button>`).join('')}</div>`:'';
   /* words piling up over the year */
-  const sorted=[...ys].sort((a,b)=>a.date.localeCompare(b.date));let acc=0;const pts=sorted.map(e=>{acc+=wd(e);const d=parseDate(e.date);return [(d-new Date(S.year,0,1))/(new Date(S.year+1,0,1)-new Date(S.year,0,1)),acc]});
+  const sorted=[...ys].sort((a,b)=>a.date.localeCompare(b.date));let acc=0;const t0=ALL?parseDate(sorted[0].date):new Date(S.year,0,1),t1=ALL?parseDate(sorted[sorted.length-1].date):new Date(S.year+1,0,1);const pts=sorted.map(e=>{acc+=wd(e);const d=parseDate(e.date);return [(d-t0)/Math.max(1,t1-t0),acc]});
   const grow=pts.length>2?`<h3>字数一点点堆起来</h3><div class="grow"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path class="ga" d="M0 90 ${pts.map(([x,y])=>`L${(x*300).toFixed(1)} ${(90-y/acc*84).toFixed(1)}`).join(' ')} L${(pts[pts.length-1][0]*300).toFixed(1)} 90Z"/><path class="gl" d="${pts.map(([x,y],i)=>`${i?'L':'M'}${(x*300).toFixed(1)} ${(90-y/acc*84).toFixed(1)}`).join(' ')}"/></svg><div class="gax"><span>1月</span><span>4月</span><span>7月</span><span>10月</span><span>12月</span></div><p class="muted" style="margin:6px 0 0;font-size:12.5px">今年一共 ${acc.toLocaleString()} 字</p></div>`:'';
   /* happiest days */
   const happy=ys.filter(e=>e.mood>=6).sort((a,b)=>b.mood-a.mood||wd(b)-wd(a)).slice(0,6);
-  const hp=happy.length?`<h3>开心的日子</h3><div class="recs">${happy.map(e=>`<button class="rec" data-open="${esc(e.id)}"><span>${+e.date.slice(5,7)}月${+e.date.slice(8,10)}日 · ${MOODS[e.mood-1].n}</span><b>${tl(e)}</b><em>${esc(line(e)).slice(0,22)}</em></button>`).join('')}</div>`:'';
+  const hp=happy.length?`<h3>开心的日子</h3><div class="recs">${happy.map(e=>`<button class="rec" data-open="${esc(e.id)}"><span>${ALL?e.date.slice(0,4)+'年':''}${+e.date.slice(5,7)}月${+e.date.slice(8,10)}日 · ${MOODS[e.mood-1].n}</span><b>${tl(e)}</b><em>${esc(line(e)).slice(0,22)}</em></button>`).join('')}</div>`:'';
   return heat+wordsHtml+recs+mline+grow+hp}
 function randomMemory(){const L=S.entries;if(!L.length)return;const e=L[Math.floor(Math.random()*L.length)];haptic();openEditor(e)}
 /* ---------- footprints: every place you have written from, on one map (OpenStreetMap tiles, drawn by hand) ---------- */
@@ -131,21 +136,22 @@ async function aiFindPlaces(){
     closeModal();render();toast(stop?`已停止，看了 ${done} 篇`:`看完了 ${done} 篇，找到 ${found} 处地点，正在放到地图上`,5000)}
   catch(e){closeModal();render();toast(e&&e.code==='not_granted'?'没有允许使用 AI':`没做完${done?`（已看 ${done} 篇）`:''}：${e.message||'请稍后再试'}`,5000)}}
 function renderInsights(){
-  const years=[...new Set(S.entries.map(e=>+e.date.slice(0,4)))].sort((a,b)=>b-a);
-  if(!years.includes(S.year))years.unshift(S.year);
-  const ys=S.entries.filter(e=>+e.date.slice(0,4)===S.year);
+  const ALL=S.year==='all';const years=[...new Set(S.entries.map(e=>+e.date.slice(0,4)))].sort((a,b)=>b-a);
+  if(!ALL&&!years.includes(S.year))years.unshift(S.year);
+  const ys=ALL?S.entries.slice():S.entries.filter(e=>+e.date.slice(0,4)===S.year);
+  const YL=ALL?'全部':S.year+' 年';
   const st=streaks(),w=ys.reduce((a,e)=>a+words(e.title+e.body),0),days=daySet(ys).size,ph=ys.reduce((a,e)=>a+e.photos.length,0);
   const mc=Array(7).fill(0);ys.forEach(e=>{if(e.mood)mc[e.mood-1]++});const mmax=Math.max(1,...mc);
   const months=Array(12).fill(0);ys.forEach(e=>months[+e.date.slice(5,7)-1]++);const mx=Math.max(1,...months);
   const tags={};ys.forEach(e=>e.tags.forEach(t=>tags[t]=(tags[t]||0)+1));const top=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,20);
   const nbc=S.notebooks.map(n=>[n,ys.filter(e=>inNb(e,n.id)).length]);const nmax=Math.max(1,...nbc.map(x=>x[1]));
-  return banner()+`<section class="section"><h2 class="disp">回顾</h2><h3>${S.year} 年数据</h3>
-  <div class="chips">${years.map(y=>`<button class="chip" data-year="${y}" aria-pressed="${y===S.year}">${y}</button>`).join('')}</div>
-  <p class="muted" style="margin:8px 0 0;font-size:13px">这里只算 ${S.year} 年的 ${ys.length} 篇。全部一共 ${S.entries.length} 篇：${years.map(y=>`${y} 年 ${S.entries.filter(e=>+e.date.slice(0,4)===y).length}`).join(' · ')}</p>
-  ${(()=>{const yd=S.year===new Date().getFullYear()?Math.round((new Date()-new Date(S.year,0,1))/864e5)+1:(S.year%4?365:366);const wf=w>=10000?[(w/10000).toFixed(w>=100000?0:1),'万字']:[w.toLocaleString(),'字'];
+  return banner()+`<section class="section"><h2 class="disp">回顾</h2><h3>${YL}数据</h3>
+  <div class="chips"><button class="chip" data-year="all" aria-pressed="${ALL}">全部</button>${years.map(y=>`<button class="chip" data-year="${y}" aria-pressed="${y===S.year}">${y}</button>`).join('')}</div>
+  <p class="muted" style="margin:8px 0 0;font-size:13px">${ALL?'所有年份加在一起':'这里只算 '+S.year+' 年的 '+ys.length+' 篇'}。一共 ${S.entries.length} 篇：${years.map(y=>`${y} 年 ${S.entries.filter(e=>+e.date.slice(0,4)===y).length}`).join(' · ')}</p>
+  ${(()=>{const yd=ALL?spanDays(ys):S.year===new Date().getFullYear()?Math.round((new Date()-new Date(S.year,0,1))/864e5)+1:(S.year%4?365:366);const wf=w>=10000?[(w/10000).toFixed(w>=100000?0:1),'万字']:[w.toLocaleString(),'字'];
   return `<div class="stats" style="margin-top:10px">
   <div class="stat" role="button" tabindex="0" data-stat="n"><span>日记</span><b>${ys.length}<i>篇</i></b><em>平均每天 ${(ys.length/Math.max(1,days)).toFixed(1)} 篇</em></div>
-  <div class="stat" role="button" tabindex="0" data-stat="d"><span>有记录</span><b>${days}<i>天</i></b><em>占 ${S.year} 年的 ${Math.round(days/yd*100)}%</em></div>
+  <div class="stat" role="button" tabindex="0" data-stat="d"><span>有记录</span><b>${days}<i>天</i></b><em>占 ${ALL?'这段时间':S.year+' 年'}的 ${Math.round(days/yd*100)}%</em></div>
   <div class="stat" role="button" tabindex="0" data-stat="w"><span>写了</span><b>${wf[0]}<i>${wf[1]}</i></b><em>每篇约 ${ys.length?Math.round(w/ys.length).toLocaleString():0} 字</em></div>
   <div class="stat" role="button" tabindex="0" data-stat="s"><span>连续</span><b>${st.cur}<i>天</i></b><em>最长 ${st.best} 天</em></div></div>`})()}
   <h3>每月篇数</h3><div class="months">${months.map((n,i)=>`<div title="${i+1}月 ${n} 篇"><span>${n||''}</span><i style="height:${n/mx*100}%"></i><span>${i+1}</span></div>`).join('')}</div>
@@ -158,7 +164,7 @@ function renderInsights(){
     return `<h3>去过的地方${L.length?' · '+L.length+' 个':''}</h3><div class="fpmap" id="fpMap"></div><div class="fp-row"><span id="fpMeta" class="muted"></span>${caps.sample&&S.entries.some(e=>!Array.isArray(e.ment))?`<button class="btn line" data-act="aifind">从日记里找地点</button>`:''}</div><div class="tagcloud" style="margin-top:12px">${L.slice(0,30).map(([p,n])=>`<button class="chip" data-place="${esc(p)}">${esc(p)} <span style="color:var(--mut)">${n}</span></button>`).join('')}</div>`})()}
   <h3>分区</h3>${nbc.filter(([,c])=>c).sort((x,y)=>y[1]-x[1]).map(([n,c])=>`<div class="hbar"><span>${nbLabel(n)}</span><div class="t"><i style="width:${c/nmax*100}%;background:${esc(n.color)}"></i></div><em>${c}</em></div>`).join('')}
   <h3>常用标签</h3>${top.length?`<div class="tagcloud">${top.map(([t,n])=>`<button class="chip" data-tag="${esc(t)}">#${esc(t)} ${n}</button>`).join('')}</div>`:'<p class="muted">还没有标签。</p>'}
-  <p class="muted" style="margin-top:18px">今年拍进日记的照片：${ph} 张</p><div class="reportbox">${renderReportPanel()}</div></section>`;
+  <p class="muted" style="margin-top:18px">${ALL?'':'今年'}拍进日记的照片：${ph} 张</p><div class="reportbox">${renderReportPanel()}</div></section>`;
 }
 
 
@@ -171,21 +177,21 @@ function heatmap(year,per){const first=new Date(year,0,1),last=new Date(year,11,
   const mx=Math.max(1,...Object.values(per));for(const d=new Date(first);d<=last;d.setDate(d.getDate()+1)){const k=dayKey(d),n=per[k]||0,fut=d>today;h+=`<button ${n?`data-dday="${k}"`:'disabled'} class="${fut?'fut':''}" style="--a:${n?.25+.75*n/mx:0}" title="${k}${n?' · '+n+' 篇':''}"></button>`}
   return h+'</div><div class="heatm">'+['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'].map(m=>`<span>${m}</span>`).join('')+'</div>'}
 function runsOf(ds){const k=[...ds].sort();const out=[];let st=null,pv=null,n=0;for(const x of k){const t=parseDate(x);if(pv&&(t-pv)/864e5<1.5){n++}else{if(st)out.push({from:st,to:dayKey(pv),n});st=x;n=1}pv=t}if(st)out.push({from:st,to:dayKey(pv),n});return out}
-function statDetail(kind){const y=S.year,ys=S.entries.filter(e=>+e.date.slice(0,4)===y);let h='';
+function statDetail(kind){const ALL=S.year==='all',y=S.year,ys=ALL?S.entries.slice():S.entries.filter(e=>+e.date.slice(0,4)===y);const YL=ALL?'全部':y+' 年';let h='';
   const per={};ys.forEach(e=>{const k=e.date.slice(0,10);per[k]=(per[k]||0)+1});
   if(kind==='n'){const mo=Array(12).fill(0),wd=Array(7).fill(0),hr=Array(8).fill(0);ys.forEach(e=>{const d=parseDate(e.date);mo[d.getMonth()]++;wd[d.getDay()]++;hr[Math.floor(d.getHours()/3)]++});
     const top=Object.entries(per).sort((a,b)=>b[1]-a[1]).slice(0,5);
-    h=`<h3>${y} 年 · ${ys.length} 篇日记</h3><h4>每个月</h4>${vbars(mo.map((v,i)=>[i+1,v]))}
+    h=`<h3>${YL} · ${ys.length} 篇日记</h3><h4>每个月</h4>${vbars(mo.map((v,i)=>[i+1,v]))}
      <div class="dgrid"><div><h4>星期几写得多</h4>${bars([1,2,3,4,5,6,0].map(i=>['周'+WDN[i],wd[i]]))}</div><div><h4>几点写</h4>${bars(hr.map((v,i)=>[`${i*3}–${i*3+3}点`,v]))}</div></div>
      <h4>一天写最多的</h4>${top.map(([k,n])=>`<button class="drow" data-dday="${k}"><b>${k.replace(/-/g,'/')}</b><span>周${WDN[parseDate(k).getDay()]}</span><em>${n} 篇</em></button>`).join('')}`}
-  if(kind==='d'){const yd=y===new Date().getFullYear()?Math.round((new Date()-new Date(y,0,1))/864e5)+1:(y%4?365:366);const days=Object.keys(per).length;
-    const miss=[];for(const d=new Date(y,0,1);dayKey(d)<=dayKey(new Date())&&d.getFullYear()===y;d.setDate(d.getDate()+1)){const k=dayKey(d);if(!per[k])miss.push(k)}
-    h=`<h3>${y} 年 · ${days} 天有记录</h3><p class="muted" style="margin:0 0 10px">到今天为止 ${yd} 天，有 ${Math.round(days/yd*100)}% 的日子写了日记。</p>${heatmap(y,per)}
+  if(kind==='d'){const yd=ALL?spanDays(ys):y===new Date().getFullYear()?Math.round((new Date()-new Date(y,0,1))/864e5)+1:(y%4?365:366);const days=Object.keys(per).length;
+    const miss=[];const f0=ALL?(ys.length?parseDate(ys.reduce((a,e)=>e.date<a?e.date:a,ys[0].date)):new Date()):new Date(y,0,1);for(const d=new Date(f0.getFullYear(),f0.getMonth(),f0.getDate());dayKey(d)<=dayKey(new Date())&&(ALL||d.getFullYear()===y);d.setDate(d.getDate()+1)){const k=dayKey(d);if(!per[k])miss.push(k)}
+    h=`<h3>${YL} · ${days} 天有记录</h3><p class="muted" style="margin:0 0 10px">到今天为止 ${yd} 天，有 ${Math.round(days/yd*100)}% 的日子写了日记。</p>${ALL?[...new Set(ys.map(e=>+e.date.slice(0,4)))].sort((a,b)=>b-a).map(yy=>`<div class="muted" style="margin:10px 0 2px;font-size:13px">${yy}</div>`+heatmap(yy,per)).join(''):heatmap(y,per)}
      <h4>没写的日子 · ${miss.length} 天</h4><div class="missl">${miss.slice(-120).map(k=>`<button class="chip" disabled>${+k.slice(5,7)}/${+k.slice(8)}</button>`).join('')||'<span class="muted">没有</span>'}</div>`}
   if(kind==='w'){const mo=Array(12).fill(0);ys.forEach(e=>mo[+e.date.slice(5,7)-1]+=words(e.title+e.body));const tot=mo.reduce((a,b)=>a+b,0);
     const longest=[...ys].sort((a,b)=>words(b.title+b.body)-words(a.title+a.body)).slice(0,8);
     const fmt=v=>v>=10000?(v/10000).toFixed(1)+'万':v.toLocaleString();
-    h=`<h3>${y} 年 · ${fmt(tot)} 字</h3><p class="muted" style="margin:0 0 10px">差不多是 ${Math.max(1,Math.round(tot/80000))} 本小说的长度。平均每篇 ${ys.length?Math.round(tot/ys.length).toLocaleString():0} 字。</p>
+    h=`<h3>${YL} · ${fmt(tot)} 字</h3><p class="muted" style="margin:0 0 10px">差不多是 ${Math.max(1,Math.round(tot/80000))} 本小说的长度。平均每篇 ${ys.length?Math.round(tot/ys.length).toLocaleString():0} 字。</p>
      <h4>每个月写了多少</h4>${bars(mo.map((v,i)=>[(i+1)+'月',v]),fmt)}
      <h4>写得最长的</h4>${entryRows(longest,e=>words(e.title+e.body).toLocaleString()+' 字')}`}
   if(kind==='s'){const real=runsOf(daySet()).sort((a,b)=>b.n-a.n);const st=streaks();
