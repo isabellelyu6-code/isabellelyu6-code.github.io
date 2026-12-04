@@ -1,8 +1,8 @@
 # Ego 日记 (Ego Journal)
 
 **在线使用 Live:** 
-- 主页 Lyra 的终端: https://isabellelyu6-code.github.io/Journal/
-- Ego 日记: https://isabellelyu6-code.github.io/Journal/journal/
+- 主页 Lyra 的终端: https://isabellelyu6-code.github.io/
+- Lyra 日记: https://isabellelyu6-code.github.io/journal/
 
 主页和日记共用同一个账号（同一个网址下，登录一次两边都能用）。配置 Supabase 后就是云端账号，任何浏览器都能登录。
 
@@ -23,6 +23,7 @@ An open-source, single-file journal app inspired by Apple Journal. MIT licensed.
 - **AI auto-organise** (Claude artifact only): after an import, it creates notebooks such as 学习, 梦境, or 朋友, files each entry, and fills in mood, place, and tags
 - **智能标签 Smart tags** (Claude artifact only): suggests a title, tags, and a mood
 - **Remember me**: you only log in once per device. A non-extractable copy of the account key is kept in that browser's IndexedDB; logging out removes it
+- **Auto-lock**: optionally ask for the password again after 1–60 minutes away (per device, shared by the hub and the journal)
 - Deep-navy theme with a jade-green accent
 - Mood (7-point scale like Apple's State of Mind), places, tags, favourites, photos, voice dictation
 - Calendar with mood dots, streaks, "on this day", and a yearly review (entries, words, months, moods, tags)
@@ -32,7 +33,7 @@ An open-source, single-file journal app inspired by Apple Journal. MIT licensed.
 - **Export**: a full JSON backup (including photos) or Markdown
 
 ## 账号与加密 Accounts & encryption
-- Create as many accounts as you need, each with a username and password.
+- This copy is private: only the owner's username (`OWNER` at the top of the script) can log in, and new sign-ups are closed (`REGISTRATION_CLOSED`). Also switch off sign-ups in Supabase (Authentication › Sign In / Providers › *Allow new users to sign up*), because the page check alone can be bypassed.
 - Each account has a random 256-bit data key. Every notebook, entry, and photo is encrypted with AES-GCM before it is saved.
 - The data key is wrapped with a key derived from your password (PBKDF2-SHA256, 310,000 iterations). The password itself is never stored.
 - Changing the password only re-wraps the data key. **Forgetting the password means the data cannot be recovered.**
@@ -56,9 +57,9 @@ Notes:
 - **Self-hosted** (open `index.html`, or host it on GitHub Pages or any static host): encrypted records are kept in the browser's IndexedDB on that device (`ego-accounts`, `ego-acc-<account>`). Export backups regularly.
 
 ## 自己部署 Self-host
-It's a single file with no build step and no server:
+Each page is a single HTML file with no build step. The Supabase client is kept in `vendor/supabase.js` (MIT) so it loads from the same site; a CDN copy is the fallback:
 ```
-git clone https://github.com/isabellelyu6-code/Journal
+git clone https://github.com/isabellelyu6-code/isabellelyu6-code.github.io
 # push to GitHub → Settings → Pages → deploy from branch
 ```
 
