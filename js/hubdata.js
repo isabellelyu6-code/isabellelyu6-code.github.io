@@ -29,7 +29,7 @@ function darkAcc(hex){const [h,s,l]=hexHsl(hex);return hsl(h,Math.max(s,45),Math
 function bgPaletteOf(st){if(st.bg==='custom')return bgPalette(st.bgColor);return null}
 /* ---------- settings (saved in the encrypted account, synced) ---------- */
 const ACCENTS=[['极光绿','#86d9c3'],['玫瑰','#e9b0c2'],['暖金','#e8c98e'],['冰蓝','#8fb8f0'],['薰衣草','#b9a4f0'],['珊瑚','#f0a08a']];
-const BGS={night:['夜空',{'--bg':'#1b2b44','--bg2':'#15243a','--card':'#223652','--card2':'#2a4160','--line':'#36506f'}],
+const BGS={night:['夜空',{'--bg':'#1b2b44','--bg2':'#111e33','--card':'#2b4264','--card2':'#355079','--line':'#456490'}],
  dusk:['夜空（原来的）',{'--bg':'#0f1b2d','--bg2':'#0b1524','--card':'#152439','--card2':'#1a2c45','--line':'#263b58'}],
  deep:['深夜',{'--bg':'#0a0f1a','--bg2':'#070b14','--card':'#111827','--card2':'#162033','--line':'#22304a'}],
  slate:['石板',{'--bg':'#151a22','--bg2':'#10141b','--card':'#1d232d','--card2':'#242b37','--line':'#323b4a'}],
