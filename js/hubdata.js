@@ -1,7 +1,7 @@
 /* ---------- time / greeting ---------- */
 /* ---------- fonts (shared by Lyra and the journal; saved in the account) ---------- */
 const FONTS={
-  sans:['黑体','"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif',/Mac|iPhone|iPad/.test(navigator.userAgent)?'':'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap'],
+  sans:['黑体','"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif','https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap'],
   serif:['宋体','"Noto Serif SC","Songti SC",serif',''],
   wenkai:['文楷','"LXGW WenKai Screen","Kaiti SC","KaiTi",serif','https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css'],
   xiaowei:['小薇','"ZCOOL XiaoWei","Noto Serif SC",serif','https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap'],
@@ -20,17 +20,18 @@ function fontChips(cur,list,attr,sample){return `<div class="chips wrapc fontc">
 /* custom background: any colour becomes a full dark palette (kept dark so text stays readable) */
 function hexHsl(h){const n=parseInt(h.slice(1),16);let r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let H=0,S=0;if(mx!==mn){const d=mx-mn;S=l>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,S*100,l*100]}
 const hsl=(h,s,l)=>`hsl(${h.toFixed(0)} ${Math.min(s,60).toFixed(0)}% ${l.toFixed(1)}%)`;
-function bgPalette(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))hex='#1b2b44';const [h,s0,l0]=hexHsl(hex),s=Math.min(s0,55);
+function bgPalette(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))hex='#13233a';const [h,s0,l0]=hexHsl(hex),s=Math.min(s0,55);
   if(l0>55){const L=Math.min(Math.max(l0,84),97),sl=Math.min(s0,45);
     return{light:true,'--bg':hsl(h,sl,L),'--bg2':hsl(h,sl,L-4),'--card':hsl(h,sl,Math.min(99,L+(100-L)*.65)),'--card2':hsl(h,sl,L-2.5),'--line':hsl(h,sl*.8,L-13),'--bgG':hsl((h+38)%360,sl,L-5),'--ink':hsl(h,25,13),'--ink2':hsl(h,18,28),'--mut':hsl(h,12,42)}}
   const L=Math.min(Math.max(l0,5),24);
   return{'--bg':hsl(h,s,L),'--bg2':hsl(h,s,Math.max(3,L-3)),'--card':hsl(h,s,L+5),'--card2':hsl(h,s,L+8.5),'--line':hsl(h,s*.9,L+16),'--bgG':hsl((h+38)%360,s,Math.max(4,L-2))}}
 function darkAcc(hex){const [h,s,l]=hexHsl(hex);return hsl(h,Math.max(s,45),Math.min(l,36))}
+function shiftHex(h,d){const [H,S,L]=hexHsl(h);return `hsl(${H.toFixed(1)} ${S.toFixed(1)}% ${Math.max(2,Math.min(92,L+d)).toFixed(1)}%)`}
+const bgAdjOf=st=>(st.bgAdj&&st.bgAdj[st.bg])||0;
 function bgPaletteOf(st){if(st.bg==='custom')return bgPalette(st.bgColor);return null}
 /* ---------- settings (saved in the encrypted account, synced) ---------- */
 const ACCENTS=[['极光绿','#86d9c3'],['玫瑰','#e9b0c2'],['暖金','#e8c98e'],['冰蓝','#8fb8f0'],['薰衣草','#b9a4f0'],['珊瑚','#f0a08a']];
-const BGS={night:['夜空',{'--bg':'#1b2b44','--bg2':'#111e33','--card':'#2b4264','--card2':'#355079','--line':'#456490'}],
- dusk:['夜空（原来的）',{'--bg':'#0f1b2d','--bg2':'#0b1524','--card':'#152439','--card2':'#1a2c45','--line':'#263b58'}],
+const BGS={night:['夜空',{'--bg':'#13233a','--bg2':'#0f1d32','--card':'#1a2c46','--card2':'#1f3452','--line':'#2b4364'}],
  deep:['深夜',{'--bg':'#0a0f1a','--bg2':'#070b14','--card':'#111827','--card2':'#162033','--line':'#22304a'}],
  slate:['石板',{'--bg':'#151a22','--bg2':'#10141b','--card':'#1d232d','--card2':'#242b37','--line':'#323b4a'}],
  ocean:['海洋',{'--bg':'#0c2230','--bg2':'#081a25','--card':'#112d3d','--card2':'#163a4d','--line':'#22506a'}],
@@ -44,14 +45,14 @@ document.querySelectorAll('link[rel=stylesheet][media=print]').forEach(l=>{if(l.
 let SET=structuredClone(DEF_SET);
 function inkFor(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return'#08261b';const n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?'#0b1a24':'#ffffff'}
 function cacheTheme(){try{const st=document.documentElement.style,v={};for(let i=0;i<st.length;i++){const k=st[i];if(k.startsWith('--'))v[k]=st.getPropertyValue(k)}
-  localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad','bganim','sk-glass','sk-mag','sk-term','sk-paper','lay-single','lay-panels','lay-compact','ss-icon','ss-list'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
+  localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad','sk-glass','sk-mag','sk-term','sk-paper','lay-single','lay-panels','lay-compact','ss-icon','ss-list'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
 function applySettings(){
   const bc=document.body.classList;['lay-auto','lay-single','lay-panels','lay-compact','ss-card','ss-icon','ss-list'].forEach(c=>bc.remove(c));bc.add('lay-'+(SET.layout||'auto'),'ss-'+(SET.siteStyle||'card'));bc.toggle('nomo',SET.motion==='off');['sk-glass','sk-mag','sk-term','sk-paper'].forEach(c=>bc.remove(c));if(SET.skin&&SET.skin!=='def')bc.add('sk-'+SET.skin);
   const st=document.documentElement.style;const a=/^#[0-9a-f]{6}$/i.test(SET.accent)?SET.accent:DEF_SET.accent;st.setProperty('--acc',a);st.setProperty('--accInk',inkFor(a));
-  const B=bgPaletteOf(SET)||{...(BGS[SET.bg]||BGS.night)[1]};B['--bgG']=B['--bgG']||B['--bg2'];for(const k in B)if(k.startsWith('--'))st.setProperty(k,B[k]);if(!B.light)['--ink','--ink2','--mut'].forEach(k=>st.removeProperty(k));
+  const P0=bgPaletteOf(SET);const B=P0||{...(BGS[SET.bg]||BGS.night)[1]};if(!P0){const ad=bgAdjOf(SET);if(ad)['--bg','--bg2','--card','--card2','--line'].forEach(k=>{B[k]=shiftHex(B[k],ad)});B['--hero']=B['--bg']}B['--bgG']=B['--bgG']||B['--bg2'];for(const k in B)if(k.startsWith('--'))st.setProperty(k,B[k]);if(!B.light)['--ink','--ink2','--mut'].forEach(k=>st.removeProperty(k));
   document.body.classList.toggle('light',!!B.light);if(B.light){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}if(SET.skin==='paper'){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}
-  document.body.classList.toggle('nostars',SET.bgStars===false);document.body.classList.toggle('bggrad',!!SET.bgGrad);document.body.classList.toggle('bganim',!!SET.bgAnim);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content',SET.bg==='custom'?(SET.bgColor||'#1b2b44'):B['--bg']);
+  document.body.classList.toggle('nostars',SET.bgStars===false);document.body.classList.toggle('bggrad',!!SET.bgGrad);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',SET.bg==='custom'?(SET.bgColor||'#13233a'):B['--bg']);
   applyFonts(SET);
   const sz=(SET.skyZoom||100)/100;['#sky','#skymini'].forEach(q=>{const e=$(q);if(e)e.style.zoom=sz});
   const shw=$('#skyshow');if(shw){shw.hidden=!(SET.hidden||[]).includes('sky');shw.innerHTML=WX?`${wxSvg(wxDesc(WX.c,WX.day)[0])}${deg(WX.t)}`:'☁ 天气'}
@@ -83,7 +84,7 @@ function settingsModal(){
 <div class="setg"><h4>风格</h4><div class="skinpick"><button data-skin="def" aria-pressed="${(SET.skin||'def')==='def'}"><i style="background:linear-gradient(160deg,#16243a,#0f1a2b);color:#8fd6c0">Aa</i><span>默认</span></button><button data-skin="glass" aria-pressed="${(SET.skin||'def')==='glass'}"><i style="background:radial-gradient(circle at 25% 30%,#7fe0c4aa,transparent 55%),radial-gradient(circle at 80% 70%,#b49cffaa,transparent 55%),#121c2e;color:#fff">◐</i><span>玻璃</span></button><button data-skin="mag" aria-pressed="${(SET.skin||'def')==='mag'}"><i style="background:#111a28;color:#fff;font-family:var(--hf);font-style:italic;font-size:24px;font-weight:900">01</i><span>杂志</span></button><button data-skin="term" aria-pressed="${(SET.skin||'def')==='term'}"><i style="background:#08110d;color:#6dfcb0;font-family:JetBrains Mono,monospace;font-size:15px">&gt;_</i><span>终端</span></button><button data-skin="paper" aria-pressed="${(SET.skin||'def')==='paper'}"><i style="background:#f2ece0 radial-gradient(circle at 1px 1px,rgba(80,60,30,.2) 1px,transparent 0) 0 0/10px 10px;color:#2b2620;font-family:var(--hf)">纸</i><span>纸张</span></button></div><p class="sethint" style="margin:8px 0 0">日记也会一起换。</p></div>
   <div class="setg"><h4>主题色</h4><div class="sw2">${ACCENTS.map(([n,c])=>`<button data-acc="${c}" style="--c:${c}" aria-pressed="${SET.accent===c}" title="${n}"><i></i><span>${n}</span></button>`).join('')}<label class="cust"><input type="color" id="accC" value="${esc(SET.accent)}"><span>自定义</span></label></div></div>
   <div class="setg"><h4>背景</h4><div class="chips wrapc">${Object.entries(BGS).map(([k,[n,v]])=>`<button class="chip" data-bg="${k}" aria-pressed="${SET.bg===k}"><span class="dot" style="background:${v['--card2']};outline:1px solid ${v['--line']}"></span>${n}</button>`).join('')}${[['米白','#f4f1ea'],['雾蓝','#e6edf6'],['樱粉','#f8ebee'],['薄荷','#e6f3ec'],['奶茶','#eee3d6']].map(([n,c])=>`<button class="chip" data-bgc="${c}" aria-pressed="${SET.bg==='custom'&&SET.bgColor===c}"><span class="dot" style="background:${c};outline:1px solid #0003"></span>${n}</button>`).join('')}<label class="chip cbg" aria-pressed="${SET.bg==='custom'}"><input type="color" id="bgC" value="${esc(SET.bgColor||'#1a2440')}">自定义颜色</label></div>
-    <div class="chips wrapc" style="margin-top:4px"><button class="chip" data-bgstars="1" aria-pressed="${SET.bgStars!==false}">星点</button><button class="chip" data-bggrad="1" aria-pressed="${!!SET.bgGrad}">渐变</button><button class="chip" data-bganim="1" aria-pressed="${!!SET.bgAnim}">动态</button></div>
+    <div class="chips wrapc" style="margin-top:4px"><button class="chip" data-bgstars="1" aria-pressed="${SET.bgStars!==false}">星点</button><button class="chip" data-bggrad="1" aria-pressed="${!!SET.bgGrad}">渐变</button></div>${SET.bg!=='custom'&&BGS[SET.bg]?`<h4 style="margin-top:12px">亮度 <span class="sethint" id="bgAdjV" style="font-weight:400">${bgAdjOf(SET)>0?'+':''}${bgAdjOf(SET)}</span> <button class="chip" data-bgadjreset="1" style="margin-left:8px">恢复</button></h4><input type="range" id="bgAdj" min="-8" max="14" step="1" value="${bgAdjOf(SET)}" style="width:100%;accent-color:var(--acc)" aria-label="背景亮度">`:''}
     </div>
   </div>
   <div class="stab" data-p="lay">
@@ -116,8 +117,8 @@ function settingsModal(){
     if(d.bgc){SET.bg='custom';SET.bgColor=d.bgc;saveSettings();return re()}
     if(d.skin){SET.skin=d.skin;saveSettings();return re()}if(d.lay){SET.layout=d.lay;saveSettings();return re()}if(d.ss){SET.siteStyle=d.ss;saveSettings();return re()}if(d.mo){SET.motion=d.mo;saveSettings();return re()}
     if(d.bgstars){SET.bgStars=SET.bgStars===false;saveSettings();return re()}
+    if(d.bgadjreset){if(SET.bgAdj)delete SET.bgAdj[SET.bg];saveSettings();return re()}
     if(d.bggrad){SET.bgGrad=!SET.bgGrad;saveSettings();return re()}
-    if(d.bganim){SET.bgAnim=!SET.bgAnim;saveSettings();return re()}
     if(d.hf){SET.headFont=d.hf;saveSettings();return re()}
     if(d.bf){SET.bodyFont=d.bf;saveSettings();return re()}
     if(d.size){SET.size=d.size;saveSettings();return re()}
@@ -128,6 +129,7 @@ function settingsModal(){
     if(d.pick){const r=JSON.parse(d.pick);SET.loc=r;WX=null;saveSettings();tick();renderSky();loadWeather(true);toast('地点已改为 '+r.name);return re()}
     if(d.act==='geo'){if(!navigator.geolocation)return toast('这个浏览器不能定位');navigator.geolocation.getCurrentPosition(p=>{SET.loc={name:'当前位置',lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),tz:Intl.DateTimeFormat().resolvedOptions().timeZone};WX=null;saveSettings();tick();renderSky();loadWeather(true);re()},()=>toast('没有拿到位置（可能没给定位权限）'));return}
   };
+  $('#bgAdj')&&($('#bgAdj').oninput=e=>{(SET.bgAdj=SET.bgAdj||{})[SET.bg]=+e.target.value;$('#bgAdjV').textContent=(+e.target.value>0?'+':'')+e.target.value;saveSettings()});
   $('#accC').oninput=e=>{SET.accent=e.target.value;saveSettings()};
   $('#bgC').oninput=e=>{SET.bg='custom';SET.bgColor=e.target.value;saveSettings();document.querySelectorAll('[data-bg]').forEach(b=>b.setAttribute('aria-pressed','false'));$('.cbg')?.setAttribute('aria-pressed','true')};
   $('#skyzR').oninput=e=>{SET.skyZoom=+e.target.value;$('#skyzV').textContent=SET.skyZoom+'%';saveSettings()};

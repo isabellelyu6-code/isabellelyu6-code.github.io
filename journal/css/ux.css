@@ -17,10 +17,4 @@
 button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 
-/* moving background: slow drifting colour glows behind everything (setting 设置 › 背景 › 动态) */
-html:has(body.bganim)::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 36% at 20% 25%,color-mix(in srgb,var(--acc) 42%,transparent),transparent 70%),radial-gradient(38% 40% at 80% 28%,color-mix(in srgb,#7aa2ff 40%,transparent),transparent 70%),radial-gradient(46% 40% at 55% 88%,rgba(233,176,194,.3),transparent 70%);filter:blur(28px);animation:bgdrift 26s ease-in-out infinite alternate;will-change:transform}
-html:has(body.bganim){background:var(--bg)}body.bganim:not(.sk-paper){background:transparent}body.bganim .hero{background:transparent}
-@keyframes bgdrift{0%{transform:translate3d(-3%,-2%,0) scale(1)}50%{transform:translate3d(4%,3%,0) rotate(6deg) scale(1.08)}100%{transform:translate3d(-2%,5%,0) rotate(-5deg) scale(1.04)}}
-@media(prefers-reduced-motion:reduce){html:has(body.bganim)::before{animation:none}}
-html:has(body.nomo.bganim)::before{animation:none}
 /*/UXCSS*/
