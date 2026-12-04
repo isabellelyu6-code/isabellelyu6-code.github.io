@@ -44,13 +44,13 @@ document.querySelectorAll('link[rel=stylesheet][media=print]').forEach(l=>{if(l.
 let SET=structuredClone(DEF_SET);
 function inkFor(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return'#08261b';const n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?'#0b1a24':'#ffffff'}
 function cacheTheme(){try{const st=document.documentElement.style,v={};for(let i=0;i<st.length;i++){const k=st[i];if(k.startsWith('--'))v[k]=st.getPropertyValue(k)}
-  localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad','sk-glass','sk-mag','sk-term','sk-paper','lay-single','lay-panels','lay-compact','ss-icon','ss-list'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
+  localStorage.setItem('lyra-theme',JSON.stringify({v,c:['light','nostars','bggrad','bganim','sk-glass','sk-mag','sk-term','sk-paper','lay-single','lay-panels','lay-compact','ss-icon','ss-list'].filter(c=>document.body.classList.contains(c)).join(' '),z:document.body.style.zoom||'',f:[...document.querySelectorAll('link[data-font]')].map(l=>l.href)}))}catch(e){}}
 function applySettings(){
   const bc=document.body.classList;['lay-auto','lay-single','lay-panels','lay-compact','ss-card','ss-icon','ss-list'].forEach(c=>bc.remove(c));bc.add('lay-'+(SET.layout||'auto'),'ss-'+(SET.siteStyle||'card'));bc.toggle('nomo',SET.motion==='off');['sk-glass','sk-mag','sk-term','sk-paper'].forEach(c=>bc.remove(c));if(SET.skin&&SET.skin!=='def')bc.add('sk-'+SET.skin);
   const st=document.documentElement.style;const a=/^#[0-9a-f]{6}$/i.test(SET.accent)?SET.accent:DEF_SET.accent;st.setProperty('--acc',a);st.setProperty('--accInk',inkFor(a));
   const B=bgPaletteOf(SET)||{...(BGS[SET.bg]||BGS.night)[1]};B['--bgG']=B['--bgG']||B['--bg2'];for(const k in B)if(k.startsWith('--'))st.setProperty(k,B[k]);if(!B.light)['--ink','--ink2','--mut'].forEach(k=>st.removeProperty(k));
   document.body.classList.toggle('light',!!B.light);if(B.light){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}if(SET.skin==='paper'){st.setProperty('--acc',darkAcc(a));st.setProperty('--accInk','#ffffff')}
-  document.body.classList.toggle('nostars',SET.bgStars===false);document.body.classList.toggle('bggrad',!!SET.bgGrad);
+  document.body.classList.toggle('nostars',SET.bgStars===false);document.body.classList.toggle('bggrad',!!SET.bgGrad);document.body.classList.toggle('bganim',!!SET.bgAnim);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',SET.bg==='custom'?(SET.bgColor||'#1b2b44'):B['--bg']);
   applyFonts(SET);
   const sz=(SET.skyZoom||100)/100;['#sky','#skymini'].forEach(q=>{const e=$(q);if(e)e.style.zoom=sz});
@@ -83,7 +83,7 @@ function settingsModal(){
 <div class="setg"><h4>风格</h4><div class="skinpick"><button data-skin="def" aria-pressed="${(SET.skin||'def')==='def'}"><i style="background:linear-gradient(160deg,#16243a,#0f1a2b);color:#8fd6c0">Aa</i><span>默认</span></button><button data-skin="glass" aria-pressed="${(SET.skin||'def')==='glass'}"><i style="background:radial-gradient(circle at 25% 30%,#7fe0c4aa,transparent 55%),radial-gradient(circle at 80% 70%,#b49cffaa,transparent 55%),#121c2e;color:#fff">◐</i><span>玻璃</span></button><button data-skin="mag" aria-pressed="${(SET.skin||'def')==='mag'}"><i style="background:#111a28;color:#fff;font-family:var(--hf);font-style:italic;font-size:24px;font-weight:900">01</i><span>杂志</span></button><button data-skin="term" aria-pressed="${(SET.skin||'def')==='term'}"><i style="background:#08110d;color:#6dfcb0;font-family:JetBrains Mono,monospace;font-size:15px">&gt;_</i><span>终端</span></button><button data-skin="paper" aria-pressed="${(SET.skin||'def')==='paper'}"><i style="background:#f2ece0 radial-gradient(circle at 1px 1px,rgba(80,60,30,.2) 1px,transparent 0) 0 0/10px 10px;color:#2b2620;font-family:var(--hf)">纸</i><span>纸张</span></button></div><p class="sethint" style="margin:8px 0 0">日记也会一起换。</p></div>
   <div class="setg"><h4>主题色</h4><div class="sw2">${ACCENTS.map(([n,c])=>`<button data-acc="${c}" style="--c:${c}" aria-pressed="${SET.accent===c}" title="${n}"><i></i><span>${n}</span></button>`).join('')}<label class="cust"><input type="color" id="accC" value="${esc(SET.accent)}"><span>自定义</span></label></div></div>
   <div class="setg"><h4>背景</h4><div class="chips wrapc">${Object.entries(BGS).map(([k,[n,v]])=>`<button class="chip" data-bg="${k}" aria-pressed="${SET.bg===k}"><span class="dot" style="background:${v['--card2']};outline:1px solid ${v['--line']}"></span>${n}</button>`).join('')}${[['米白','#f4f1ea'],['雾蓝','#e6edf6'],['樱粉','#f8ebee'],['薄荷','#e6f3ec'],['奶茶','#eee3d6']].map(([n,c])=>`<button class="chip" data-bgc="${c}" aria-pressed="${SET.bg==='custom'&&SET.bgColor===c}"><span class="dot" style="background:${c};outline:1px solid #0003"></span>${n}</button>`).join('')}<label class="chip cbg" aria-pressed="${SET.bg==='custom'}"><input type="color" id="bgC" value="${esc(SET.bgColor||'#1a2440')}">自定义颜色</label></div>
-    <div class="chips wrapc" style="margin-top:4px"><button class="chip" data-bgstars="1" aria-pressed="${SET.bgStars!==false}">星点</button><button class="chip" data-bggrad="1" aria-pressed="${!!SET.bgGrad}">渐变</button></div>
+    <div class="chips wrapc" style="margin-top:4px"><button class="chip" data-bgstars="1" aria-pressed="${SET.bgStars!==false}">星点</button><button class="chip" data-bggrad="1" aria-pressed="${!!SET.bgGrad}">渐变</button><button class="chip" data-bganim="1" aria-pressed="${!!SET.bgAnim}">动态</button></div>
     </div>
   </div>
   <div class="stab" data-p="lay">
@@ -117,6 +117,7 @@ function settingsModal(){
     if(d.skin){SET.skin=d.skin;saveSettings();return re()}if(d.lay){SET.layout=d.lay;saveSettings();return re()}if(d.ss){SET.siteStyle=d.ss;saveSettings();return re()}if(d.mo){SET.motion=d.mo;saveSettings();return re()}
     if(d.bgstars){SET.bgStars=SET.bgStars===false;saveSettings();return re()}
     if(d.bggrad){SET.bgGrad=!SET.bgGrad;saveSettings();return re()}
+    if(d.bganim){SET.bgAnim=!SET.bgAnim;saveSettings();return re()}
     if(d.hf){SET.headFont=d.hf;saveSettings();return re()}
     if(d.bf){SET.bodyFont=d.bf;saveSettings();return re()}
     if(d.size){SET.size=d.size;saveSettings();return re()}
