@@ -136,7 +136,7 @@ const caps={sample:null,dl:null,dict:null};
 S.reports=new Map();S.rep={type:'week',at:null};S.repBusy=false;
 /* ---------- fonts (shared by Lyra and the journal; saved in the account) ---------- */
 const FONTS={
-  sans:['黑体','"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif','https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap'],
+  sans:['黑体','"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif','https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=block'],
   serif:['宋体','"Noto Serif SC","Songti SC",serif',''],
   wenkai:['文楷','"LXGW WenKai Screen","Kaiti SC","KaiTi",serif','https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css'],
   xiaowei:['小薇','"ZCOOL XiaoWei","Noto Serif SC",serif','https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap'],

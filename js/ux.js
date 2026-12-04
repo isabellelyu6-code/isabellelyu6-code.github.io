@@ -20,8 +20,9 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       const lim=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);try{await lim(refreshFromCloud(S.account,true),12000)}catch(e){}try{const t=await lim(fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.text()),8000);const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /* leaving a page: fade out first, so going between the hub and the journal never flashes */
-const navFade=url=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('nomo')){location.href=url;return}
-  document.documentElement.classList.add('leaving');setTimeout(()=>{location.href=url},170)};
+/* replace (not push) the history entry: the page being left is thrown away instead of being kept frozen in the back/forward cache, where on iPhone it could hold on to the connections the next page needs */
+const navFade=url=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('nomo')){location.replace(url);return}
+  document.documentElement.classList.add('leaving');setTimeout(()=>{location.replace(url)},170)};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||(a.target&&a.target!=='_self')||a.hasAttribute('download'))return;
   let u;try{u=new URL(a.href,location.href)}catch(x){return}if(u.origin!==location.origin||(u.pathname===location.pathname&&u.search===location.search))return;e.preventDefault();navFade(u.href)});
 /* coming back with the back button restores a frozen copy of the page (dead connections, half-loaded lists): load it fresh instead */
