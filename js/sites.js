@@ -189,7 +189,7 @@ function addPlan(raw){const {text,due}=parseDue(raw);if(!text)return null;const 
 function renderPlans(){
   const today=dk(new Date());const open=S.plans.filter(p=>!p.done),done=S.plans.filter(p=>p.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const g1=open.filter(p=>p.due&&p.due<=today).sort((a,b)=>a.due.localeCompare(b.due)),g2=open.filter(p=>p.due&&p.due>today).sort((a,b)=>a.due.localeCompare(b.due)),g3=open.filter(p=>!p.due).sort((a,b)=>a.created-b.created);
-  const row=p=>{const d=dueLabel(p.due);return `<div class="todo ${p.done?'done':''}"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${p.done}" aria-label="完成"><i>${p.done?'✓':''}</i></button><button class="tx" data-editplan="${esc(p.id)}">${esc(p.text)}</button><span class="due ${d.c}">${d.t}</span></div>`};
+  const row=p=>{const d=p.done?{t:p.due?(()=>{const q=pd(p.due);return `${q.getMonth()+1}/${q.getDate()}`})():'',c:''}:dueLabel(p.due);return `<div class="todo ${p.done?'done':''}"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${p.done}" aria-label="完成"><i>${p.done?'✓':''}</i></button><button class="tx" data-editplan="${esc(p.id)}">${esc(p.text)}</button><span class="due ${d.c}">${d.t}</span></div>`};
   const grp=(n,l)=>l.length?`<div class="grp">${n} · ${l.length}</div>${l.map(row).join('')}`:'';
   $('#planCount').textContent=open.length?`${open.length} 件待办`:'';
   $('#plans').innerHTML=(open.length?grp('今天 / 已到期',g1)+grp('接下来',g2)+grp('没有日期',g3):'<div class="empty">没有待办</div>')+
