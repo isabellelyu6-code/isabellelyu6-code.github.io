@@ -51,6 +51,8 @@ const REGISTRATION_CLOSED=true; // set true once the owner's cloud account exist
 const toEmail=n=>n.includes('@')?n:n.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@'+ACCOUNT_DOMAIN; // the project's "anon public" key (safe to publish; rows are protected by RLS)
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('无法加载 '+src));document.head.appendChild(s)})}
 /* the cloud library is kept in this site (vendor/) so it loads wherever the site loads; the CDN is only a fallback (e.g. inside Claude) */
+/* the default cross-tab lock can stay held by a page that was just left (iPhone home-screen app), and the next page then waits on it forever: run without it */
+const SB_OPTS={auth:{lock:async(n,t,fn)=>await fn()}};
 async function loadSupabase(){if(window.supabase&&window.supabase.createClient)return;try{await loadScript('vendor/supabase.js')}catch(e){await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')}if(!(window.supabase&&window.supabase.createClient))throw new Error('no supabase')}
 /* cloud is set up but could not be reached: say so and offer a retry, instead of offering to create a local account */
 function cloudDown(){const f=document.getElementById('authForm');document.getElementById('auth').hidden=false;const a=document.getElementById('app');if(a)a.hidden=true;

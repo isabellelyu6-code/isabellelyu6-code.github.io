@@ -26,4 +26,6 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   let u;try{u=new URL(a.href,location.href)}catch(x){return}if(u.origin!==location.origin||(u.pathname===location.pathname&&u.search===location.search))return;e.preventDefault();navFade(u.href)});
 /* coming back with the back button restores a frozen copy of the page (dead connections, half-loaded lists): load it fresh instead */
 addEventListener('pageshow',e=>{document.documentElement.classList.remove('leaving');if(e.persisted)location.reload()});
+/* safety net: if the page is still on its opening screen after 10 s, load it once more (not more than once a minute) */
+setTimeout(()=>{try{const t=document.body.innerText||'';if(!/正在打开/.test(t))return;const last=+sessionStorage.getItem('lyra-wd')||0;if(Date.now()-last<60000)return;sessionStorage.setItem('lyra-wd',Date.now());location.reload()}catch(e){}},10000);
 /*/UX*/

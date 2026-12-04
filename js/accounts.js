@@ -66,7 +66,7 @@ async function boot(){
   if(window.claude&&typeof window.claude.use==='function'){const u=n=>window.claude.use(n).catch(()=>null);[db,user]=await Promise.all([u('db'),u('user')])}
   let id=null;if(db&&user){try{id=await user.id()}catch(e){}}
   let cloudFail=false;
-  if(!(db&&id)&&SUPABASE_URL&&SUPABASE_ANON_KEY){try{await loadSupabase();sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){sb=null;cloudFail=true}}
+  if(!(db&&id)&&SUPABASE_URL&&SUPABASE_ANON_KEY){try{await loadSupabase();sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,SB_OPTS)}catch(e){sb=null;cloudFail=true}}
   if(sb){S.mode='supa';const raw=makeSupa(sb);addEventListener('online',()=>raw.flush().catch(()=>{}));setInterval(()=>{if(navigator.onLine)raw.flush().catch(()=>{})},60000);
     Sys.accounts={async all(){try{const r=await raw.get('sys','account');return r?[JSON.parse(r.ct)]:[]}catch(e){return[]}},put:(k,a)=>raw.put('sys',{id:'account',iv:'',ct:JSON.stringify(a)}),del:()=>raw.del('sys','account')};
     Sys.mkData=()=>Promise.resolve(raw)}

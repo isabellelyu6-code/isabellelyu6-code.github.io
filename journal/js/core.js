@@ -45,6 +45,8 @@ function closeModal(){$('#modal').hidden=true;$('#modalBox').innerHTML=''}
 function ask(title,msg,ok='确定',danger=false){return new Promise(res=>{modal(`<h3>${esc(title)}</h3><p class="muted">${esc(msg)}</p><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div>`);$('#modalBox').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;$('#modalBox').onclick=null;closeModal();res(a==='yes')}})}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('无法加载 '+src));document.head.appendChild(s)})}
 /* the cloud library is kept in this site (vendor/) so it loads wherever the site loads; the CDN is only a fallback (e.g. inside Claude) */
+/* the default cross-tab lock can stay held by a page that was just left (iPhone home-screen app), and the next page then waits on it forever: run without it */
+const SB_OPTS={auth:{lock:async(n,t,fn)=>await fn()}};
 async function loadSupabase(){if(window.supabase&&window.supabase.createClient)return;try{await loadScript('../vendor/supabase.js')}catch(e){await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')}if(!(window.supabase&&window.supabase.createClient))throw new Error('no supabase')}
 /* cloud is set up but could not be reached: say so and offer a retry, instead of offering to create a local account */
 function cloudDown(){const f=document.getElementById('authForm');document.getElementById('auth').hidden=false;const a=document.getElementById('app');if(a)a.hidden=true;
@@ -201,7 +203,7 @@ async function init(){
   let cloudFail=false;
   if(SUPABASE_URL&&SUPABASE_ANON_KEY){
     /* inside Claude the same Lyra cloud is used when it can be reached, so every copy shows the same diaries; the artifact's own database is only the fallback */
-    try{await loadSupabase();sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    try{await loadSupabase();sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,SB_OPTS);
       if(db&&id){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),5000);try{const r=await fetch(SUPABASE_URL+'/rest/v1/',{headers:{apikey:SUPABASE_ANON_KEY},signal:ctl.signal});if(!r||r.status>=500)throw 0}catch(e){sb=null}finally{clearTimeout(tm)}}}
     catch(e){sb=null;if(!(db&&id))cloudFail=true}
   }
