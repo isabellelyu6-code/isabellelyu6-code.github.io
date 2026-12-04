@@ -5,7 +5,10 @@ const STOPW=new Set('一个 一下 一些 一样 一直 一点 一起 不是 不
 const spanDays=ys=>{if(!ys.length)return 1;const f=ys.reduce((a,e)=>e.date<a?e.date:a,ys[0].date);return Math.max(1,Math.round((new Date()-parseDate(f))/864e5)+1)};
 let funCache=null;
 function funBits(ys){if(!ys.length)return'';const key=S.year+':'+ys.length+':'+ys.reduce((a,e)=>a+(e.body||'').length,0);
-  if(!funCache||funCache.key!==key)funCache={key,html:funBuild(ys)};return funCache.html}
+  if(funCache&&funCache.key===key)return funCache.html;
+  /* the heavy part (word counts over every entry) is built a moment later so the page itself appears at once */
+  clearTimeout(funBits.t);funBits.t=setTimeout(()=>{funCache={key,html:funBuild(ys)};const el=$('#funSlot');if(el&&S.view==='insights')el.outerHTML=funCache.html},40);
+  return '<div id="funSlot" style="min-height:220px"></div>'}
 function funBuild(ys){
   const ALL=S.year==='all';
   const wd=e=>words((e.title||'')+(e.body||''));
