@@ -1719,6 +1719,7 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-04a',d:'2026-12-04',t:'日记每天自动备份',i:['以前每周备份一次、只留 4 份；现在每天第一次打开日记时自动备份一份，开着过夜也会补上','保留最近 14 天每天一份，再往前每周一份、留 8 周','备份和日记一样先加密再存到 Lyra 云端，只有文字，不含照片','设置 › 数据 › 自动备份里，除了「补回缺的」，还可以「恢复成那时的文字」，把改坏的日记换回去，照片保留现在的']},
 {v:'2026-12-03l',d:'2026-12-03',t:'打开更快，连不上云端时不再让你注册',i:['连云端用的组件现在放在 Lyra 自己的网站里，网络不好时也更容易打开；万一还是连不上，会显示「连不上云端，重试」，不会再出现「创建账号」','iPhone 和 Mac 上正文直接用系统自带的苹方字体，第一次打开少下载几百 KB 字体，看起来几乎一样','App 图标压缩到原来的五分之一左右，画面不变','新增「自动锁定」（终端的账号菜单、日记的设置 › 账号里）：离开一段时间后回来要重新输密码，只对这台设备有效，默认关闭']},
 {v:'2026-12-03k',d:'2026-12-03',t:'Claude 里的日记和网页版用同一份数据',i:['之前在 Claude 里打开的日记用的是它自己的一个库，所以日记不全；现在优先连 Lyra 的云端，和网页版、手机看到的是同一份','如果在 Claude 里连不上云端，会退回用 Claude 自带的库']},
 {v:'2026-12-03j',d:'2026-12-03',t:'地图的地点在 Claude 版和网页版之间同步',i:['找到的地点坐标现在存在每篇日记上，不再只留在当前这个页面里，所以 Claude 里识别过的地点，网页版和手机也直接看得到','打开回顾时，这台设备上已经查到、还没存进日记的坐标会自动补存']},
@@ -1795,7 +1796,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796326812';let lastChk=0;
+const BUILD='1796390753';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}

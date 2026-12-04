@@ -1174,18 +1174,35 @@ async function startRealtime(){if(S.mode!=='supa'||!sb||RT)return;let id=null;tr
     if(p.eventType==='DELETE'){S[L]=S[L].filter(x=>x.id!==row.id)}
     else{const o=await Store.dec(p.new);if(!o)return;const v=L==='entries'?fixEntry(o):o;const i=S[L].findIndex(x=>x.id===v.id);if(i>=0&&JSON.stringify(S[L][i])===JSON.stringify(v))return;if(i<0)S[L].push(v);else S[L][i]=v}
     clearTimeout(startRealtime.t);startRealtime.t=setTimeout(()=>{if($('#editor').hidden&&$('#modal').hidden)render()},400)}).subscribe()}
-/* weekly text-only backup (photos excluded) kept in the cloud, last 4 */
-async function autoBackup(){if(S.mode==='local'||S.mode==='memory')return;let idx=null;try{idx=await Store.get('meta','backups')}catch(e){return}idx=idx||{id:'backups',list:[]};
-  if(idx.list[0]&&Date.now()-idx.list[0].at<7*864e5)return;const d=new Date(),id='jb-'+d.toISOString().slice(0,10);
-  try{await Store.put('journalBackup',{id,at:Date.now(),notebooks:S.notebooks,entries:S.entries.map(e=>({...e,photos:[]}))})}catch(e){return}
-  const list=[{id,at:Date.now(),n:S.entries.length},...idx.list.filter(x=>x.id!==id)];for(const o of list.slice(4))Store.del('journalBackup',o.id).catch(()=>{});idx.list=list.slice(0,4);Store.put('meta',idx).catch(()=>{})}
+/* daily text-only backup (photos excluded), encrypted like every other record and kept in the Lyra cloud.
+   Kept: one per day for the last 14 days, then one per week for 8 more weeks. */
+function keepBackups(list){const now=Date.now(),D=864e5,seen=new Set();let weeks=0;
+  return list.filter(b=>{const age=now-b.at;if(age<14*D)return true;const w=Math.floor(b.at/(7*D));if(seen.has(w)||weeks>=8)return false;seen.add(w);weeks++;return true})}
+let _bkBusy=false;
+async function autoBackup(){if(S.mode==='local'||S.mode==='memory'||_bkBusy||!S.account||!S.entries.length)return;_bkBusy=true;
+  try{let idx=null;try{idx=await Store.get('meta','backups')}catch(e){return}idx=idx||{id:'backups',list:[]};
+    const id='jb-'+dayKey(new Date());if(idx.list.some(x=>x.id===id))return;
+    const strip=e=>{const c={...e,photos:[]};delete c.thumbs;return c};
+    try{await Store.put('journalBackup',{id,at:Date.now(),notebooks:S.notebooks,entries:S.entries.map(strip)})}catch(e){return}
+    const all=[{id,at:Date.now(),n:S.entries.length},...idx.list.filter(x=>x.id!==id)].sort((a,b)=>b.at-a.at);const kept=keepBackups(all);
+    for(const o of all)if(!kept.includes(o))Store.del('journalBackup',o.id).catch(()=>{});
+    idx.list=kept;await Store.put('meta',idx).catch(()=>{})}
+  finally{_bkBusy=false}}
+/* the app can stay open past midnight: check again every hour and when it comes back to the front */
+setInterval(()=>{if(!document.hidden)autoBackup()},36e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(autoBackup,3000)});
 async function restoreJournal(){let idx=null;try{idx=await Store.get('meta','backups')}catch(e){}const list=idx?idx.list:[];
-  modal(`<h3>自动备份</h3><p class="muted">每周一份，保留 4 份，只补回缺的日记。</p>${list.length?list.map(b=>`<div class="row" style="justify-content:space-between"><span>${new Date(b.at).toLocaleString('zh-CN',{hour12:false})} · ${b.n} 篇</span><button class="btn line" data-rb="${esc(b.id)}">恢复</button></div>`).join(''):'<p class="muted">还没有备份。</p>'}<div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);
-  $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;return closeModal()}const b=e.target.closest('[data-rb]');if(!b)return;
-    const snap=await Store.get('journalBackup',b.dataset.rb);if(!snap)return toast('这份备份读不出来');let n=0;
+  modal(`<h3>自动备份</h3><p class="muted">每天打开日记时自动加密备份一份文字（不含照片），存在 Lyra 云端：最近 14 天每天一份，再往前每周一份，保留 8 周。</p>${list.length?list.map(b=>`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${new Date(b.at).toLocaleString('zh-CN',{hour12:false})} · ${b.n} 篇</span><span style="display:flex;gap:6px"><button class="btn line" data-rb="${esc(b.id)}">补回缺的</button><button class="btn line" data-rr="${esc(b.id)}">恢复成那时的文字</button></span></div>`).join(''):'<p class="muted">还没有备份。</p>'}<div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);
+  $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;return closeModal()}
+    const b=e.target.closest('[data-rb],[data-rr]');if(!b)return;const full=!!b.dataset.rr,bid=b.dataset.rb||b.dataset.rr;
+    $('#modalBox').onclick=null;
+    const snap=await Store.get('journalBackup',bid);if(!snap){closeModal();return toast('这份备份读不出来')}
+    if(full&&!(await ask('恢复成那时的文字？','这份备份里有的日记，标题、正文、心情、地点、标签会换回那时的样子；照片保留现在的。之后新写的日记不受影响，缺的日记也会补回来。','恢复',true)))return;
+    let n=0,m=0;
     for(const nb of snap.notebooks)if(!S.notebooks.some(x=>x.id===nb.id)){S.notebooks.push(nb);await Store.put('notebooks',nb)}
-    for(const en of snap.entries)if(!S.entries.some(x=>x.id===en.id)){S.entries.push(fixEntry(en));await Store.put('entries',en);n++}
-    $('#modalBox').onclick=null;closeModal();render();toast(n?`加回了 ${n} 篇`:'没有缺少的日记')}}
+    for(const en of snap.entries){const i=S.entries.findIndex(x=>x.id===en.id);
+      if(i<0){const x=fixEntry({...en});S.entries.push(x);await Store.put('entries',x);n++}
+      else if(full){const cur=S.entries[i];const x=fixEntry({...cur,...en,photos:cur.photos,thumbs:cur.thumbs,updated:Date.now()});const sig=o=>JSON.stringify(['title','body','mood','tags','place','date','nb','fav','also'].map(k=>o[k]));if(sig(x)!==sig(cur)){S.entries[i]=x;await Store.put('entries',x);m++}}}
+    closeModal();render();toast(n||m?[n?`加回了 ${n} 篇`:'',m?`换回了 ${m} 篇`:''].filter(Boolean).join('，'):'没有需要恢复的')}}
 /* data saved by the first version (no accounts, not encrypted) moves into the first new account */
 async function migrateLegacy(){const L=Sys.legacy;if(!L)return 0;
   try{const [nbs,ens,meta]=await Promise.all([L.all('notebooks'),L.all('entries'),L.all('meta')]);if(!ens.length&&!nbs.length)return 0;
@@ -1719,7 +1736,7 @@ function renderSettings(){
   <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="impOcr" checked style="width:20px;height:20px"> 照片导入时识别里面的文字</label>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="pickimport">选择文件</button><button class="btn line" data-act="paste">粘贴一大段文字</button></div>
   <h3>导出与备份</h3>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="expbook">导出 PDF / Word</button><button class="btn line" data-act="encbak">下载加密备份</button><button class="btn line" data-act="expjson">导出 JSON 备份</button><button class="btn line" data-act="expmd">导出 Markdown</button><button class="btn line" data-act="jbackups">自动备份</button><button class="btn line" data-act="autosplit">按标题分区（日记 / 随笔）</button><button class="btn line" data-act="fixdates">按标题日期改时间</button><button class="btn line" data-act="mapimport">导入分区表</button><input type="file" id="mapFile" accept=".json" hidden></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="expbook">导出 PDF / Word</button><button class="btn line" data-act="encbak">下载加密备份</button><button class="btn line" data-act="expjson">导出 JSON 备份</button><button class="btn line" data-act="expmd">导出 Markdown</button><button class="btn line" data-act="jbackups">自动备份（每天）</button><button class="btn line" data-act="autosplit">按标题分区（日记 / 随笔）</button><button class="btn line" data-act="fixdates">按标题日期改时间</button><button class="btn line" data-act="mapimport">导入分区表</button><input type="file" id="mapFile" accept=".json" hidden></div>
   ${caps.sample?`<h3>AI 自动整理</h3><p class="muted">${caps.sample?`AI 自动分区、补心情地点标签。已有的心情和地点不会被覆盖。还有 <b style="color:var(--acc)">${todo}</b> 篇没整理过。`:'这个功能需要在 Claude 里打开这个 App。'}</p>
   ${caps.sample?`<button class="btn pri" data-act="aiorg" ${todo?'':'disabled'}><span style="width:18px;height:18px;display:inline-flex">${IC.spark}</span>整理 ${todo} 篇</button>`:''}`:''}
   </div>
@@ -1825,6 +1842,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-04a',d:'2026-12-04',t:'日记每天自动备份',i:['以前每周备份一次、只留 4 份；现在每天第一次打开日记时自动备份一份，开着过夜也会补上','保留最近 14 天每天一份，再往前每周一份、留 8 周','备份和日记一样先加密再存到 Lyra 云端，只有文字，不含照片','设置 › 数据 › 自动备份里，除了「补回缺的」，还可以「恢复成那时的文字」，把改坏的日记换回去，照片保留现在的']},
 {v:'2026-12-03l',d:'2026-12-03',t:'打开更快，连不上云端时不再让你注册',i:['连云端用的组件现在放在 Lyra 自己的网站里，网络不好时也更容易打开；万一还是连不上，会显示「连不上云端，重试」，不会再出现「创建账号」','iPhone 和 Mac 上正文直接用系统自带的苹方字体，第一次打开少下载几百 KB 字体，看起来几乎一样','App 图标压缩到原来的五分之一左右，画面不变','新增「自动锁定」（终端的账号菜单、日记的设置 › 账号里）：离开一段时间后回来要重新输密码，只对这台设备有效，默认关闭']},
 {v:'2026-12-03k',d:'2026-12-03',t:'Claude 里的日记和网页版用同一份数据',i:['之前在 Claude 里打开的日记用的是它自己的一个库，所以日记不全；现在优先连 Lyra 的云端，和网页版、手机看到的是同一份','如果在 Claude 里连不上云端，会退回用 Claude 自带的库']},
 {v:'2026-12-03j',d:'2026-12-03',t:'地图的地点在 Claude 版和网页版之间同步',i:['找到的地点坐标现在存在每篇日记上，不再只留在当前这个页面里，所以 Claude 里识别过的地点，网页版和手机也直接看得到','打开回顾时，这台设备上已经查到、还没存进日记的坐标会自动补存']},
@@ -1909,7 +1927,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796326812';let lastChk=0;
+const BUILD='1796390753';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
