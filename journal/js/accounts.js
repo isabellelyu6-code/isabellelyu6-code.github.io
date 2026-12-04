@@ -115,7 +115,7 @@ async function autoSplit(){
     let i=0,fail=0;for(const [e,nb] of todo){e.nb=nb.id;try{await Store.put('entries',e)}catch(err){fail++}if(++i%20===0)toast(`正在分区… ${i}/${todo.length}`)}
     render();toast(fail?`完成，但有 ${fail} 篇没保存上，请再点一次`:`分好了：日记 ${groups.d.length+(nn==='d'?groups.n.length:0)} 篇，随笔 ${groups.e.length+(nn==='e'?groups.n.length:0)} 篇`,5000)}}
 /* theme chosen in Lyra settings (shared account) */
-const JBGS={night:['#1b2b44','#15243a','#223652','#2a4160','#36506f'],deep:['#0a0f1a','#070b14','#111827','#162033','#22304a'],slate:['#151a22','#10141b','#1d232d','#242b37','#323b4a'],ocean:['#0c2230','#081a25','#112d3d','#163a4d','#22506a'],forest:['#0f1f1c','#0a1715','#16302a','#1b3a33','#28524a'],plum:['#1a1428','#130e1f','#231b36','#2c2242','#3d3159']};
+const JBGS={night:['#1b2b44','#15243a','#223652','#2a4160','#36506f'],dusk:['#0f1b2d','#0b1524','#152439','#1a2c45','#263b58'],deep:['#0a0f1a','#070b14','#111827','#162033','#22304a'],slate:['#151a22','#10141b','#1d232d','#242b37','#323b4a'],ocean:['#0c2230','#081a25','#112d3d','#163a4d','#22506a'],forest:['#0f1f1c','#0a1715','#16302a','#1b3a33','#28524a'],plum:['#1a1428','#130e1f','#231b36','#2c2242','#3d3159']};
 /* custom background: any colour becomes a full dark palette (kept dark so text stays readable) */
 function hexHsl(h){const n=parseInt(h.slice(1),16);let r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let H=0,S=0;if(mx!==mn){const d=mx-mn;S=l>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,S*100,l*100]}
 const hsl=(h,s,l)=>`hsl(${h.toFixed(0)} ${Math.min(s,60).toFixed(0)}% ${l.toFixed(1)}%)`;

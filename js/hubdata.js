@@ -30,6 +30,7 @@ function bgPaletteOf(st){if(st.bg==='custom')return bgPalette(st.bgColor);return
 /* ---------- settings (saved in the encrypted account, synced) ---------- */
 const ACCENTS=[['极光绿','#86d9c3'],['玫瑰','#e9b0c2'],['暖金','#e8c98e'],['冰蓝','#8fb8f0'],['薰衣草','#b9a4f0'],['珊瑚','#f0a08a']];
 const BGS={night:['夜空',{'--bg':'#1b2b44','--bg2':'#15243a','--card':'#223652','--card2':'#2a4160','--line':'#36506f'}],
+ dusk:['夜空（原来的）',{'--bg':'#0f1b2d','--bg2':'#0b1524','--card':'#152439','--card2':'#1a2c45','--line':'#263b58'}],
  deep:['深夜',{'--bg':'#0a0f1a','--bg2':'#070b14','--card':'#111827','--card2':'#162033','--line':'#22304a'}],
  slate:['石板',{'--bg':'#151a22','--bg2':'#10141b','--card':'#1d232d','--card2':'#242b37','--line':'#323b4a'}],
  ocean:['海洋',{'--bg':'#0c2230','--bg2':'#081a25','--card':'#112d3d','--card2':'#163a4d','--line':'#22506a'}],
