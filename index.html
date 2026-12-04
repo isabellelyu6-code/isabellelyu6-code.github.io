@@ -15,16 +15,16 @@
 <meta name="apple-mobile-web-app-title" content="Lyra">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+SC:wght@600;900&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet"></noscript>
 <style>
 /* VOICE: personal, calm, a bit nerdy — a student's own command centre, sharing the palette of her Nordic trip page
    IDEA: a terminal window on a polar-night desk: one prompt line runs everything, panels around it are the screens it opens
    PICTURE: the top band is the terminal itself beside today's schedule and the trip countdown, under faint snow
    COLOUR and TYPE: slate night ground, snow ink, aurora-teal accent (also all dates), twilight rose, sun gold; Noto Serif SC titles, JetBrains Mono for the prompt, Noto Sans SC elsewhere
    LAYOUT: phone — terminal, today, sites, plans, work stacked; desktop — terminal + today side by side, plans and work in two columns */
-:root{color-scheme:dark;--ink2:#c4d0e3;--bf:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;--hf:"Noto Serif SC","Songti SC",serif;--bg:#0f1b2d;--bg2:#0b1524;--card:#152439;--card2:#1a2c45;--line:#263b58;--ink:#eef3fa;--mut:#9fb1c9;--acc:#86d9c3;--acc2:#e9b0c2;--sun:#e8c98e;--accInk:#08261b;--warn:#f0b47c;--bad:#f0a0a8}
+:root{color-scheme:dark;--ink2:#c4d0e3;--bf:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--hf:"Noto Serif SC","Songti SC",serif;--bg:#0f1b2d;--bg2:#0b1524;--card:#152439;--card2:#1a2c45;--line:#263b58;--ink:#eef3fa;--mut:#9fb1c9;--acc:#86d9c3;--acc2:#e9b0c2;--sun:#e8c98e;--accInk:#08261b;--warn:#f0b47c;--bad:#f0a0a8}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--bf);overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -680,6 +680,12 @@ const ACCOUNT_DOMAIN='isabellelyu6-code.github.io'; // a username like Lyra beco
 const REGISTRATION_CLOSED=true; // set true once the owner's cloud account exists
 const toEmail=n=>n.includes('@')?n:n.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@'+ACCOUNT_DOMAIN; // the project's "anon public" key (safe to publish; rows are protected by RLS)
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('无法加载 '+src));document.head.appendChild(s)})}
+/* the cloud library is kept in this site (vendor/) so it loads wherever the site loads; the CDN is only a fallback (e.g. inside Claude) */
+async function loadSupabase(){if(window.supabase&&window.supabase.createClient)return;try{await loadScript('vendor/supabase.js')}catch(e){await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')}if(!(window.supabase&&window.supabase.createClient))throw new Error('no supabase')}
+/* cloud is set up but could not be reached: say so and offer a retry, instead of offering to create a local account */
+function cloudDown(){const f=document.getElementById('authForm');document.getElementById('auth').hidden=false;const a=document.getElementById('app');if(a)a.hidden=true;
+  f.innerHTML='<div class="disp" style="font-size:44px;line-height:1.1"><span style="color:var(--acc)">Lyra</span></div><p style="margin:10px 0 6px">现在连不上 Lyra 云端。</p><p style="font-size:14px;opacity:.8;margin:0 0 18px">你的内容都在云端，没有丢。可能是网络慢或者断了，换个网络或者等一会儿再试。</p><button class="btn pri" type="button" id="cdRetry" style="width:100%;justify-content:center">重试</button>';
+  document.getElementById('cdRetry').onclick=()=>location.reload()}
 /* ---------- storage adapters ---------- */
 const KINDS=['notebooks','entries','photos','meta'];
 const idbReq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
@@ -761,7 +767,22 @@ const Device={db:null,
   async save(acc,key){const d=await this.open();if(d)try{await d.put('keys',{id:S.mode,accId:acc.id,key})}catch(e){}},
   async load(){const d=await this.open();if(!d)return null;try{return await d.get('keys',S.mode)}catch(e){return null}},
   async clear(){const d=await this.open();if(d)try{await d.del('keys',S.mode)}catch(e){}}};
+/* ---------- auto-lock: after N minutes away, the password is needed again (setting kept on this device; Lyra and the journal share it) ---------- */
+const AutoLock={
+  get min(){try{return +localStorage.getItem('lyra-autolock')||0}catch(e){return 0}},
+  set min(v){try{localStorage.setItem('lyra-autolock',String(v))}catch(e){}},
+  get locked(){try{return localStorage.getItem('lyra-locked')==='1'}catch(e){return false}},
+  set locked(v){try{v?localStorage.setItem('lyra-locked','1'):localStorage.removeItem('lyra-locked')}catch(e){}},
+  seen(){try{localStorage.setItem('lyra-seen',String(Date.now()))}catch(e){}},
+  stale(){const m=this.min;if(!m)return false;let t=0;try{t=+localStorage.getItem('lyra-seen')||0}catch(e){}return t>0&&Date.now()-t>m*60000},
+  html(){const m=this.min;return `<select id="alSel" aria-label="自动锁定">${[[0,'不自动锁定'],[1,'离开 1 分钟后'],[5,'离开 5 分钟后'],[15,'离开 15 分钟后'],[60,'离开 1 小时后']].map(([v,t])=>`<option value="${v}"${v===m?' selected':''}>${t}</option>`).join('')}</select>`}
+};
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='alSel'){AutoLock.min=+e.target.value;AutoLock.seen();toast(+e.target.value?'已开启自动锁定（这台设备）':'已关闭自动锁定')}});
+document.addEventListener('visibilitychange',()=>{if(!S.account)return;if(document.hidden)AutoLock.seen();else if(AutoLock.stale())lockNow();else AutoLock.seen()});
+setInterval(()=>{if(S.account&&!document.hidden)AutoLock.seen()},30000);
+function lockNow(){AutoLock.locked=true;if(RT){try{sb.removeChannel(RT)}catch(e){}RT=null}Store=makeMem();Object.assign(S,{account:null,key:null,tt:[],trip:null,sites:[],plans:[],work:[],meta:[],ready:false});closeModal();showAuth();$('#auName').value=OWNER;setTimeout(()=>$('#auPw').focus(),80)}
 async function autoLogin(){
+  if(AutoLock.locked||AutoLock.stale()){AutoLock.locked=true;return false}
   const rem=await Device.load();if(!rem||!rem.key)return false;
   try{
     if(S.mode==='supa'){const {data}=await sb.auth.getSession();if(!data||!data.session){await Device.clear();return false}}
@@ -816,6 +837,7 @@ $('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const go
       let raw;try{raw=await open_(await deriveKek(pw,ub64(acc.salt),acc.iter||ITER),acc.wk)}catch(e){throw new Error('密码不对')}
       const k=await importDataKey(raw);await enterAccount(acc,k,false);if($('#auRemember').checked)Device.save(acc,k);
     }
+    AutoLock.locked=false;AutoLock.seen();
     $('#auPw').value='';$('#auPw2').value='';msg.textContent='';$('#auth').hidden=true;
   }catch(e){msg.textContent=e.message||'出错了，请再试一次'}
   finally{go.disabled=false}
@@ -834,11 +856,13 @@ async function boot(){
   let db=null,user=null;
   if(window.claude&&typeof window.claude.use==='function'){const u=n=>window.claude.use(n).catch(()=>null);[db,user]=await Promise.all([u('db'),u('user')])}
   let id=null;if(db&&user){try{id=await user.id()}catch(e){}}
-  if(!(db&&id)&&SUPABASE_URL&&SUPABASE_ANON_KEY){try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){sb=null}}
+  let cloudFail=false;
+  if(!(db&&id)&&SUPABASE_URL&&SUPABASE_ANON_KEY){try{await loadSupabase();sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){sb=null;cloudFail=true}}
   if(sb){S.mode='supa';const raw=makeSupa(sb);addEventListener('online',()=>raw.flush().catch(()=>{}));setInterval(()=>{if(navigator.onLine)raw.flush().catch(()=>{})},60000);
     Sys.accounts={async all(){try{const r=await raw.get('sys','account');return r?[JSON.parse(r.ct)]:[]}catch(e){return[]}},put:(k,a)=>raw.put('sys',{id:'account',iv:'',ct:JSON.stringify(a)}),del:()=>raw.del('sys','account')};
     Sys.mkData=()=>Promise.resolve(raw)}
   else if(db&&id){S.mode='cloud';const root='data/users/'+id;INBOX=db.doc(root+'/hub').collection('inbox');Sys.accounts=makeRemote(db.doc(root+'/system'));Sys.mkData=acc=>makeRemote(db.doc(root+'/acc-'+acc.id)).open()}
+  else if(cloudFail){cloudDown();return}
   else{try{Sys.accounts=await makeLocal('ego-accounts',['accounts']).open();S.mode='local';Sys.mkData=acc=>makeLocal('ego-hub-'+acc.id,Object.values(HK)).open()}
     catch(e){S.mode='memory';Sys.accounts=makeMem();const mems={};Sys.mkData=acc=>Promise.resolve(mems[acc.id]||(mems[acc.id]=makeMem()))}}
   if(!(await autoLogin()))showAuth();
@@ -902,6 +926,7 @@ async function saveFileOut(name,txt){
 function acctModal(){
   modal(`<h3>${esc(S.account?.name||'')}</h3><p style="color:var(--mut);font-size:14px;margin:0 0 12px">${S.mode==='supa'?'云端账号（和 Lyra 日记共用），内容加密':S.mode==='cloud'?'保存在你的 Claude 账户里，内容加密':'保存在这个浏览器里，内容加密'}</p>
   <div style="display:grid;gap:8px"><button class="btn line" data-a="backups">自动备份（每周）</button><button class="btn line" data-a="export">导出备份（JSON）</button><button class="btn line" data-a="import">导入备份</button><button class="btn line" data-a="pw">修改密码</button><button class="btn danger" data-a="out">退出登录</button></div>
+  <div class="field" style="margin-top:12px"><label for="alSel">自动锁定</label>${AutoLock.html()}<p style="color:var(--mut);font-size:13px;margin:6px 0 0">离开超过这个时间，回来要重新输密码。只对这台设备有效，和日记共用。</p></div>
   <input type="file" id="impF" accept=".json,application/json" hidden><div class="row"><button class="btn line" data-a="no">关闭</button></div>`);
   $('#box').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='no')return closeModal();if(a==='out')return logout();if(a==='backups')return backupsModal();
@@ -923,7 +948,7 @@ function acctModal(){
 /* ---------- time / greeting ---------- */
 /* ---------- fonts (shared by Lyra and the journal; saved in the account) ---------- */
 const FONTS={
-  sans:['黑体','"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',''],
+  sans:['黑体','"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif',/Mac|iPhone|iPad/.test(navigator.userAgent)?'':'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap'],
   serif:['宋体','"Noto Serif SC","Songti SC",serif',''],
   wenkai:['文楷','"LXGW WenKai Screen","Kaiti SC","KaiTi",serif','https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css'],
   xiaowei:['小薇','"ZCOOL XiaoWei","Noto Serif SC",serif','https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap'],
@@ -935,6 +960,7 @@ const FONTS={
 const BODY_FONTS=['sans','serif','wenkai','xiaowei','system'];
 const HEAD_FONTS=['serif','sans','wenkai','xiaowei','kuaile','brush','hand'];
 function loadFont(k){const f=FONTS[k];if(!f||!f[2]||document.querySelector(`link[data-font="${k}"]`))return;const l=document.createElement('link');l.rel='stylesheet';l.href=f[2];l.dataset.font=k;document.head.appendChild(l)}
+loadFont('sans'); // default body font: built in on Apple devices, fetched elsewhere (files only download if the font is actually used)
 function applyFonts(st){const r=document.documentElement.style;const b=FONTS[st&&st.bodyFont]?st.bodyFont:'sans',h=FONTS[st&&st.headFont]?st.headFont:'serif';loadFont(b);loadFont(h);r.setProperty('--bf',FONTS[b][1]);r.setProperty('--hf',FONTS[h][1])}
 function fontChips(cur,list,attr,sample){return `<div class="chips wrapc fontc">${list.map(k=>{loadFont(k);return `<button class="chip" ${attr}="${k}" aria-pressed="${cur===k}" style="font-family:${FONTS[k][1].replace(/"/g,'&quot;')}">${FONTS[k][0]}${sample?` <small style="opacity:.6">${sample}</small>`:''}</button>`}).join('')}</div>`}
 
@@ -1693,7 +1719,9 @@ function delUndo(kind,it,label){S[kind]=S[kind].filter(y=>y!==it);DB.del(kind,it
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
-{v:'2026-12-04a',d:'2026-12-04',t:'修「这次更新了」弹窗',i:['「这次更新了」弹窗用的存储名改成专用的，不会再和别的功能撞名，关掉后刷新不再重复出现']},
+{v:'2026-12-04b',d:'2026-12-04',t:'修「这次更新了」弹窗',i:['「这次更新了」弹窗用的存储名改成专用的，不会再和别的功能撞名，关掉后刷新不再重复出现']},
+{v:'2026-12-04a',d:'2026-12-04',t:'日记每天自动备份',i:['以前每周备份一次、只留 4 份；现在每天第一次打开日记时自动备份一份，开着过夜也会补上','保留最近 14 天每天一份，再往前每周一份、留 8 周','备份和日记一样先加密再存到 Lyra 云端，只有文字，不含照片','设置 › 数据 › 自动备份里，除了「补回缺的」，还可以「恢复成那时的文字」，把改坏的日记换回去，照片保留现在的']},
+{v:'2026-12-03l',d:'2026-12-03',t:'打开更快，连不上云端时不再让你注册',i:['连云端用的组件现在放在 Lyra 自己的网站里，网络不好时也更容易打开；万一还是连不上，会显示「连不上云端，重试」，不会再出现「创建账号」','iPhone 和 Mac 上正文直接用系统自带的苹方字体，第一次打开少下载几百 KB 字体，看起来几乎一样','App 图标压缩到原来的五分之一左右，画面不变','新增「自动锁定」（终端的账号菜单、日记的设置 › 账号里）：离开一段时间后回来要重新输密码，只对这台设备有效，默认关闭']},
 {v:'2026-12-03k',d:'2026-12-03',t:'Claude 里的日记和网页版用同一份数据',i:['之前在 Claude 里打开的日记用的是它自己的一个库，所以日记不全；现在优先连 Lyra 的云端，和网页版、手机看到的是同一份','如果在 Claude 里连不上云端，会退回用 Claude 自带的库']},
 {v:'2026-12-03j',d:'2026-12-03',t:'地图的地点在 Claude 版和网页版之间同步',i:['找到的地点坐标现在存在每篇日记上，不再只留在当前这个页面里，所以 Claude 里识别过的地点，网页版和手机也直接看得到','打开回顾时，这台设备上已经查到、还没存进日记的坐标会自动补存']},
 {v:'2026-12-03i',d:'2026-12-03',t:'打字时隐藏底部工具条',i:['手机编辑页点进正文、标题或地点打字时，底下的工具条自动隐藏；收起键盘后又出现']},
@@ -1769,7 +1797,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
       try{await refreshFromCloud(S.account,true)}catch(e){}try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&typeof forceUpdate==='function'){forceUpdate();return}}catch(e){}toast('已是最新');el.classList.remove('go');busy=false}
     el.style.transition='transform .3s,opacity .3s';el.style.transform='';el.style.opacity='';setTimeout(()=>el.style.transition='',320)},{passive:true})})();
 /*/UX*/
-const BUILD='1796395887';let lastChk=0;
+const BUILD='1796395969';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
