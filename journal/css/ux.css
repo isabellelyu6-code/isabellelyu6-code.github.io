@@ -20,11 +20,21 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 /* page transitions: the page fades out before leaving and fades in on arrival (plain CSS, no browser view-transition, which misplaced fixed bars in the iPhone home-screen app) */
 html.leaving body{opacity:0;transition:opacity .17s ease-in}
 @keyframes appin{from{opacity:0}}
-#app:not([hidden]),.app,.lock:not([hidden]){animation:appin .5s cubic-bezier(.16,1,.3,1) both}
+.app,.lock:not([hidden]){animation:appin .5s cubic-bezier(.16,1,.3,1) both}
 .bootsp{opacity:0;animation:bspin .3s .7s forwards}@keyframes bspin{to{opacity:1}}
-@media(prefers-reduced-motion:reduce){#app:not([hidden]),.app,.lock:not([hidden]){animation:none}}
-body.nomo #app:not([hidden]),body.nomo .app,body.nomo .lock:not([hidden]){animation:none}
+@media(prefers-reduced-motion:reduce){.app,.lock:not([hidden]){animation:none}}
+body.nomo .app,body.nomo .lock:not([hidden]){animation:none}
 /* phone: no document bounce, and a solid tab bar (blurred fixed bars stutter while iOS rubber-bands) */
 html{overscroll-behavior-y:none}
 @media(max-width:899px){.tabs{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg)!important}}
+/* page scale (设置 › 缩放): applied to the content only. Scaling the whole <body> made the fixed tab bar float above the bottom edge in the iPhone home-screen app */
+.app,.sheet .sh-body,.modal .box{zoom:var(--zm,1)}
+/* Lyra home: everything rises into place one after another, top to bottom */
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+#app.intro :is(.hl-top,.clock,.dateline,#mod-terminal,#mod-today,#trip,#sites-s,#plans-s,#work-s,#grades-s){animation:rise .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*80ms)}
+#app.intro .hl-top{--i:0}#app.intro .clock{--i:1}#app.intro .dateline{--i:2}#app.intro #mod-terminal{--i:3}#app.intro #mod-today{--i:4}#app.intro #trip{--i:5}#app.intro #sites-s{--i:6}#app.intro #plans-s{--i:9}#app.intro #work-s{--i:10}#app.intro #grades-s{--i:11}
+#app.intro .sites>*{animation:rise .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(480ms + var(--j,0)*45ms)}
+#app.intro .sites>:nth-child(1){--j:0}#app.intro .sites>:nth-child(2){--j:1}#app.intro .sites>:nth-child(3){--j:2}#app.intro .sites>:nth-child(4){--j:3}#app.intro .sites>:nth-child(5){--j:4}#app.intro .sites>:nth-child(6){--j:5}#app.intro .sites>:nth-child(n+7){--j:6}
+@media(prefers-reduced-motion:reduce){#app.intro *{animation:none!important}}
+body.nomo #app.intro *{animation:none!important}
 /*/UXCSS*/

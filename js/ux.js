@@ -28,4 +28,10 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 addEventListener('pageshow',e=>{document.documentElement.classList.remove('leaving');if(e.persisted)location.reload()});
 /* safety net: if the page is still on its opening screen after 10 s, load it once more (not more than once a minute) */
 setTimeout(()=>{try{const t=document.body.innerText||'';if(!/正在打开/.test(t))return;const last=+sessionStorage.getItem('lyra-wd')||0;if(Date.now()-last<60000)return;sessionStorage.setItem('lyra-wd',Date.now());location.reload()}catch(e){}},10000);
+/* let go of the local databases when leaving, so the next page is never left waiting on them */
+addEventListener('pagehide',()=>{try{if(RowCache.db){RowCache.db.close();RowCache.db=null}if(Device.db&&Device.db.db){Device.db.db.close();Device.db=null}}catch(e){}try{if(typeof sb!=='undefined'&&sb&&sb.removeAllChannels)sb.removeAllChannels()}catch(e){}});
+/* Lyra home: play the "rise in order" entrance each time the home page is shown */
+(function intro(){const a=document.getElementById('app');if(!a||!document.getElementById('lower'))return;let t=0;
+  const go=()=>{if(a.hidden){a.classList.remove('intro');return}a.classList.remove('intro');void a.offsetWidth;a.classList.add('intro');clearTimeout(t);t=setTimeout(()=>a.classList.remove('intro'),4000)};
+  new MutationObserver(go).observe(a,{attributes:true,attributeFilter:['hidden']});if(!a.hidden)go()})();
 /*/UX*/

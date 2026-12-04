@@ -63,7 +63,7 @@ const KINDS=['notebooks','entries','photos','meta'];
 const idbReq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 function makeLocal(name,kinds){return{
   db:null,
-  open(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open(name,1)}catch(e){return rej(e)}r.onupgradeneeded=()=>kinds.forEach(k=>{if(!r.result.objectStoreNames.contains(k))r.result.createObjectStore(k,{keyPath:'id'})});r.onsuccess=()=>{this.db=r.result;res(this)};r.onerror=()=>rej(r.error)})},
+  open(){return idbTimeout(new Promise((res,rej)=>{let r;try{r=indexedDB.open(name,1)}catch(e){return rej(e)}r.onupgradeneeded=()=>kinds.forEach(k=>{if(!r.result.objectStoreNames.contains(k))r.result.createObjectStore(k,{keyPath:'id'})});r.onsuccess=()=>{this.db=r.result;res(this)};r.onerror=()=>rej(r.error)}))},
   st(k,m){return this.db.transaction(k,m).objectStore(k)},
   all(k){return idbReq(this.st(k,'readonly').getAll())},
   get(k,id){return idbReq(this.st(k,'readonly').get(id))},
@@ -87,7 +87,9 @@ function makeRemote(base){return{
   del(k,id){return this.q(k+'/'+id,()=>this.col(k).doc(id).delete())}
 }}
 /* encrypted rows are cached in this browser so the app still opens offline */
-const RowCache={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((res,rej)=>{const r=indexedDB.open('lyra-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kinds');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return this.db},
+/* iPhone can leave an IndexedDB request pending forever after a page switch: give up after 3 s instead of hanging the whole page */
+const idbTimeout=(p,ms=3000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('indexedDB timeout')),ms))]);
+const RowCache={db:null,async open(){if(this.db)return this.db;this.db=await idbTimeout(new Promise((res,rej)=>{const r=indexedDB.open('lyra-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kinds');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));return this.db},
   async get(k){try{const d=await this.open();return await new Promise(res=>{const q=d.transaction('kinds').objectStore('kinds').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)})}catch(e){return null}},
   async set(k,v){try{const d=await this.open();d.transaction('kinds','readwrite').objectStore('kinds').put(v,k)}catch(e){}}};
 let OFFLINE=false;
