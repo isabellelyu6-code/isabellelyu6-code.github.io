@@ -3,7 +3,7 @@
    PICTURE: today's prompt as a pull-quote, then the timeline of entries
    COLOUR and TYPE: slate night ground, snow ink, aurora-teal accent and dates; Noto Serif SC headings and writing, Noto Sans SC UI
    LAYOUT: one centred column up to 760px; tab bar at bottom on phones, left rail on wide screens */
-:root{color-scheme:dark;--railW:232px;--listW:clamp(300px,30vw,440px);--ink2:#c4d0e3;--bf:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--hf:"Noto Serif SC","Songti SC",serif;--bg:#0f1b2d;--bg2:#0b1524;--card:#152439;--card2:#1a2c45;--line:#263b58;--ink:#eef3fa;--mut:#9fb1c9;--acc:#86d9c3;--acc2:#5fb8a4;--rose:#e9b0c2;--sun:#e8c98e;--accInk:#08261b;--mark:rgba(134,217,195,.3);--hero:#0f1b2d}
+:root{color-scheme:dark;--railW:232px;--listW:clamp(300px,30vw,440px);--ink2:#c4d0e3;--bf:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--hf:"Noto Serif SC","Songti SC",serif;--bg:#1b2b44;--bg2:#15243a;--card:#223652;--card2:#2a4160;--line:#36506f;--ink:#eef3fa;--mut:#9fb1c9;--acc:#86d9c3;--acc2:#5fb8a4;--rose:#e9b0c2;--sun:#e8c98e;--accInk:#08261b;--mark:rgba(134,217,195,.3);--hero:#1b2b44}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--bf);overflow-x:clip;-webkit-font-smoothing:antialiased}
