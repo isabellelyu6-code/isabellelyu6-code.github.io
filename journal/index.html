@@ -867,7 +867,7 @@ function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)th
   /* writes made without internet wait in this browser and are sent when the connection comes back */
   async flush(){if(this._fl)return this._fl;this._fl=(async()=>{let q=(await RowCache.get('outbox'))||[];if(!q.length||!navigator.onLine)return;
       while(q.length){const op=q[0];try{let stale=false;if(op.op==='put'){try{const cur=await T().select('updated_at').eq('kind',op.k).eq('id',op.row.id).maybeSingle();if(cur&&cur.data&&cur.data.updated_at&&new Date(cur.data.updated_at)>new Date(op.at))stale=true}catch(e){}}
-        if(stale){}else if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
+        if(stale){/* the cloud already holds a newer version: keep this older one as a conflict copy instead of dropping it */if(op.k==='entries'){chk(await T().upsert({kind:'conflicts',id:op.row.id+'~'+Date.parse(op.at),iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));try{window.dispatchEvent(new Event('lyra-conflict'))}catch(e){}}}else if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
         catch(e){if(isNetErr(e))break;}q.shift();await RowCache.set('outbox',q)}
       if(!q.length){OFFLINE=false;try{window.dispatchEvent(new Event('lyra-synced'))}catch(e){}}})().finally(()=>{this._fl=null});return this._fl},
   async queue(op){const q=(await RowCache.get('outbox'))||[];const i=q.findIndex(x=>x.k===op.k&&(x.row?x.row.id:x.id)===(op.row?op.row.id:op.id));if(i>=0)q.splice(i,1);q.push(op);await RowCache.set('outbox',q);
@@ -978,7 +978,7 @@ async function init(){
     catch(e){sb=null;if(!(db&&id))cloudFail=true}
   }
   if(sb){
-    S.mode='supa';const raw=makeSupa(sb);let _ow=0;addEventListener('lyra-offline-write',()=>{if(Date.now()-_ow>60000){_ow=Date.now();toast('没有网络：已存在这台设备上，联网后会自动上传',4000)}});addEventListener('lyra-synced',()=>{if(_ow){_ow=0;toast('离线写的内容已上传 ✓')}});addEventListener('online',()=>raw.flush().catch(()=>{}));setInterval(()=>{if(navigator.onLine)raw.flush().catch(()=>{})},60000);
+    S.mode='supa';const raw=makeSupa(sb);let _ow=0;addEventListener('lyra-offline-write',()=>{if(Date.now()-_ow>60000){_ow=Date.now();toast('没有网络：已存在这台设备上，联网后会自动上传',4000)}});addEventListener('lyra-conflict',()=>toast('有一篇日记在两台设备上都改过了：较旧的那一版没有丢，存在 设置 › 数据 › 冲突的版本',7000));addEventListener('lyra-synced',()=>{if(_ow){_ow=0;toast('离线写的内容已上传 ✓')}});addEventListener('online',()=>raw.flush().catch(()=>{}));setInterval(()=>{if(navigator.onLine)raw.flush().catch(()=>{})},60000);
     Sys.accounts={async all(){try{const r=await raw.get('sys','account');return r?[JSON.parse(r.ct)]:[]}catch(e){return[]}},put:(k,a)=>raw.put('sys',{id:'account',iv:'',ct:JSON.stringify(a)}),del:()=>raw.del('sys','account')};
     Sys.mkData=()=>Promise.resolve(raw);
     Sys.legacy=null;
@@ -1190,6 +1190,15 @@ async function autoBackup(){if(S.mode==='local'||S.mode==='memory'||_bkBusy||!S.
   finally{_bkBusy=false}}
 /* the app can stay open past midnight: check again every hour and when it comes back to the front */
 setInterval(()=>{if(!document.hidden)autoBackup()},36e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(autoBackup,3000)});
+/* older versions kept when two devices edited the same diary */
+async function conflictsModal(){let rows=[];try{rows=await Store.raw.all('conflicts')}catch(e){}
+  const items=[];for(const r of rows){const o=await Store.dec(r);if(o)items.push({rid:r.id,o})}items.sort((a,b)=>(+b.rid.split('~')[1]||0)-(+a.rid.split('~')[1]||0));
+  modal(`<h3>冲突的版本</h3><p class="muted">同一篇日记在两台设备上都改过时，较新的那一版留在日记里，较旧的这一版存在这里，没有丢。</p>${items.length?items.map(({rid,o})=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="font-size:13px;color:var(--mut)">${esc(o.date.slice(0,10))} · 改于 ${new Date(+rid.split('~')[1]||0).toLocaleString('zh-CN',{hour12:false})}</div><div style="font-weight:600;margin:2px 0">${esc(o.title||'无标题')}</div><div class="muted" style="margin-bottom:8px">${esc((o.body||'').replace(/\s+/g,' ').slice(0,60))}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-cr="${esc(rid)}">另存为一篇新日记</button><button class="btn line" data-cd="${esc(rid)}">删除</button></div></div>`).join(''):'<p class="muted">现在没有冲突的版本。</p>'}<div class="row"><button class="btn line" data-a="no">关闭</button></div>`);
+  $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;return closeModal()}
+    const b=e.target.closest('[data-cr],[data-cd]');if(!b)return;const rid=b.dataset.cr||b.dataset.cd,it=items.find(x=>x.rid===rid);if(!it)return;
+    $('#modalBox').onclick=null;
+    if(b.dataset.cr){const n=fixEntry({...it.o,id:uid(),title:(it.o.title||'')+'（冲突的版本）',updated:Date.now()});S.entries.push(n);await Store.put('entries',n);await Store.del('conflicts',rid);closeModal();render();toast('已另存为一篇新日记')}
+    else{if(!(await ask('删除这个版本？','删除后就找不回来了。','删除',true)))return conflictsModal();await Store.del('conflicts',rid);conflictsModal()}}}
 async function restoreJournal(){let idx=null;try{idx=await Store.get('meta','backups')}catch(e){}const list=idx?idx.list:[];
   modal(`<h3>自动备份</h3><p class="muted">每天打开日记时自动加密备份一份文字（不含照片），存在 Lyra 云端：最近 14 天每天一份，再往前每周一份，保留 8 周。</p>${list.length?list.map(b=>`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${new Date(b.at).toLocaleString('zh-CN',{hour12:false})} · ${b.n} 篇</span><span style="display:flex;gap:6px"><button class="btn line" data-rb="${esc(b.id)}">补回缺的</button><button class="btn line" data-rr="${esc(b.id)}">恢复成那时的文字</button></span></div>`).join(''):'<p class="muted">还没有备份。</p>'}<div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);
   $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;return closeModal()}
@@ -1736,7 +1745,7 @@ function renderSettings(){
   <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="impOcr" checked style="width:20px;height:20px"> 照片导入时识别里面的文字</label>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="pickimport">选择文件</button><button class="btn line" data-act="paste">粘贴一大段文字</button></div>
   <h3>导出与备份</h3>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="expbook">导出 PDF / Word</button><button class="btn line" data-act="encbak">下载加密备份</button><button class="btn line" data-act="expjson">导出 JSON 备份</button><button class="btn line" data-act="expmd">导出 Markdown</button><button class="btn line" data-act="jbackups">自动备份（每天）</button><button class="btn line" data-act="autosplit">按标题分区（日记 / 随笔）</button><button class="btn line" data-act="fixdates">按标题日期改时间</button><button class="btn line" data-act="mapimport">导入分区表</button><input type="file" id="mapFile" accept=".json" hidden></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" data-act="expbook">导出 PDF / Word</button><button class="btn pri" data-act="encbak">下载加密备份（推荐）</button><button class="btn line" data-act="expjson">导出 JSON（不加密）</button><button class="btn line" data-act="expmd">导出 Markdown（不加密）</button><button class="btn line" data-act="jbackups">自动备份（每天）</button>${S.mode==='supa'?'<button class="btn line" data-act="conflicts">冲突的版本</button>':''}<button class="btn line" data-act="autosplit">按标题分区（日记 / 随笔）</button><button class="btn line" data-act="fixdates">按标题日期改时间</button><button class="btn line" data-act="mapimport">导入分区表</button><input type="file" id="mapFile" accept=".json" hidden></div>
   ${caps.sample?`<h3>AI 自动整理</h3><p class="muted">${caps.sample?`AI 自动分区、补心情地点标签。已有的心情和地点不会被覆盖。还有 <b style="color:var(--acc)">${todo}</b> 篇没整理过。`:'这个功能需要在 Claude 里打开这个 App。'}</p>
   ${caps.sample?`<button class="btn pri" data-act="aiorg" ${todo?'':'disabled'}><span style="width:18px;height:18px;display:inline-flex">${IC.spark}</span>整理 ${todo} 篇</button>`:''}`:''}
   </div>
@@ -1842,6 +1851,7 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 
 /* tell me when a newer version of the page has been published */
 /*CL*/const CHANGES=[
+{v:'2026-12-04c',d:'2026-12-04',t:'冲突的版本不再丢，导出默认加密',i:['同一篇日记在两台设备上都改过时，较旧的那一版现在会留下来，在 设置 › 数据 › 冲突的版本 里可以恢复成新日记或删除','「下载加密备份」现在是推荐的主按钮；导出 JSON、Markdown 都标明「不加密」，导出前会先提醒一次']},
 {v:'2026-12-04b',d:'2026-12-04',t:'修「这次更新了」弹窗',i:['「这次更新了」弹窗用的存储名改成专用的，不会再和别的功能撞名，关掉后刷新不再重复出现']},
 {v:'2026-12-04a',d:'2026-12-04',t:'日记每天自动备份',i:['以前每周备份一次、只留 4 份；现在每天第一次打开日记时自动备份一份，开着过夜也会补上','保留最近 14 天每天一份，再往前每周一份、留 8 周','备份和日记一样先加密再存到 Lyra 云端，只有文字，不含照片','设置 › 数据 › 自动备份里，除了「补回缺的」，还可以「恢复成那时的文字」，把改坏的日记换回去，照片保留现在的']},
 {v:'2026-12-03l',d:'2026-12-03',t:'打开更快，连不上云端时不再让你注册',i:['连云端用的组件现在放在 Lyra 自己的网站里，网络不好时也更容易打开；万一还是连不上，会显示「连不上云端，重试」，不会再出现「创建账号」','iPhone 和 Mac 上正文直接用系统自带的苹方字体，第一次打开少下载几百 KB 字体，看起来几乎一样','App 图标压缩到原来的五分之一左右，画面不变','新增「自动锁定」（终端的账号菜单、日记的设置 › 账号里）：离开一段时间后回来要重新输密码，只对这台设备有效，默认关闭']},
@@ -1928,7 +1938,7 @@ const haptic=(n=8)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const E=ed();if(!on)return;on=false;
     if(dx>innerWidth*.3){haptic();E.style.transition='transform .2s ease-out';E.style.transform='translateX(100%)';setTimeout(()=>{document.body.classList.add('nomo-once');closeEditor().finally(()=>{document.body.classList.remove('nomo-once');E.style.transform='';E.style.transition='';E.style.boxShadow=''})},200)}
     else{E.style.transition='transform .25s cubic-bezier(.2,.85,.25,1)';E.style.transform='';setTimeout(()=>{E.style.transition='';E.style.boxShadow=''},260)}},{passive:true})})();
-const BUILD='1796395969';let lastChk=0;
+const BUILD='1796396630';let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
   try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
@@ -2443,6 +2453,8 @@ async function openBackup(o){for(let t=0;t<3;t++){const pw=await askPw(t?'密码
 function askPw(msg){return new Promise(res=>{modal(`<h3>恢复备份</h3><p class="muted">${esc(msg)}</p><div class="field"><input type="password" id="opPw" autocomplete="off"></div><div class="row" style="margin-top:14px"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">解开</button></div>`);
   const go=v=>{$('#modalBox').onclick=null;closeModal();res(v)};$('#opPw').focus();$('#opPw').onkeydown=e=>{if(e.key==='Enter')go($('#opPw').value)};
   $('#modalBox').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a)go(a==='ok'?$('#opPw').value:null)}})}
+/* plain files can be read by anyone who gets them, so ask before making one */
+async function plainExport(fn){if(await ask('导出不加密的文件？','这个文件里的日记是明文，谁拿到都能直接看。存到网盘、发给别人之前，建议改用「下载加密备份」。','仍然导出'))fn()}
 async function exportJson(pw){toast('正在打包照片…',10000);const photos=[];
   for(const e of S.entries)for(const p of e.photos){let d=S.photos.get(p);if(!d){try{const o=await Store.get('photos',p);d=o&&o.data}catch(err){}}if(d)photos.push({id:p,data:d})}
   const obj={app:'ego-journal',version:1,exported:new Date().toISOString(),notebooks:S.notebooks,entries:S.entries,photos,reports:[...S.reports.values()]};
@@ -2493,7 +2505,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='import'){S.view='settings';render();setTimeout(()=>$('#fileImport').click(),0)}
     else if(a==='pickimport')$('#fileImport').click();
     else if(a==='paste')pasteImport();
-    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='asq'){pickQuote();const sd=document.querySelector('.jside');if(sd){const h=sd.querySelector('.as-head').outerHTML;sd.innerHTML=h+renderAside()}const mq=document.querySelector('.mquote');if(mq)mq.outerHTML=quoteCard(' mquote');}else if(a==='changelog')changelog();else if(a==='forceupd')forceUpdate();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')exportJson();else if(a==='expmd')exportMd();
+    else if(a==='sfsave'){const v=$('#sfFrom').value;if(!v)return toast('先选一个日期');S.settings.streakFill={from:v,to:dayKey(new Date())};Store.put('meta',S.settings).then(()=>{render();toast(`已连续写了 ${streaks().cur} 天`)},()=>toast('保存失败'))}else if(a==='sfclear'){delete S.settings.streakFill;Store.put('meta',S.settings).catch(()=>{});render()}else if(a==='autosplit')autoSplit();else if(a==='encbak')encBackup();else if(a==='randmem')randomMemory();else if(a==='asq'){pickQuote();const sd=document.querySelector('.jside');if(sd){const h=sd.querySelector('.as-head').outerHTML;sd.innerHTML=h+renderAside()}const mq=document.querySelector('.mquote');if(mq)mq.outerHTML=quoteCard(' mquote');}else if(a==='changelog')changelog();else if(a==='forceupd')forceUpdate();else if(a==='fixdates')fixDates();else if(a==='mapimport'){const f=$('#mapFile');f.onchange=async()=>{try{await importMap(JSON.parse(await f.files[0].text()))}catch(err){toast('分区表读不出来')}};f.click()}else if(a==='expbook')exportModal();else if(a==='jbackups')restoreJournal();else if(a==='expjson')plainExport(()=>exportJson());else if(a==='expmd')plainExport(exportMd);else if(a==='conflicts')conflictsModal();
     else if(a==='logout')logout();else if(a==='chpw')changePassword();else if(a==='delacc')deleteAccount();
     else if(a==='calprev'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()-1,1);render()}
     else if(a==='calnext'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+1,1);render()}
