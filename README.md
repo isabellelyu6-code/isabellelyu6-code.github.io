@@ -77,5 +77,6 @@ git clone https://github.com/isabellelyu6-code/isabellelyu6-code.github.io
 - 一个共用账号（用户名 `us`，两个人只需要输入同一个密码），内容在设备上加密后才上传，和日记是同一套方案
 - 时间线、相册（可批量导入，按拍摄日期自动整理）、信（可设「某天才能打开」）、那年今日
 - 生日当天整个网站变成蛋糕，点一下或对着麦克风吹气熄灭蜡烛，然后打开信；零点自动切换
-- 第一次登录后在设置里填名字、纪念日和生日。预览生日页：设置 › 预览生日页，或打开 `/us/#birthday`
+- 两个生日已预设（12-27、2007 年；01-02、2008 年），岁数自动计算。在设置里可以改名字、纪念日和生日；每个生日旁有「预览」，也可以打开 `/us/#birthday1` 或 `#birthday2`
+- 生日页：夜空许愿，吹灭蜡烛后房间亮起，烟花、彩带、气球、飘起你们的照片，并数着「在一起第几天」和「来到世界第几天」
 - 不需要新建表：沿用 `supabase.sql` 里的 `records` 表。在 Supabase 后台 Authentication › Users 里手动添加用户 `us@isabellelyu6-code.github.io`（勾选 Auto Confirm）
