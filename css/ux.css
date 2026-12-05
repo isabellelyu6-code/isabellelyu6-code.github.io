@@ -3,7 +3,7 @@
 @keyframes sheetIn{from{transform:translateY(100%)}}
 @media (max-width:600px){
   .modal{place-items:end stretch!important;padding:0!important;align-items:end!important}
-  .modal .box{max-width:none!important;width:100%!important;border-radius:22px 22px 0 0!important;max-height:90vh!important;padding:26px 18px calc(18px + env(safe-area-inset-bottom))!important;border-bottom:0!important;animation:sheetIn .34s cubic-bezier(.2,.85,.25,1)!important;position:relative;overscroll-behavior:contain}
+  .modal .box{max-width:none!important;width:100%!important;border-radius:22px 22px 0 0!important;max-height:calc(90dvh / var(--zm,1))!important;padding:26px 18px calc(18px + env(safe-area-inset-bottom))!important;border-bottom:0!important;animation:sheetIn .34s cubic-bezier(.2,.85,.25,1)!important;position:relative;overscroll-behavior:contain}
   .modal .box.still{animation:none!important}
   .modal .box::before{content:"";position:sticky;display:block;top:-18px;margin:-16px auto 12px;width:38px;height:5px;border-radius:3px;background:var(--line);z-index:5}
   .modal .box.drag{transition:none!important}
