@@ -295,6 +295,7 @@ async function loadAll(){
   try{
     const[c,m,l]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter')]);
     const cfg=c.find(x=>x.id==='main');if(cfg)S.cfg=Object.assign({names:['Isabelle','TA'],since:'2025-11-01',specials:DEFAULT_SPECIALS.map(x=>({...x}))},cfg);
+    if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
     S.mem=m;S.letters=l;
   }catch(e){toast('读取失败：'+(e.message||e))}
 }
