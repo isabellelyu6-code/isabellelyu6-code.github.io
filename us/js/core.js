@@ -1,0 +1,112 @@
+'use strict';
+/* core: config, helpers, crypto, cloud store, login, data. No UI code here except through hooks (UI.*). */
+const SUPABASE_URL='https://naedsprhisphrqmduaap.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hZWRzcHJoaXNwaHJxbWR1YWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzgwMTYsImV4cCI6MjExMTExNDAxNn0.BrNZN9tHjJNo58ppGJoTaxKv_sqzEzA2wu4sxJ6iJ5o';
+const ACCOUNT_EMAIL='us@isabellelyu6-code.github.io'; // the one shared account for the two of us
+const ITER=310000;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const TE=new TextEncoder(),TD=new TextDecoder();
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+const uid=()=>Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>ymd(new Date());
+const dayNum=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function toast(t){if(window.app)app.toast.create({text:t,position:'center',closeTimeout:2400}).open();else console.log(t)}
+
+/* ---------- crypto (same scheme as the journal) ---------- */
+async function deriveKek(pw,salt,iter){const base=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);return{iv:b64(iv),ct:b64(ct)}}
+async function open_(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
+const importKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+let KEY=null;
+const encJSON=async o=>seal(KEY,TE.encode(JSON.stringify(o)));
+const decJSON=async r=>JSON.parse(TD.decode(await open_(KEY,r)));
+
+/* remember-this-device: a non-extractable key kept in IndexedDB */
+const Dev={
+  db(){return new Promise((ok,no)=>{const r=indexedDB.open('us-device',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+  async save(k){try{const d=await this.db();await new Promise((ok,no)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(k,'key');t.oncomplete=ok;t.onerror=no})}catch(e){}},
+  async load(){try{const d=await this.db();return await new Promise(ok=>{const r=d.transaction('k').objectStore('k').get('key');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)})}catch(e){return null}},
+  async clear(){try{const d=await this.db();await new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').delete('key');t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+};
+
+/* ---------- cloud store: one encrypted row per record ---------- */
+let sb=null;
+async function loadSupabase(){
+  if(window.__TEST_SB)return window.__TEST_SB;
+  if(!window.supabase){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='../vendor/supabase.js';s.onload=ok;s.onerror=()=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.append(t)};document.head.append(s)})}
+  return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{lock:async(n,t,fn)=>await fn()}});
+}
+const T=()=>sb.from('records');
+const chk=r=>{if(r.error)throw r.error;return r.data};
+const Store={
+  async list(kind){const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){}}return out},
+  async put(kind,o){const e=await encJSON(o);chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
+  async del(kind,id){chk(await T().delete().eq('kind',kind).eq('id',id))},
+  async putStr(kind,id,str){const e=await seal(KEY,TE.encode(str));chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
+  async getStr(kind,id){const rows=chk(await T().select('iv,ct').eq('kind',kind).eq('id',id));if(!rows.length)return null;return TD.decode(await open_(KEY,rows[0]))}
+};
+
+/* ---------- state ---------- */
+const DEFAULT_SPECIALS=[{id:'b0',md:'12-27',year:2007,who:0},{id:'b1',md:'01-02',year:2008,who:1}];
+const DEFAULT_CFG=()=>({names:['Isabelle','TA'],since:'2025-11-01',specials:DEFAULT_SPECIALS.map(x=>({...x}))});
+const S={cfg:DEFAULT_CFG(),mem:[],letters:[],view:'tl',q:'',bday:null};
+const photoCache=new Map();
+const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
+
+/* ---------- data ---------- */
+async function loadAll(){
+  try{
+    const[c,m,l]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter')]);
+    const cfg=c.find(x=>x.id==='main');if(cfg)S.cfg=Object.assign(DEFAULT_CFG(),cfg);
+    if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
+    S.mem=m;S.letters=l;
+  }catch(e){toast('读取失败：'+(e.message||e))}
+}
+const saveCfg=()=>Store.put('cfg',Object.assign({},S.cfg,{id:'main'}));
+
+/* ---------- login ---------- */
+async function enter(key){
+  KEY=key;
+  app.loginScreen.close('#lock');
+  await loadAll();
+  UI.enter();
+  try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},()=>{clearTimeout(enter.t);enter.t=setTimeout(()=>loadAll().then(()=>UI.render()),800)}).subscribe()}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(()=>UI.render())});
+}
+async function boot(){
+  const msg=$('#lockMsg');
+  try{sb=await loadSupabase()}catch(e){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}
+  const sess=(await sb.auth.getSession()).data.session;
+  if(sess){const k=await Dev.load();if(k){try{await enter(k);return}catch(e){KEY=null}}}
+  $('#pw').focus();
+}
+function bindLogin(){
+  $('#lockForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();const pw=$('#pw').value,msg=$('#lockMsg'),go=$('#go');if(!pw)return;
+    if(!sb){msg.textContent='还没连上云端，请稍后再试';return}
+    go.disabled=true;msg.textContent='正在解锁…';
+    try{
+      const r=await sb.auth.signInWithPassword({email:ACCOUNT_EMAIL,password:pw});
+      if(r.error)throw new Error(/invalid/i.test(r.error.message)?'密码不对哦':/confirm/i.test(r.error.message)?'账号还没确认，请回到 Supabase 后台确认':'登录失败：'+r.error.message);
+      let raw,rec=chk(await T().select('iv,ct').eq('kind','sys').eq('id','account'));
+      if(rec.length){
+        const w=JSON.parse(rec[0].ct);
+        try{raw=await open_(await deriveKek(pw,ub64(w.s),w.i),{iv:w.iv,ct:w.ct})}catch(e){throw new Error('密码和保险箱对不上。如果改过密码，需要先重置')}
+      }else{
+        raw=crypto.getRandomValues(new Uint8Array(32));const salt=crypto.getRandomValues(new Uint8Array(16));
+        const w=await seal(await deriveKek(pw,salt,ITER),raw);
+        chk(await T().upsert({kind:'sys',id:'account',iv:'',ct:JSON.stringify({s:b64(salt),i:ITER,iv:w.iv,ct:w.ct}),updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}));
+      }
+      const key=await importKey(raw);if($('#rem').checked)await Dev.save(key);else await Dev.clear();
+      $('#pw').value='';msg.textContent='';await enter(key);
+    }catch(e){msg.textContent=e.message||'出错了，再试一次'}
+    finally{go.disabled=false}
+  });
+}
+async function logout(){await Dev.clear();try{await sb.auth.signOut()}catch(e){}location.reload()}

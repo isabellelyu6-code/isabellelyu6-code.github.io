@@ -1,0 +1,32 @@
+'use strict';
+/* photos: compress -> encrypt -> upload; lazy fetch with a small queue; shared small utilities */
+async function bitmapOf(file){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}}
+function scaled(bm,max,q){const w=bm.width,hh=bm.height,k=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+async function uploadPhoto(file){
+  const bm=await bitmapOf(file),id=uid();
+  await Store.putStr('th',id,scaled(bm,420,.75));
+  await Store.putStr('ph',id,scaled(bm,1800,.82));
+  return id;
+}
+const queue=[];let active=0;
+function fetchPhoto(kind,id){
+  const k=kind+id;if(photoCache.has(k))return photoCache.get(k);
+  const p=new Promise((ok,no)=>{queue.push(()=>Store.getStr(kind,id).then(ok,no))});photoCache.set(k,p);pump();
+  p.catch(()=>photoCache.delete(k));return p;
+}
+function pump(){while(active<4&&queue.length){const f=queue.shift();active++;f().finally(()=>{active--;pump()})}}
+
+/* thumbnail tile: <div class="us-ph"><b/></div>, loads when scrolled near */
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);const el=e.target;fetchPhoto('th',el.dataset.id).then(u=>{if(u){el.firstChild.style.backgroundImage='url('+u+')';el.classList.add('ld')}}).catch(()=>{})}},{rootMargin:'300px'});
+function photoEl(id,onclick,extra){const e=h('div',{class:'us-ph','data-id':id,onclick},h('b'));if(extra)e.append(extra);io.observe(e);return e}
+/* fade-in on scroll for cards */
+const rio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}},{threshold:.05});
+
+/* ---------- small utilities ---------- */
+const sortMem=()=>S.mem.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+const sortAsc=()=>S.mem.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0));
+const fmtDate=s=>{const[y,m,d]=(s||'').split('-');return y?y+'.'+m+'.'+d:''};
+const slides=()=>{const o=[];for(const x of sortAsc())for(const id of x.photos||[])o.push({id,cap:x.title||'',date:fmtDate(x.date)});return o};
+function typeText(el,text,ms,done){let i=0;const t=setInterval(()=>{i+=2;el.textContent=text.slice(0,i);if(i>=text.length){clearInterval(t);done&&done()}},ms);return t}
+function countUp(el,to,ms){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e).toLocaleString('en-US');if(k<1&&el.isConnected)requestAnimationFrame(f)})(t0)}
+function burstHearts(x,y){for(let i=0;i<12;i++){const a=Math.random()*6.28,d=60+Math.random()*110;const e=h('div',{class:'us-fly',style:`left:${x}px;top:${y}px;--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-60}px;--r:${Math.floor(Math.random()*80-40)}deg`},['💗','💖','✨','💕','🌸'][i%5]);document.body.append(e);setTimeout(()=>e.remove(),1500)}}

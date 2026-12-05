@@ -81,3 +81,6 @@ git clone https://github.com/isabellelyu6-code/isabellelyu6-code.github.io
 - 生日页（两个生日已预设，岁数自动算）：点 3 下礼物盒 → 吹蜡烛 → 戳破 19 个气球（里面是你们的照片或小纸条）→ 结局：照片拼成的爱心、数字滚动、最后的惊喜文字、给 TA 的信
 - 设置里可改名字、纪念日、生日、小纸条、每个生日的「最后的惊喜」；每个生日旁有「预览」，也可打开 `/us/#birthday1`、`#birthday2`
 - 沿用 `supabase.sql` 里的 `records` 表，无需新建
+
+
+> `us/` 的界面基于 Framework7（iOS 深色主题，已内置于 `vendor/f7`），设计规范和组件对应表见 `us/DESIGN.md`。
