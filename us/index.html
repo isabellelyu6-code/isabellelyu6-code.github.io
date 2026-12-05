@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d1330">
+<title>我们的小宇宙</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%97%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1330;--bg2:#161d45;--card:#1a2250cc;--line:#ffffff1f;--tx:#eef0ff;--mut:#a9b0d8;--acc:#f4a9bd;--gold:#ffd98a;--ok:#8fe3c0;--r:18px;--serif:'Noto Serif SC','Songti SC',serif}
+body.bd{--bg:#2a0f2e;--bg2:#4a1740;--acc:#ffb36b;--gold:#ffe08a;--card:#4a1740cc}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;color:var(--tx);font:15px/1.7 -apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-serif;background:radial-gradient(1200px 700px at 80% -10%,var(--bg2),transparent 60%),var(--bg);background-attachment:fixed;transition:background .6s}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff9,transparent),radial-gradient(1px 1px at 90px 120px,#fff8,transparent),radial-gradient(1.5px 1.5px at 160px 70px,#ffd98acc,transparent),radial-gradient(1px 1px at 230px 180px,#fff7,transparent);background-size:260px 220px;opacity:.55;animation:tw 6s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.25}}
+.btn{padding:9px 18px;border-radius:999px;background:var(--acc);color:#2a1030;font-weight:700;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:#ffffff14;color:var(--tx);font-weight:500}
+.btn.sm{padding:5px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+input,select,textarea{width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#0b1030aa;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{resize:vertical;min-height:120px;line-height:1.8}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+/* lock */
+#lock{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:var(--bg)}
+#lock form{width:min(360px,100%);text-align:center}
+#lock .heart{font-size:54px;animation:beat 1.6s infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+#lock h1{font:700 26px var(--serif);margin:6px 0 4px;letter-spacing:.08em}
+#lock p{color:var(--mut);font-size:13px;margin-bottom:18px}
+#lock .btn{width:100%;margin-top:14px;padding:12px}
+#lockMsg{min-height:22px;margin-top:10px;font-size:13px;color:#ff9fb0}
+.rem{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:var(--mut)}
+.rem input{width:auto}
+/* app */
+#app{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:0 16px 120px}
+header.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:12px 0;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+header.top h1{font:700 18px var(--serif);flex:1;white-space:nowrap}
+nav.tabs{display:flex;gap:4px;background:#ffffff10;border-radius:999px;padding:3px}
+nav.tabs button{padding:5px 14px;border-radius:999px;font-size:14px;color:var(--mut)}
+nav.tabs button[aria-pressed=true]{background:var(--acc);color:#2a1030;font-weight:700}
+.iconb{width:34px;height:34px;border-radius:50%;background:#ffffff12;display:grid;place-items:center;font-size:16px}
+.ribbon{margin:6px 0 0;padding:8px 14px;border-radius:14px;background:linear-gradient(90deg,#ff7aa2aa,#ffb36baa);text-align:center;font-weight:700;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.hero{text-align:center;padding:34px 0 20px}
+.hero .kicker{color:var(--mut);letter-spacing:.2em;font-size:12px}
+.hero .big{font:900 64px/1.1 var(--serif);color:var(--gold);margin:6px 0;text-shadow:0 0 40px #ffd98a55}
+.hero .names{font:500 18px var(--serif);color:var(--tx)}
+.hero .sub{color:var(--mut);font-size:13px;margin-top:6px}
+.otd{margin:10px 0 18px;padding:12px 16px;border-radius:var(--r);border:1px dashed var(--line);color:var(--mut);cursor:pointer}
+.otd b{color:var(--gold)}
+.bar{display:flex;gap:8px;align-items:center;margin:14px 0}
+.bar input[type=search]{flex:1}
+.month{margin:26px 0 10px;font:700 15px var(--serif);color:var(--gold);letter-spacing:.1em}
+.tl{position:relative;padding-left:22px}
+.tl:before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--acc),#ffffff10)}
+.card{position:relative;margin:0 0 14px;padding:14px 16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.card:before{content:'';position:absolute;left:-22px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px #f4a9bd33}
+.card .meta{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.card .meta .d{color:var(--gold);font-weight:700;font-size:13px}
+.chip{padding:0 8px;border-radius:99px;background:#ffffff14;font-size:11px}
+.card h3{font:700 17px var(--serif);margin:4px 0}
+.card .txt{white-space:pre-wrap;word-break:break-word;color:#dfe2ff}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:10px}
+.thumbs .ph,.grid .ph{aspect-ratio:1;border-radius:12px;background:#ffffff10 center/cover;cursor:pointer;position:relative;overflow:hidden}
+.card .acts{position:absolute;right:10px;top:8px;display:flex;gap:4px;opacity:.55}
+.card:hover .acts{opacity:1}
+.empty{text-align:center;color:var(--mut);padding:60px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.grid .ph .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 3px;font-size:10px;color:#fff;background:linear-gradient(transparent,#000a)}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;width:58px;height:58px;border-radius:50%;background:var(--acc);color:#2a1030;font-size:30px;box-shadow:0 8px 30px #0008}
+/* letters */
+.letter{display:flex;gap:14px;align-items:center;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);margin-bottom:12px;cursor:pointer}
+.letter .env{font-size:34px}
+.letter.sealed{opacity:.8}
+.letter small{color:var(--mut)}
+.paper{font:500 17px/2 var(--serif);white-space:pre-wrap;color:#fff6e6;background:linear-gradient(#2b2350,#201a40);padding:24px;border-radius:14px;border:1px solid #ffd98a33}
+/* modal */
+.modal{position:fixed;inset:0;z-index:40;background:#050818d9;display:grid;place-items:start center;overflow:auto;padding:24px 14px}
+.sheet{width:min(560px,100%);background:#141a42;border:1px solid var(--line);border-radius:22px;padding:20px 20px 24px;margin:auto}
+.sheet h2{font:700 19px var(--serif);margin-bottom:4px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-top:8px}
+.pv div{aspect-ratio:1;border-radius:10px;background:#ffffff14 center/cover;position:relative}
+.pv div b{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#000a;font-size:12px;text-align:center;line-height:20px;cursor:pointer}
+.sp{display:grid;grid-template-columns:70px 70px 60px 1fr 28px;gap:6px;margin-bottom:6px}
+.sp input,.sp select{padding:7px 8px;font-size:13px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+#lb{position:fixed;inset:0;z-index:60;background:#000e;display:grid;place-items:center}
+#lb img{max-width:96vw;max-height:84vh;border-radius:8px}
+#lb .cap{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#ddd;padding:0 20px;font-size:13px}
+#lb button{position:absolute;color:#fff;font-size:30px;padding:14px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:#000c;padding:8px 16px;border-radius:99px;font-size:13px}
+/* birthday */
+#bday{position:fixed;inset:0;z-index:45;overflow:hidden;background:radial-gradient(900px 600px at 50% 110%,#7a2a5e,transparent 70%),linear-gradient(#1b0b2a,#3a1243 60%,#5c1a4a);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#bday .wish{font:700 20px var(--serif);color:var(--gold);min-height:30px;margin-bottom:8px;text-shadow:0 0 20px #ffd98a88}
+#bday .hint{margin-top:10px;font-size:13px;color:#e8c8ee;min-height:20px}
+#bday .hb{font:900 38px/1.3 var(--serif);color:var(--gold);text-shadow:0 0 30px #ffb36b88;animation:pop .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+#bday .after{margin-top:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#bday .after .btn{min-width:200px}
+#cake{width:min(340px,82vw);height:auto;cursor:pointer;filter:drop-shadow(0 20px 30px #0008)}
+.flame{transform-origin:50% 100%;animation:fl .18s infinite alternate;transform-box:fill-box}
+@keyframes fl{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.88,1.12) rotate(3deg)}}
+.out .flame{animation:none;opacity:0;transition:opacity .5s}
+.smoke{opacity:0}.out .smoke{animation:sm 2s ease-out}
+@keyframes sm{0%{opacity:.7;transform:translateY(0)}100%{opacity:0;transform:translateY(-40px)}}
+.balloon{position:absolute;bottom:-120px;width:54px;height:68px;border-radius:50% 50% 48% 48%;animation:up linear infinite;opacity:.85}
+.balloon:after{content:'';position:absolute;left:50%;top:100%;width:1px;height:50px;background:#fff6}
+@keyframes up{to{transform:translateY(-130vh) translateX(var(--dx,30px))}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:46}
+.bdmini{position:fixed;right:16px;top:70px;z-index:12;font-size:22px;animation:beat 1.6s infinite}
+@media(max-width:520px){.hero .big{font-size:50px}header.top h1{font-size:16px}nav.tabs button{padding:5px 10px}.sp{grid-template-columns:60px 60px 50px 1fr 26px}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<div id="lock">
+  <form id="lockForm" autocomplete="off">
+    <div class="heart">💗</div>
+    <h1>我们的小宇宙</h1>
+    <p>只有我们两个人知道的密码</p>
+    <input id="pw" type="password" placeholder="密码" autocomplete="current-password" required>
+    <label class="rem"><input id="rem" type="checkbox" checked> 记住这台设备</label>
+    <button class="btn" id="go">进入</button>
+    <div id="lockMsg"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <h1 id="title">我们的小宇宙</h1>
+    <nav class="tabs" id="tabs">
+      <button data-v="tl" aria-pressed="true">时间线</button>
+      <button data-v="album" aria-pressed="false">相册</button>
+      <button data-v="letters" aria-pressed="false">信</button>
+    </nav>
+    <button class="iconb" id="setBtn" title="设置">⚙</button>
+  </header>
+  <div id="ribbon" class="ribbon" hidden></div>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab" hidden title="记一笔">＋</button>
+
+<div id="bday" hidden></div>
+<canvas id="conf" hidden></canvas>
+<div id="lb" hidden></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+/* ============ config ============ */
+const SUPABASE_URL='https://naedsprhisphrqmduaap.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hZWRzcHJoaXNwaHJxbWR1YWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzgwMTYsImV4cCI6MjExMTExNDAxNn0.BrNZN9tHjJNo58ppGJoTaxKv_sqzEzA2wu4sxJ6iJ5o';
+const ACCOUNT_EMAIL='us@isabellelyu6-code.github.io'; // the one shared account for the two of us
+const ITER=310000;
+
+/* ============ tiny helpers ============ */
+const $=s=>document.querySelector(s);
+const TE=new TextEncoder(),TD=new TextDecoder();
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+const uid=()=>Date.now().toString(36)+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>ymd(new Date());
+const dayNum=s=>{const[y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
+
+/* ============ crypto (same scheme as the journal) ============ */
+async function deriveKek(pw,salt,iter){const base=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);return{iv:b64(iv),ct:b64(ct)}}
+async function open_(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
+const importKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+let KEY=null;
+const encJSON=async o=>seal(KEY,TE.encode(JSON.stringify(o)));
+const decJSON=async r=>JSON.parse(TD.decode(await open_(KEY,r)));
+
+/* remember-this-device: a non-extractable key kept in IndexedDB */
+const Dev={
+  db(){return new Promise((ok,no)=>{const r=indexedDB.open('us-device',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+  async save(k){try{const d=await this.db();await new Promise((ok,no)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(k,'key');t.oncomplete=ok;t.onerror=no})}catch(e){}},
+  async load(){try{const d=await this.db();return await new Promise(ok=>{const r=d.transaction('k').objectStore('k').get('key');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)})}catch(e){return null}},
+  async clear(){try{const d=await this.db();await new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').delete('key');t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+};
+
+/* ============ cloud storage: one encrypted row per record ============ */
+let sb=null;
+async function loadSupabase(){
+  if(window.__TEST_SB)return window.__TEST_SB;
+  if(!window.supabase){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='../vendor/supabase.js';s.onload=ok;s.onerror=()=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';t.onload=ok;t.onerror=no;document.head.append(t)};document.head.append(s)})}
+  return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{lock:async(n,t,fn)=>await fn()}});
+}
+const T=()=>sb.from('records');
+const chk=r=>{if(r.error)throw r.error;return r.data};
+const Store={
+  async list(kind){const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){}}return out},
+  async put(kind,o){const e=await encJSON(o);chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
+  async del(kind,id){chk(await T().delete().eq('kind',kind).eq('id',id))},
+  async putStr(kind,id,str){const e=await seal(KEY,TE.encode(str));chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
+  async getStr(kind,id){const rows=chk(await T().select('iv,ct').eq('kind',kind).eq('id',id));if(!rows.length)return null;return TD.decode(await open_(KEY,rows[0]))}
+};
+
+/* ============ state ============ */
+const S={cfg:{names:['我','你'],since:'',specials:[]},mem:[],letters:[],view:'tl',q:'',bday:null};
+const photoCache=new Map();
+const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
+
+/* ============ login ============ */
+async function enter(key,fresh){
+  KEY=key;
+  $('#lock').hidden=true;$('#app').hidden=false;$('#fab').hidden=false;
+  await loadAll();
+  if(!S.cfg.since&&!S.cfg._seen){S.cfg._seen=true;render();openSettings(true)}
+  checkSpecial(true);
+  try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},()=>{clearTimeout(enter.t);enter.t=setTimeout(()=>loadAll().then(render),800)}).subscribe()}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(render)});
+  setInterval(()=>checkSpecial(false),30000);
+}
+async function boot(){
+  try{sb=await loadSupabase()}catch(e){$('#lockMsg').textContent='网络不太好，没连上云端，请稍后刷新';return}
+  const sess=(await sb.auth.getSession()).data.session;
+  if(sess){const k=await Dev.load();if(k){try{await enter(k,false);return}catch(e){KEY=null}}}
+  $('#pw').focus();
+}
+$('#lockForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const pw=$('#pw').value,msg=$('#lockMsg'),go=$('#go');if(!pw)return;
+  if(!sb){msg.textContent='还没连上云端，请稍后再试';return}
+  go.disabled=true;msg.textContent='正在解锁…';
+  try{
+    const r=await sb.auth.signInWithPassword({email:ACCOUNT_EMAIL,password:pw});
+    if(r.error)throw new Error(/invalid/i.test(r.error.message)?'密码不对哦':/confirm/i.test(r.error.message)?'账号还没确认，请回到 Supabase 后台确认':'登录失败：'+r.error.message);
+    let raw,rec=chk(await T().select('iv,ct').eq('kind','sys').eq('id','account'));
+    if(rec.length){
+      const w=JSON.parse(rec[0].ct);
+      try{raw=await open_(await deriveKek(pw,ub64(w.s),w.i),{iv:w.iv,ct:w.ct})}catch(e){throw new Error('密码和保险箱对不上。如果改过密码，需要先重置')}
+    }else{
+      raw=crypto.getRandomValues(new Uint8Array(32));const salt=crypto.getRandomValues(new Uint8Array(16));
+      const w=await seal(await deriveKek(pw,salt,ITER),raw);
+      chk(await T().upsert({kind:'sys',id:'account',iv:'',ct:JSON.stringify({s:b64(salt),i:ITER,iv:w.iv,ct:w.ct}),updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}));
+    }
+    const key=await importKey(raw);if($('#rem').checked)await Dev.save(key);else await Dev.clear();
+    $('#pw').value='';msg.textContent='';await enter(key,!rec.length);
+  }catch(e){msg.textContent=e.message||'出错了，再试一次'}
+  finally{go.disabled=false}
+});
+async function logout(){await Dev.clear();try{await sb.auth.signOut()}catch(e){}location.reload()}
+
+/* ============ data ============ */
+async function loadAll(){
+  try{
+    const[c,m,l]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter')]);
+    const cfg=c.find(x=>x.id==='main');if(cfg)S.cfg=Object.assign({names:['我','你'],since:'',specials:[]},cfg);
+    S.mem=m;S.letters=l;
+  }catch(e){toast('读取失败：'+(e.message||e))}
+}
+const saveCfg=()=>Store.put('cfg',Object.assign({},S.cfg,{id:'main'}));
+
+/* ============ photos ============ */
+async function bitmapOf(file){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}}
+function scaled(bm,max,q){const w=bm.width,hh=bm.height,k=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+async function uploadPhoto(file){
+  const bm=await bitmapOf(file),id=uid();
+  await Store.putStr('th',id,scaled(bm,420,.75));
+  await Store.putStr('ph',id,scaled(bm,1800,.82));
+  return id;
+}
+const queue=[];let active=0;
+function fetchPhoto(kind,id){
+  const k=kind+id;if(photoCache.has(k))return photoCache.get(k);
+  const p=new Promise((ok,no)=>{queue.push(()=>Store.getStr(kind,id).then(ok,no))});photoCache.set(k,p);pump();
+  p.catch(()=>photoCache.delete(k));return p;
+}
+function pump(){while(active<4&&queue.length){const f=queue.shift();active++;f().finally(()=>{active--;pump()})}}
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);const el=e.target;fetchPhoto('th',el.dataset.id).then(u=>{if(u)el.style.backgroundImage='url('+u+')'}).catch(()=>{})}},{rootMargin:'200px'});
+function photoEl(id,onclick){const e=h('div',{class:'ph','data-id':id,onclick});io.observe(e);return e}
+
+/* ============ lightbox ============ */
+async function openLB(ids,i,caps){
+  const lb=$('#lb');let cur=i;lb.hidden=false;
+  const img=h('img'),cap=h('div',{class:'cap'});
+  const show=async()=>{img.removeAttribute('src');cap.textContent=(caps&&caps[cur]||'')+'  ('+(cur+1)+'/'+ids.length+')';const n=cur;const u=await fetchPhoto('ph',ids[cur]).catch(()=>null);if(n===cur&&u)img.src=u};
+  const close=()=>{lb.hidden=true;lb.replaceChildren();document.onkeydown=null};
+  lb.replaceChildren(img,cap,h('button',{style:'right:0;top:0',onclick:close},'✕'),ids.length>1&&h('button',{style:'left:0;top:45%',onclick:e=>{e.stopPropagation();cur=(cur+ids.length-1)%ids.length;show()}},'‹'),ids.length>1&&h('button',{style:'right:0;top:45%',onclick:e=>{e.stopPropagation();cur=(cur+1)%ids.length;show()}},'›'));
+  lb.onclick=e=>{if(e.target===lb)close()};
+  document.onkeydown=e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight'&&ids.length>1){cur=(cur+1)%ids.length;show()}if(e.key==='ArrowLeft'&&ids.length>1){cur=(cur+ids.length-1)%ids.length;show()}};
+  show();
+}
+
+/* ============ views ============ */
+const fmtDate=s=>{const[y,m,d]=s.split('-');return y+'.'+m+'.'+d};
+const sortMem=()=>S.mem.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+function together(){return S.cfg.since?dayNum(todayStr())-dayNum(S.cfg.since)+1:null}
+function render(){
+  $('#title').textContent=(S.cfg.names[0]&&S.cfg.since?S.cfg.names[0]+' & '+S.cfg.names[1]:'我们的小宇宙');
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
+  $('#fab').title=S.view==='letters'?'写信':'记一笔';
+  const m=$('#main');m.replaceChildren();
+  ({tl:renderTL,album:renderAlbum,letters:renderLetters})[S.view](m);
+  const sp=S.bday;const rb=$('#ribbon');rb.hidden=!sp;document.body.classList.toggle('bd',!!sp);document.querySelectorAll('.bdmini').forEach(e=>e.remove());
+  if(sp){rb.replaceChildren('🎉 '+specialTitle(sp)+' 🎂',h('button',{class:'btn sm ghost',onclick:()=>showBirthday(sp)},'回到蛋糕'))}
+}
+function renderTL(m){
+  const n=together();
+  m.append(h('section',{class:'hero'},
+    n!=null?[h('div',{class:'kicker'},'我们在一起的第'),h('div',{class:'big'},String(n)),h('div',{class:'kicker'},'天')]:h('div',{class:'kicker'},'记录我们的每一天'),
+    S.cfg.since&&h('div',{class:'sub'},'从 '+fmtDate(S.cfg.since)+' 开始')));
+  const t=todayStr().slice(5),yr=+todayStr().slice(0,4);
+  const otd=S.mem.filter(x=>x.date&&x.date.slice(5)===t&&+x.date.slice(0,4)<yr);
+  if(otd.length)m.append(h('div',{class:'otd',onclick:()=>{S.q=t;render()}},'📅 那年今日：',h('b',{},otd.length+' 条回忆'),'  ·  '+otd.map(x=>x.title||fmtDate(x.date)).slice(0,2).join('、')));
+  m.append(h('div',{class:'bar'},h('input',{type:'search',placeholder:'搜索回忆、地点、日期…',value:S.q,oninput:e=>{S.q=e.target.value;clearTimeout(renderTL.t);renderTL.t=setTimeout(()=>{render();const i=$('#main input[type=search]');i.focus();i.setSelectionRange(1e4,1e4)},250)}})));
+  const q=S.q.trim().toLowerCase();
+  let list=sortMem();if(q)list=list.filter(x=>[x.title,x.text,x.place,x.date].join(' ').toLowerCase().includes(q));
+  if(!list.length){m.append(h('div',{class:'empty'},q?'没有找到':'还没有回忆。点右下角的 ＋ 写下第一条吧 💗'));return}
+  let cur='',box=null;
+  for(const x of list){
+    const mo=(x.date||'').slice(0,7);
+    if(mo!==cur){cur=mo;m.append(h('div',{class:'month'},mo.replace('-','年')+'月'));box=h('div',{class:'tl'});m.append(box)}
+    box.append(memCard(x));
+  }
+}
+function memCard(x){
+  return h('article',{class:'card'},
+    h('div',{class:'acts'},h('button',{class:'iconb',title:'编辑',onclick:()=>openMem(x)},'✎')),
+    h('div',{class:'meta'},h('span',{class:'d'},fmtDate(x.date||'')),h('span',{class:'chip'},nameOf(x.who??2)),x.place&&h('span',{},'📍'+x.place)),
+    x.title&&h('h3',{},x.title),
+    x.text&&h('div',{class:'txt'},x.text),
+    x.photos&&x.photos.length&&h('div',{class:'thumbs'},x.photos.map((id,i)=>photoEl(id,()=>openLB(x.photos,i,x.photos.map(()=>(x.title||'')+' '+fmtDate(x.date||'')))))));
+}
+function renderAlbum(m){
+  const items=[];for(const x of sortMem())for(const id of x.photos||[])items.push({id,x});
+  m.append(h('div',{class:'bar'},h('div',{style:'flex:1;color:var(--mut)'},items.length+' 张照片'),h('button',{class:'btn sm',onclick:bulkImport},'批量导入照片')));
+  if(!items.length){m.append(h('div',{class:'empty'},'还没有照片。点「批量导入照片」，一次选很多张，会按拍摄日期自动整理成回忆 📷'));return}
+  const ids=items.map(i=>i.id),caps=items.map(i=>(i.x.title?i.x.title+' · ':'')+fmtDate(i.x.date||''));
+  m.append(h('div',{class:'grid'},items.map((it,i)=>{const e=photoEl(it.id,()=>openLB(ids,i,caps));e.append(h('div',{class:'cap'},fmtDate(it.x.date||'')));return e})));
+}
+function sealed(l){return l.openOn&&l.openOn>todayStr()}
+function renderLetters(m){
+  const ls=S.letters.slice().sort((a,b)=>(b.openOn||b.created||'')>(a.openOn||a.created||'')?1:-1);
+  if(!ls.length){m.append(h('div',{class:'empty'},'还没有信。点 ＋ 写一封，可以设置「到某一天才能打开」💌'));return}
+  for(const l of ls){
+    const s=sealed(l);
+    m.append(h('div',{class:'letter'+(s?' sealed':''),onclick:()=>s?openLetterEditor(l):readLetter(l)},
+      h('div',{class:'env'},s?'💌':'📨'),
+      h('div',{style:'flex:1'},h('b',{},l.title||'一封信'),h('br'),h('small',{},nameOf(l.from)+' 写给 '+nameOf(l.from===0?1:0)+(s?' · '+fmtDate(l.openOn)+' 才能打开（还有 '+(dayNum(l.openOn)-dayNum(todayStr()))+' 天）':l.openOn?' · '+fmtDate(l.openOn)+' 开启':'')))));
+  }
+}
+function readLetter(l){
+  openModal(h('div',{class:'sheet'},h('h2',{},l.title||'一封信'),h('div',{class:'foot',style:'margin:0 0 10px;justify-content:space-between'},h('small',{style:'color:var(--mut)'},nameOf(l.from)+' · '+(l.openOn?fmtDate(l.openOn):'')),h('button',{class:'btn sm ghost',onclick:()=>{closeModal();openLetterEditor(l)}},'编辑')),h('div',{class:'paper'},l.text||''),h('div',{class:'foot'},h('button',{class:'btn ghost',onclick:closeModal},'关闭'))));
+}
+
+/* ============ modals ============ */
+function openModal(el){const m=$('#modal');m.replaceChildren(el);m.hidden=false;m.onclick=e=>{if(e.target===m)closeModal()}}
+function closeModal(){$('#modal').hidden=true;$('#modal').replaceChildren()}
+
+function openMem(x){
+  const isNew=!x;x=x||{id:uid(),date:todayStr(),who:0,photos:[],created:Date.now()};
+  const photos=x.photos.slice(),pending=[];let touchedDate=!isNew;
+  const date=h('input',{type:'date',value:x.date,oninput:()=>touchedDate=true}),title=h('input',{value:x.title||'',placeholder:'标题（可以不写）',maxlength:80}),text=h('textarea',{placeholder:'今天发生了什么…'},x.text||''),place=h('input',{value:x.place||'',placeholder:'地点（可选）',maxlength:60});
+  const who=h('select',{},[0,1,2].map(i=>h('option',{value:i,selected:(x.who??0)===i},i===2?'我们一起':nameOf(i)+' 写的')));
+  const pv=h('div',{class:'pv'});
+  const drawPv=()=>{pv.replaceChildren(...photos.map((id,i)=>{const e=h('div',{'data-id':id},h('b',{onclick:()=>{photos.splice(i,1);drawPv()}},'×'));fetchPhoto('th',id).then(u=>{if(u)e.style.backgroundImage='url('+u+')'}).catch(()=>{});return e}),...pending.map((p,i)=>{const e=h('div',{style:'background-image:url('+p.url+')'},h('b',{onclick:()=>{pending.splice(i,1);drawPv()}},'×'));return e}))};
+  const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files){pending.push({f,url:URL.createObjectURL(f)});if(!touchedDate&&pending.length===1&&f.lastModified){date.value=ymd(new Date(f.lastModified))}}e.target.value='';drawPv()}});
+  const save=h('button',{class:'btn',onclick:async()=>{
+    if(!text.value.trim()&&!title.value.trim()&&!photos.length&&!pending.length){toast('写点什么或放张照片吧');return}
+    save.disabled=true;
+    try{
+      for(let i=0;i<pending.length;i++){save.textContent='上传照片 '+(i+1)+'/'+pending.length+'…';photos.push(await uploadPhoto(pending[i].f))}
+      save.textContent='保存中…';
+      const o=Object.assign({},x,{date:date.value||todayStr(),title:title.value.trim(),text:text.value,place:place.value.trim(),who:+who.value,photos,updated:Date.now()});
+      await Store.put('mem',o);
+      const dropped=(x.photos||[]).filter(id=>!photos.includes(id));for(const id of dropped){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
+      const i=S.mem.findIndex(m=>m.id===o.id);if(i>=0)S.mem[i]=o;else S.mem.push(o);
+      closeModal();render();toast('已保存 💗');
+    }catch(e){toast('保存失败：'+(e.message||e));save.disabled=false;save.textContent='保存'}
+  }},'保存');
+  openModal(h('div',{class:'sheet'},h('h2',{},isNew?'记一笔':'编辑回忆'),
+    h('div',{class:'row'},h('div',{},h('label',{},'日期'),date),h('div',{},h('label',{},'谁写的'),who)),
+    h('label',{},'标题'),title,h('label',{},'内容'),text,h('label',{},'地点'),place,
+    h('label',{},'照片'),h('button',{class:'btn ghost sm',onclick:()=>file.click()},'＋ 添加照片'),file,pv,
+    h('div',{class:'foot'},!isNew&&h('button',{class:'btn ghost',style:'margin-right:auto;color:#ff9fb0',onclick:async()=>{if(!confirm('确定删除这条回忆吗？照片也会一起删掉，不能恢复。'))return;try{await Store.del('mem',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.mem=S.mem.filter(m=>m.id!==x.id);closeModal();render()}catch(e){toast('删除失败')}}},'删除'),h('button',{class:'btn ghost',onclick:closeModal},'取消'),save)));
+  drawPv();
+}
+function openLetterEditor(l){
+  const isNew=!l;l=l||{id:uid(),from:0,created:Date.now(),openOn:''};
+  const title=h('input',{value:l.title||'',placeholder:'标题，比如：给 19 岁的你',maxlength:60}),text=h('textarea',{style:'min-height:260px;font-family:var(--serif)',placeholder:'亲爱的…'},l.text||''),on=h('input',{type:'date',value:l.openOn||''});
+  const from=h('select',{},[0,1].map(i=>h('option',{value:i,selected:l.from===i},nameOf(i)+' 写的')));
+  openModal(h('div',{class:'sheet'},h('h2',{},isNew?'写一封信':'编辑信'),
+    h('div',{class:'row'},h('div',{},h('label',{},'谁写的'),from),h('div',{},h('label',{},'哪天才能打开（可留空）'),on)),
+    h('label',{},'标题'),title,h('label',{},'正文'),text,
+    h('p',{style:'font-size:12px;color:var(--mut);margin-top:8px'},'到日期之前，信只会显示成一个信封。这是小小的仪式感，不是真正的加密，所以对方点「编辑」仍然能看到内容。'),
+    h('div',{class:'foot'},!isNew&&h('button',{class:'btn ghost',style:'margin-right:auto;color:#ff9fb0',onclick:async()=>{if(!confirm('确定删除这封信吗？'))return;await Store.del('letter',l.id);S.letters=S.letters.filter(x=>x.id!==l.id);closeModal();render()}},'删除'),h('button',{class:'btn ghost',onclick:closeModal},'取消'),h('button',{class:'btn',onclick:async e=>{e.target.disabled=true;try{const o=Object.assign({},l,{title:title.value.trim(),text:text.value,openOn:on.value,from:+from.value});await Store.put('letter',o);const i=S.letters.findIndex(x=>x.id===o.id);if(i>=0)S.letters[i]=o;else S.letters.push(o);closeModal();render();toast('已保存 💌')}catch(er){toast('保存失败');e.target.disabled=false}}},'保存'))));
+}
+function openSettings(first){
+  const n0=h('input',{value:S.cfg.names[0]||'',placeholder:'你的名字'}),n1=h('input',{value:S.cfg.names[1]||'',placeholder:'TA 的名字'}),since=h('input',{type:'date',value:S.cfg.since||''});
+  const rows=h('div');const sp=(S.cfg.specials||[]).map(s=>Object.assign({},s));
+  const draw=()=>{rows.replaceChildren(...sp.map((s,i)=>h('div',{class:'sp'},
+    h('input',{value:s.md||'',placeholder:'MM-DD',maxlength:5,oninput:e=>s.md=e.target.value.trim()}),
+    h('input',{type:'number',value:s.year||'',placeholder:'年份',oninput:e=>s.year=+e.target.value}),
+    h('input',{type:'number',value:s.age||'',placeholder:'岁数',oninput:e=>s.age=+e.target.value}),
+    h('select',{onchange:e=>s.who=+e.target.value},[0,1].map(k=>h('option',{value:k,selected:s.who===k},nameOf(k)+' 的生日'))),
+    h('button',{class:'iconb',onclick:()=>{sp.splice(i,1);draw()}},'×'))))};
+  draw();
+  openModal(h('div',{class:'sheet'},h('h2',{},first?'先设置一下 💗':'设置'),first&&h('p',{style:'color:var(--mut);font-size:13px'},'这些信息和照片一样加密保存，只有你们两个人看得到。'),
+    h('div',{class:'row'},h('div',{},h('label',{},'你的名字'),n0),h('div',{},h('label',{},'TA 的名字'),n1)),
+    h('label',{},'在一起的日期'),since,
+    h('label',{},'生日（到那天整个网站会变成蛋糕）'),
+    h('p',{style:'font-size:12px;color:var(--mut)'},'格式：月-日、哪一年的生日、那年几岁。以后每年会自动加一岁。'),rows,
+    h('button',{class:'btn ghost sm',onclick:()=>{sp.push({id:uid(),md:'',year:new Date().getFullYear(),age:19,who:0});draw()}},'＋ 添加生日'),
+    h('div',{class:'foot',style:'flex-wrap:wrap'},
+      h('button',{class:'btn ghost sm',style:'margin-right:auto',onclick:()=>{closeModal();logout()}},'退出登录'),
+      h('button',{class:'btn ghost sm',onclick:()=>{const s=sp.find(x=>/^\d\d-\d\d$/.test(x.md||''));if(!s){toast('先填一个生日');return}closeModal();showBirthday(Object.assign({},s,{preview:true}))}},'预览生日页'),
+      h('button',{class:'btn',onclick:async e=>{e.target.disabled=true;try{S.cfg.names=[n0.value.trim()||'我',n1.value.trim()||'你'];S.cfg.since=since.value;S.cfg.specials=sp.filter(s=>/^\d\d-\d\d$/.test(s.md||''));S.cfg._seen=true;await saveCfg();closeModal();checkSpecial(true);render();toast('已保存')}catch(er){toast('保存失败');e.target.disabled=false}}},'保存'))));
+}
+
+/* ============ bulk import: group by photo date ============ */
+function bulkImport(){
+  const f=h('input',{type:'file',accept:'image/*',multiple:true});
+  f.onchange=async()=>{
+    const files=[...f.files];if(!files.length)return;
+    const groups={};for(const x of files){const d=ymd(new Date(x.lastModified||Date.now()));(groups[d]=groups[d]||[]).push(x)}
+    const days=Object.keys(groups).sort();let done=0;const total=files.length;
+    const box=h('div',{class:'sheet'},h('h2',{},'正在导入'),h('p',{id:'bp',style:'color:var(--mut)'},'0/'+total),h('p',{style:'font-size:12px;color:var(--mut)'},'请保持页面打开。照片会按拍摄日期分成一天一条回忆，之后可以逐条补标题和文字。'));
+    openModal(box);
+    try{
+      for(const d of days){
+        const ids=[];for(const file of groups[d]){ids.push(await uploadPhoto(file));done++;$('#bp').textContent=done+'/'+total}
+        const o={id:uid(),date:d,title:'',text:'',place:'',who:2,photos:ids,created:Date.now()};await Store.put('mem',o);S.mem.push(o);
+      }
+      closeModal();render();toast('导入完成：'+total+' 张');
+    }catch(e){closeModal();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留）')}
+  };
+  f.click();
+}
+$('#fab').onclick=()=>S.view==='letters'?openLetterEditor():openMem();
+$('#setBtn').onclick=()=>openSettings(false);
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.view=b.dataset.v;render();scrollTo(0,0)}};
+
+/* ============ birthday mode ============ */
+function specialToday(){
+  const d=new Date(),md=pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  for(const s of S.cfg.specials||[])if(s.md===md)return Object.assign({},s,{age:(+s.age||0)+(d.getFullYear()-(+s.year||d.getFullYear()))});
+  return null;
+}
+const specialTitle=s=>nameOf(s.who)+' 的 '+s.age+' 岁生日快乐';
+let shownFor='';
+function checkSpecial(initial){
+  const sp=specialToday();S.bday=sp;
+  if(location.hash==='#birthday'&&initial){const s=(S.cfg.specials||[])[0];if(s){history.replaceState(null,'',location.pathname);return showBirthday(Object.assign({},s,{preview:true}))}}
+  if(sp&&shownFor!==sp.md+sp.year){shownFor=sp.md+sp.year;showBirthday(sp)}
+  else render();
+}
+function cakeSVG(age){
+  const digits=String(age).split('');const cw=46,gap=14,tw=digits.length*cw+(digits.length-1)*gap,x0=180-tw/2;
+  const cols=['#ff8fb1','#ffd166','#7fd8ff','#b8f2a0'];
+  const candles=digits.map((d,i)=>{const x=x0+i*(cw+gap);return `<g><rect x="${x}" y="56" width="${cw}" height="92" rx="12" fill="${cols[i%4]}"/><rect x="${x}" y="56" width="${cw}" height="92" rx="12" fill="url(#st)"/><text x="${x+cw/2}" y="124" text-anchor="middle" font-size="58" font-weight="900" font-family="Noto Serif SC,serif" fill="#fff" stroke="#00000033" stroke-width="1">${d}</text><rect x="${x+cw/2-1.5}" y="42" width="3" height="16" fill="#553"/><g class="flame"><path d="M${x+cw/2} 4 C ${x+cw/2+13} 20 ${x+cw/2+9} 40 ${x+cw/2} 40 C ${x+cw/2-9} 40 ${x+cw/2-13} 20 ${x+cw/2} 4Z" fill="#ffb347"/><path d="M${x+cw/2} 18 C ${x+cw/2+6} 27 ${x+cw/2+4} 38 ${x+cw/2} 38 C ${x+cw/2-4} 38 ${x+cw/2-6} 27 ${x+cw/2} 18Z" fill="#fff4b0"/></g><path class="smoke" d="M${x+cw/2} 36 q-6 -12 0 -24 q6 -12 0 -24" stroke="#fff9" stroke-width="3" fill="none"/></g>`}).join('');
+  return `<svg id="cake" viewBox="0 0 360 330" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="st" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="7" height="14" fill="#ffffff44"/></pattern></defs>
+  <ellipse cx="180" cy="305" rx="165" ry="20" fill="#e9d9ff"/><ellipse cx="180" cy="298" rx="165" ry="18" fill="#fff"/>
+  <rect x="40" y="228" width="280" height="72" rx="14" fill="#ffd6e4"/><path d="M40 244 q20 20 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 v-16 h-280z" fill="#fff"/>
+  <rect x="78" y="168" width="204" height="64" rx="14" fill="#ffb3cc"/><path d="M78 184 q17 18 34 0 t34 0 t34 0 t34 0 t34 0 t34 0 v-16 h-204z" fill="#fff8fb"/>
+  <rect x="112" y="136" width="136" height="38" rx="12" fill="#ff8fb1"/><path d="M112 148 q11 12 22 0 t22 0 t22 0 t22 0 t22 0 t22 0 v-12 h-132z" fill="#fff"/>
+  <circle cx="70" cy="262" r="7" fill="#e63b60"/><circle cx="290" cy="262" r="7" fill="#e63b60"/><circle cx="105" cy="205" r="6" fill="#ffd166"/><circle cx="255" cy="205" r="6" fill="#ffd166"/><circle cx="180" cy="270" r="7" fill="#7fd8ff"/>
+  ${candles}</svg>`;
+}
+let blowStop=null;
+function showBirthday(sp){
+  const el=$('#bday');el.hidden=false;
+  const age=sp.age,who=nameOf(sp.who);
+  el.replaceChildren();
+  for(let i=0;i<14;i++){const b=h('div',{class:'balloon',style:`left:${i*7.4}%;background:hsl(${i*47%360} 85% 68%);animation-duration:${9+i%5*2.2}s;animation-delay:${-i*1.3}s;--dx:${(i%2?1:-1)*(20+i*3)}px`});el.append(b)}
+  const wish=h('div',{class:'wish'},'🕯 '+who+'，许个愿吧'),hint=h('div',{class:'hint'},'点一下蛋糕，把蜡烛吹灭 🎂'),box=h('div',{html:''});
+  const wrap=h('div',{style:'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center'});
+  wrap.append(wish);const holder=h('div');holder.innerHTML=cakeSVG(age);wrap.append(holder,hint);
+  const micBtn=h('button',{class:'btn sm ghost',style:'margin-top:10px',onclick:e=>{e.stopPropagation();listenBlow(blow,micBtn,hint)}},'🎤 对着麦克风吹气');wrap.append(micBtn);
+  const after=h('div',{class:'after',hidden:true});wrap.append(after);
+  el.append(wrap,h('button',{class:'btn sm ghost',style:'position:absolute;right:14px;top:14px;z-index:3',onclick:close},sp.preview?'关闭预览':'进入相册'));
+  function close(){stopBlow();el.hidden=true;el.replaceChildren();$('#conf').hidden=true;render()}
+  let out=false;
+  function blow(){
+    if(out)return;out=true;stopBlow();holder.firstChild.classList.add('out');micBtn.hidden=true;hint.textContent='';wish.replaceChildren();
+    confetti();setTimeout(confetti,900);
+    const n=together();
+    wrap.insertBefore(h('div',{class:'hb'},'Happy Birthday',h('br'),who+'，'+age+' 岁生日快乐 🎉'),holder);
+    after.hidden=false;
+    after.append(n!=null&&h('div',{style:'color:#f6d5ff'},'今天是我们在一起的第 '+n+' 天 💗'));
+    const ls=S.letters.filter(l=>l.openOn&&l.openOn<=todayStr()&&(l.openOn===todayStr()));
+    after.append(h('button',{class:'btn',onclick:()=>{ls.length?(close(),S.view='letters',render(),readLetter(ls[0])):(toast('信还没有放进来，去「信」里写一封，选今天开启'))}},'💌 打开给你的信'));
+    after.append(h('button',{class:'btn ghost',onclick:close},'进入我们的相册'));
+    after.append(h('button',{class:'btn sm ghost',onclick:()=>showBirthday(sp)},'再许一次愿'));
+  }
+  holder.onclick=blow;
+}
+function listenBlow(done,btn,hint){
+  navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    const ac=new (window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=512;src.connect(an);
+    const buf=new Uint8Array(an.fftSize);let run=true,hot=0;btn.textContent='🎤 吹气吧…';hint.textContent='对着麦克风用力吹一口气';
+    const tick=()=>{if(!run)return;an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));if(m>70)hot++;else hot=Math.max(0,hot-1);if(hot>5){stopBlow();done()}else requestAnimationFrame(tick)};
+    blowStop=()=>{run=false;stream.getTracks().forEach(t=>t.stop());ac.close();blowStop=null};tick();
+  }).catch(()=>{hint.textContent='没有麦克风权限也没关系，直接点蛋糕就行 🎂'}):hint.textContent='这个浏览器不支持麦克风，直接点蛋糕就行 🎂';
+}
+function stopBlow(){if(blowStop)blowStop()}
+function confetti(){
+  const c=$('#conf');c.hidden=false;c.width=innerWidth;c.height=innerHeight;const g=c.getContext('2d');
+  const P=[];for(let i=0;i<160;i++)P.push({x:innerWidth/2,y:innerHeight*.55,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,w:6+Math.random()*6,hh:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,col:`hsl(${Math.random()*360} 90% 62%)`});
+  let f=0;(function step(){g.clearRect(0,0,c.width,c.height);for(const p of P){p.vy+=.32;p.x+=p.vx;p.y+=p.vy;p.vx*=.992;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.col;g.fillRect(-p.w/2,-p.hh/2,p.w,p.hh);g.restore()}if(++f<220)requestAnimationFrame(step);else{g.clearRect(0,0,c.width,c.height);c.hidden=true}})();
+}
+
+boot();
+</script>
+</body>
+</html>
