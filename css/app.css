@@ -529,7 +529,7 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
   .hl>.clock{grid-column:1;grid-row:2;align-self:center}
   .hl>.dateline{grid-column:1;grid-row:3;align-self:end}
   .hello>.lyra-bg{right:auto;left:174px;top:30px;height:92px;opacity:.9}
-  .hello{margin-bottom:12px}.band{padding-bottom:14px}.header .term,.term{margin-bottom:0}
+  .hello{margin-bottom:12px}.band{padding-bottom:22px}.lower>#sites-s{padding-top:22px}.header .term,.term{margin-bottom:0}
   .hl-top{justify-content:space-between}.hl-r #sync{display:inline-flex}
   .sync{height:24px;font-size:10.5px;gap:5px;padding:0 2px}.sync::before{width:6px;height:6px}
   .gear{width:24px;height:24px;border-radius:12px}.gear svg{width:13px;height:13px}
