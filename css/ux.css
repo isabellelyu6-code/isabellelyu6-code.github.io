@@ -48,3 +48,5 @@ input[type=date],input[type=time],input[type=datetime-local],input[type=month],i
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0}
 .two,.field.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 .modal .box,.sheet .sh-body{overflow-x:hidden}
+/* no see-through / blurred top bars while scrolling (phones) */
+@media(max-width:899px){.bar,.vback2,body.editing #editor .sh-top,body.editing #editor .tools{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.bar,body.editing #editor .sh-top,body.editing #editor .tools{background:var(--bg)!important}}
