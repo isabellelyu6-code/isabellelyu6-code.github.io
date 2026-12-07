@@ -192,7 +192,7 @@ function openSettings(first){
   draw();
   const notes=h('textarea',{style:'min-height:110px',placeholder:'每行一条，生日页戳气球时随机出现。留空就用默认祝福，可以写你们的小秘密。'},(S.cfg.notes||[]).join('\n'));
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    try{S.cfg.names=[n0.value.trim()||'lrm',n1.value.trim()||'TA'];S.cfg.since=since.value;S.cfg.specials=sp.filter(s=>/^\d\d-\d\d$/.test(s.md||'')&&s.year);S.cfg.notes=notes.value.split('\n').map(t=>t.trim()).filter(Boolean);S.cfg._seen=true;await saveCfg();app.popup.close();checkSpecial(true);render();toast('已保存')}catch(er){toast('保存失败')}
+    try{S.cfg.names=[n0.value.trim()||'lrm',n1.value.trim()||'tsl'];S.cfg.since=since.value;S.cfg.specials=sp.filter(s=>/^\d\d-\d\d$/.test(s.md||'')&&s.year);S.cfg.notes=notes.value.split('\n').map(t=>t.trim()).filter(Boolean);S.cfg._seen=true;await saveCfg();app.popup.close();checkSpecial(true);render();toast('已保存')}catch(er){toast('保存失败')}
   })},'保存');
   popup({title:first?'先看看设置 💗':'设置',right:save,body:h('div',{},
     first&&foot('名字和日期可以改。这些信息和照片一样加密保存，只有你们两个人看得到。'),
