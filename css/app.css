@@ -214,6 +214,7 @@ body.bggrad .band{background-color:transparent}
   .skymini .sms{grid-column:1/-1;font-size:10.5px;color:var(--mut);line-height:1.45;font-variant-numeric:tabular-nums}
   .hello>.sky{display:none}.hello>.sky.open{display:grid}
   .hello.nosky .skymini{display:none}
+  .hello:not(.nosky) .hl{min-height:162px}
 }
 .top.noterm{grid-template-columns:1fr!important}.top.noside .side{display:none}
 .hl-r{display:flex;gap:6px;align-items:center;flex:none}
