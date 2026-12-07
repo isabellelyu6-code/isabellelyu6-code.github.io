@@ -22,7 +22,7 @@ function dateMap(asc){
       if(d){c.style.setProperty('--i',k++);c.onclick=()=>openDate(d)}
       grid.append(c);
     }
-    const mid=new Date(st+(w*7+3)*DAY).getUTCMonth();if(mid!==lastM){lastM=mid;labs.append(h('span',{style:'left:'+(w*14)+'px'},(mid===0?String(new Date(st+(w*7+3)*DAY).getUTCFullYear())+' ':'')+(mid+1)+'月'))}
+    const mid=new Date(st+(w*7+3)*DAY).getUTCMonth();if(mid!==lastM){lastM=mid;labs.append(h('span',{style:'left:'+(w*20)+'px'},(mid===0?String(new Date(st+(w*7+3)*DAY).getUTCFullYear())+' ':'')+(mid+1)+'月'))}
   }
   const wrap=h('div',{class:'dm'},h('div',{class:'dm-sc'},labs,grid));
   requestAnimationFrame(()=>{const sc=wrap.firstChild;sc.scrollLeft=sc.scrollWidth});
@@ -31,11 +31,11 @@ function dateMap(asc){
 function renderDates(){
   const box=$('#bd-dates'),asc=sortDates(),tdy=todayStr(),past=asc.filter(d=>d.date<=tdy),n=past.length;
   const last=past[past.length-1],since=last?dayNum(tdy)-dayNum(last.date):null,nt=nextTrip();
-  const num=h('div',{class:'hero-n'},'0');
-  const hero=h('div',{class:'hero dthero'},h('div',{class:'eyebrow'},'デート · DATES'),num,h('div',{class:'hero-u'},h('i'),n?(since<=0?'LAST · TODAY':'LAST · '+since+' DAYS AGO'):'—',h('i')),
-    h('div',{class:'hero-s'},n?'一起出去过 '+n+' 次':'点右上角 ＋ 记下第一次'));
+  const num=h('span',{class:'hn'},'0');
+  const hero=h('div',{class:'hero dthero'},h('div',{class:'eyebrow'},'我们一起出去过'),h('div',{class:'hero-n'},num,h('span',{class:'hu'},'次')),
+    h('div',{class:'hero-s'},n?(since<=0?'最近一次，就是今天':'最近一次是 '+since+' 天前'):'点右上角 ＋ 记下第一次'));
   setTimeout(()=>countUp(num,n,1400),30);
-  const trip=nt&&h('div',{class:'dt-next'},h('small',{},'NEXT'),h('b',{},nt.d===0?'今天出发':'北欧 · 还有 '+nt.d+' 天'),h('i',{class:'trail'}));
+  const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧，还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
   const actions=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(openDateShow)},h('i',{class:'f7-icons'},'play_fill'),'回放'),
     h('a',{class:'button',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'),
@@ -49,7 +49,7 @@ function renderDates(){
     if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[p.m]),h('span',{},MCN[p.m])))}
     wrap.append(entryRow(x,1,no.get(x.id),x.date>tdy));
   }
-  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'每一个亮起的格子，都是一次见面'),dateMap(asc),actions,wrap].filter(Boolean));
+  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'每一颗亮起的心，都是我们一起度过的一天'),dateMap(asc),actions,wrap].filter(Boolean));
 }
 
 function openDate(x){

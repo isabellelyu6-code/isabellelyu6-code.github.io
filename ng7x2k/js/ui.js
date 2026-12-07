@@ -88,19 +88,32 @@ function memCard(x){
   rio.observe(c);return c;
 }
 function storyTitle(){const t=S.story&&S.story.intro&&S.story.intro.title;return !t||/^我们的(第)?一年$/.test(t)?'一路走来':t}
+const ECG='<svg viewBox="0 0 320 44" preserveAspectRatio="none"><path class="bg" d="M0 22H112l10-2 8-16 12 38 10-22H320"/><path class="fg" d="M0 22H112l10-2 8-16 12 38 10-22H320"/></svg>';
+function dailyPool(){const a=[];((S.story&&S.story.voices)||[]).forEach(v=>a.push({t:subst(v.text),w:nameOf(v.who)}));(S.cfg.notes||[]).forEach(t=>a.push({t:subst(t),w:''}));return a}
+let dlK=null;
 function renderTop(){
   const top=$('#tlTop'),n=together(),bd=S.bday;
-  const num=h('div',{class:'hero-n'},n!=null?'0':'—');
-  const hero=h('div',{class:'hero',onclick:e=>burstHearts(e.clientX,e.clientY)},h('div',{class:'eyebrow'},'TOGETHER · 在一起'),num,h('div',{class:'hero-u'},h('i'),'DAYS',h('i')),h('div',{class:'hero-s'},n!=null?ymd3()+' · '+nameOf(0)+' & '+nameOf(1):'去设置里填写在一起的日期'));
+  const num=h('span',{class:'hn'},n!=null?'0':'—');
+  const petals=h('div',{class:'petals'},Array.from({length:16},(_,i)=>h('i',{style:'left:'+(Math.random()*100)+'%;--s:'+(15+Math.random()*15)+'px;--d:'+(10+Math.random()*9)+'s;--l:'+(-Math.random()*16)+'s;--x:'+(Math.random()*70-35)+'px'},['❀','♡','✿','♥'][i%4])));
+  const ecg=h('div',{class:'ecg'});ecg.innerHTML=ECG;
+  const hero=h('div',{class:'hero',onclick:e=>burstHearts(e.clientX,e.clientY)},petals,h('div',{class:'eyebrow'},'我们已经在一起'),h('div',{class:'hero-n'},num,n!=null&&h('span',{class:'hu'},'天')),ecg,
+    h('div',{class:'hero-s'},n!=null?ymd3():'去设置里填写在一起的日期'),n!=null&&h('div',{class:'hero-w'},nameOf(0)+'  ♡  '+nameOf(1)));
   if(n!=null)setTimeout(()=>countUp(num,n,1600),30);
+  const pool=dailyPool();let note=null;
+  if(pool.length){
+    if(dlK==null)dlK=dayNum(todayStr())%pool.length;
+    const t=h('div',{class:'dl-t'}),w=h('div',{class:'dl-w'}),show=()=>{const o=pool[dlK%pool.length];t.textContent=o.t;w.textContent=o.w?'— '+o.w:''};show();
+    note=h('div',{class:'dl',onclick:()=>{dlK++;t.style.opacity=0;setTimeout(()=>{show();t.style.opacity=1},220)}},h('div',{class:'dl-k'},'今日一句'),h('div',{class:'dl-q'},'“'),t,w,h('div',{class:'dl-h'},'轻点换一句'));
+  }
   const cnt=S.story?(S.story.chapters||[]).length:0;
-  const story=h('div',{class:'banner',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'bn-glow'}),h('div',{class:'bn-k'},'THE STORY SO FAR'),h('div',{class:'bn-t'},S.story?storyTitle():'一路走来'),
-    h('div',{class:'bn-s'},S.story?'从第一通电话，到现在 · '+cnt+' 章':(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件')),h('div',{class:'bn-go'},h('span',{},'开始回看'),h('i',{class:'f7-icons'},'arrow_right')));
+  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'sun'}),h('div',{class:'sp s1'},'✦'),h('div',{class:'sp s2'},'✧'),h('div',{class:'sp s3'},'✦'),
+    h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来'),
+    h('div',{class:'ar-s'},S.story?'从第一通电话，到现在':(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件')),S.story&&h('div',{class:'ar-c'},cnt+' 个章节'),h('div',{class:'ar-go'},'开始回看',h('i',{class:'f7-icons'},'arrow_right')));
   const quick=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机回忆'),
     h('a',{class:'button',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
     h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
-  top.replaceChildren(...[hero,story,quick,bd&&h('div',{class:'us-bdcard'},h('span',{},'🎂 今天是 '+specialTitle(bd)),h('a',{class:'button button-small',href:'#',onclick:tap(()=>showBirthday(bd))},'打开'))].filter(Boolean));
+  top.replaceChildren(...[hero,bd&&h('div',{class:'us-bdcard'},h('span',{},'🎂 今天是 '+specialTitle(bd)),h('a',{class:'button button-small',href:'#',onclick:tap(()=>showBirthday(bd))},'打开')),note,story,quick].filter(Boolean));
 }
 /* one entry on the timeline: a memory or a デート */
 function entryRow(x,isDate,no,fut){
@@ -245,7 +258,7 @@ function bulkImport(){
 /* ---- public hooks used by core.js ---- */
 const UI={
   init(){
-    app=new Framework7({el:'#app',name:'App',theme:'ios',darkMode:true,touch:{tapHold:false},toast:{closeTimeout:2400},dialog:{buttonOk:'好',buttonCancel:'取消'}});
+    app=new Framework7({el:'#app',name:'App',theme:'ios',darkMode:false,touch:{tapHold:false},toast:{closeTimeout:2400},dialog:{buttonOk:'好',buttonCancel:'取消'}});
     window.app=app;
     $('#btnSettings').onclick=tap(()=>openSettings());
     $('#btnRefresh').onclick=tap(()=>UI.refresh(true));
