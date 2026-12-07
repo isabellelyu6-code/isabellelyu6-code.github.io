@@ -294,3 +294,6 @@ html.ios .toolbar:before,html.ios .toolbar:after,html.ios .tabbar:before,html.io
 .st-body .list,.st-body .list ul{border:0!important;box-shadow:none!important}
 .st-body .list-outline-ios ul:before,.st-body .list-outline-ios ul:after,.st-body .list-outline-ios:before,.st-body .list-outline-ios:after{display:none!important}
 .env{margin-top:74px}
+
+html,body{height:var(--appH,100%)}
+#app,#app .views,#app .view,#app .view-main{height:var(--appH,100%)}

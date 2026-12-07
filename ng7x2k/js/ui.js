@@ -59,13 +59,14 @@ function openShow(items){
   play();
 }
 function randomMem(){
-  const pool=S.mem.filter(x=>(x.photos&&x.photos.length)||x.text||x.title);if(!pool.length){toast('还没有回忆，先记一笔吧 💗');return}
-  const x=pool[Math.floor(Math.random()*pool.length)],ps=x.photos||[];
-  const s=sheet(h('h3',{style:'margin:0 0 4px;font-family:var(--us-serif)'},'🎲 '+fmtDate(x.date)+(x.title?' · '+x.title:'')),
-    h('div',{class:'block-footer',style:'margin:0 0 8px'},nameOf(x.who??2)+(x.place?' · 📍'+x.place:'')),
-    ps.length&&h('div',{class:'us-big'},photoEl(ps[0],()=>{s.close();openLB(ps,0,ps.map(()=>x.title||fmtDate(x.date)))})),
+  const t=todayStr(),pool=S.dates.filter(d=>d.date<=t);if(!pool.length){toast('还没有记录的见面日期');return}
+  const x=pool[Math.floor(Math.random()*pool.length)],ps=x.photos||[],sp=dateSpan(x);
+  const s=sheet(h('h3',{style:'margin:0 0 4px'},'🎲 '+fmtDate(x.date)+(sp.b>sp.a?' – '+fmtDate(sp.b):'')),
+    h('div',{style:'font:700 20px var(--ser);color:var(--plum);margin:0 0 4px'},dateTitle(x)||'一次见面'),
+    h('div',{class:'block-footer',style:'margin:0 0 8px'},x.place?'📍 '+x.place:(dayNum(t)-dayNum(x.date))+' 天前'),
+    ps.length&&h('div',{class:'us-big'},photoEl(ps[0],()=>{s.close();openLB(ps,0,ps.map(()=>dateTitle(x)||fmtDate(x.date)))})),
     x.text&&h('div',{class:'txt',style:'white-space:pre-wrap'},x.text),
-    h('div',{class:'row',style:'margin-top:14px'},h('div',{class:'col'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{s.close();setTimeout(randomMem,350)})},'再来一个 🎲'))));
+    h('div',{class:'row',style:'margin-top:14px'},h('div',{class:'col'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{s.close();setTimeout(randomMem,350)})},'再来一个 🎲')),h('div',{class:'col'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{s.close();setTimeout(()=>openDate(x),350)})},'补照片和文字'))));
 }
 
 /* ---- timeline ---- */
@@ -119,7 +120,7 @@ function renderTop(){
   const cnt=S.story?(S.story.chapters||[]).length:0;
   const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来'),h('div',{class:'ar-s'},S.story?'从第一通电话，到现在'+(cnt?' · '+cnt+' 章':''):(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件'))),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
   const quick=h('div',{class:'us-quick'},
-    h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机回忆'),
+    h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机一天'),
     h('a',{class:'button',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
     h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
   top.replaceChildren(...[hero,bdc,cd,note,dd,story,quick].filter(Boolean));
