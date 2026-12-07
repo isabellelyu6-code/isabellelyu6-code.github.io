@@ -523,7 +523,7 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .hl{justify-content:space-between;gap:0}
 .hl>.clock{margin-top:0}
 .hl>.dateline{margin-top:0}
-@media(min-width:900px){.hl{padding:2px 0;min-height:168px}.hl>.clock b{font-size:80px}.hl>.clock .sec{font-size:24px}.hello .hl h1{font-size:36px}.hl>.dateline{font-size:18px}.hl .gear{width:32px;height:32px;border-radius:16px}.hl .gear svg{width:16px;height:16px}}
+@media(min-width:900px){.hl{padding:2px 0;min-height:168px}.hl>.clock b{font-size:68px}.hl>.clock .sec{font-size:21px}.hello .hl h1{font-size:36px}.hl>.dateline{font-size:21px}.hl .gear{width:32px;height:32px;border-radius:16px}.hl .gear svg{width:16px;height:16px}}
 @media(max-width:899px){.hl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;column-gap:12px}
   .hl-top{grid-column:1/-1;grid-row:1;margin-bottom:5px}
   .hl>.clock{grid-column:1;grid-row:2;align-self:center}
