@@ -94,7 +94,7 @@ function renderTop(){
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机回忆'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
-  const story=h('div',{class:'us-storycard',onclick:()=>S.story?openStory():openSettings()},h('div',{class:'ic'},'🎞'),h('div',{style:'flex:1'},h('b',{},S.story?(S.story.intro&&S.story.intro.title)||'我们的一年':'我们的一年'),h('small',{},S.story?'点开，从第一通电话看到现在':'还没有导入故事 · 点这里去设置')),h('i',{class:'f7-icons'},'chevron_right'));
+  const story=h('div',{class:'us-storycard',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'ic'},'🎞'),h('div',{style:'flex:1'},h('b',{},S.story?(S.story.intro&&S.story.intro.title)||'我们的一年':'我们的一年'),h('small',{},S.story?'点开，从第一通电话看到现在':(STORY_EDIT?'还没有故事 · 点开新建，或在设置里导入':'还没有导入故事 · 点这里去设置'))),h('i',{class:'f7-icons'},'chevron_right'));
   top.replaceChildren(...[hero,story,quick,bd&&h('div',{class:'us-bdcard'},'🎂 今天是 '+specialTitle(bd),h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>showBirthday(bd))},'打开'))].filter(Boolean));
 }
 function renderTL(){

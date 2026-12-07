@@ -53,3 +53,9 @@
 #story .button{--f7-button-text-color:#fff;--f7-button-bg-color:rgba(255,255,255,.18);--f7-button-border-width:0;color:#fff;font-weight:600}
 #story .button-fill{background:linear-gradient(135deg,#ff5c93,#ff9b6b)}
 @media(min-width:700px){#story h2{font-size:42px}#story .pols{right:-120px;width:200px}}
+
+/* edit mode (STORY_EDIT) */
+#story .edbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:8px;justify-content:center;padding:0 10px}
+#story .edbar .button{--f7-button-bg-color:rgba(20,16,40,.82);--f7-button-text-color:#fff;--f7-button-border-width:1px;--f7-button-border-color:rgba(255,255,255,.3);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
+.story-open .popup-backdrop,.story-open .sheet-backdrop,.story-open .dialog-backdrop{z-index:15550}
+.story-open .popup{z-index:15600}.story-open .dialog{z-index:15700}.story-open .toast{z-index:20000}

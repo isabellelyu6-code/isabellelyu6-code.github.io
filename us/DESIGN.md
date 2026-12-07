@@ -49,3 +49,4 @@
 - 内容不在仓库里：它是一份加密的 `story` 记录，由「设置 → 导入《我们的一年》」从私人 JSON 文件导入。**不要把日记、信件的内容提交到仓库。**
 - JSON 结构：`intro`、`chapters[{date,title,theme,lines[],quote{who,text},from,to}]`、`voices[]`、`ending`。文字里可用 `{{ME}}` `{{TA}}`。`from/to` 之间已上传的照片会自动飘成拍立得。
 - 主题名：dusk rose snow night spring sakura warm sky london gold aurora。
+- 制作阶段编辑模式：`js/story.js` 顶部 `STORY_EDIT=true`。开启时每页底部有「编辑本页 / 新章节 / 开场·话语·结尾」，可改文字、换主题色、上下移、删除章节、插入图片（加密保存）。**做完把它改成 `false` 即可关闭所有编辑入口。**
