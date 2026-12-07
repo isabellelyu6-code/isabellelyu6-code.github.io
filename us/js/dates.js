@@ -11,6 +11,7 @@ function renderDates(){
   const actions=h('div',{class:'us-quick',style:'padding-top:12px'},
     h('a',{class:'button button-fill button-round',href:'#',onclick:tap(openDateShow)},h('i',{class:'f7-icons'},'play_fill'),'约会回放'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'),
+    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(dedupeDates)},h('i',{class:'f7-icons'},'doc_on_doc'),'去重'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(openMusicSheet)},h('i',{class:'f7-icons'},'music_note'),'音乐'));
   if(!n){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},'🎟'),'把你们每一次见面都记下来：日期、地点、一两张照片。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
   const list=h('div',{class:'dt-list'});
@@ -56,11 +57,12 @@ function bulkDates(){
   const info=h('div',{class:'block-footer'},'');
   const parse=()=>{const out=[];for(const ln of ta.value.split('\n')){const m=/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?\s*[,，:：、\-–—]*\s*(.*)$/.exec(ln.trim());if(m)out.push({date:m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]),title:m[4].trim()})}return out};
   ta.oninput=()=>info.textContent='识别到 '+parse().length+' 条';
+  let busy=false;
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    const items=parse();if(!items.length){toast('没有识别到日期，格式：2025-11-01 标题');return}
-    const have=new Set(S.dates.map(d=>d.date+'|'+(d.title||'')));let k=0;
-    try{for(const it of items){if(have.has(it.date+'|'+it.title))continue;const o={id:uid(),date:it.date,title:it.title,place:'',text:'',photos:[],created:Date.now()+k};await Store.put('date',o);S.dates.push(o);k++}
-      app.popup.close();render();toast('已添加 '+k+' 条，点开每一条可以补照片和文字')}catch(e){toast('添加失败：'+(e.message||e))}
+    if(busy)return;const items=parse();if(!items.length){toast('没有识别到日期，格式：2025-11-01 标题');return}
+    busy=true;save.textContent='添加中…';let k=0;
+    try{for(const it of items){if(S.dates.some(d=>d.date===it.date&&(d.title||'')===it.title))continue;const o={id:uid(),date:it.date,title:it.title,place:'',text:'',photos:[],created:Date.now()+k};S.dates.push(o);await Store.put('date',o);k++}
+      app.popup.close();render();toast('已添加 '+k+' 条，点开每一条可以补照片和文字')}catch(e){busy=false;save.textContent='添加';toast('添加失败：'+(e.message||e))}
   })},'添加');
   popup({title:'批量粘贴日期',right:save,body:h('div',{},list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},ta)))),info,foot('贴上之后，每一条都可以再点开补照片、地点和文字。重复的日期+标题会自动跳过。'))});
 }
@@ -91,4 +93,12 @@ function openDateShow(){
   }
   function next(){clearTimeout(timer);i++;play()}
   play();
+}
+
+/* remove exact duplicates (same date + title); keeps the one with photos/text, else the oldest */
+function dedupeDates(){
+  const g={};S.dates.forEach(d=>{(g[d.date+'|'+(d.title||'')]=g[d.date+'|'+(d.title||'')]||[]).push(d)});
+  const rm=[];Object.values(g).forEach(a=>{if(a.length<2)return;a.sort((x,y)=>((y.photos||[]).length+(y.text?1:0)+(y.place?1:0))-((x.photos||[]).length+(x.text?1:0)+(x.place?1:0))||(x.created||0)-(y.created||0));rm.push(...a.slice(1))});
+  if(!rm.length){toast('没有重复的');return}
+  confirmDel('删除 '+rm.length+' 条重复记录？（相同日期和标题只保留一条）',async()=>{for(const d of rm)await Store.del('date',d.id).catch(()=>{});const ids=new Set(rm.map(d=>d.id));S.dates=S.dates.filter(d=>!ids.has(d.id));render();toast('已清理 '+rm.length+' 条')});
 }
