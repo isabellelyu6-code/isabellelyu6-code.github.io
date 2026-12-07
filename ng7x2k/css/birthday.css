@@ -110,3 +110,31 @@
 .memcard .note{font-size:18px}
 @media (max-height:700px){.giftwrap{width:min(210px,54vw)}.cakewrap{width:min(280px,76vw)}#bday .t1{font-size:clamp(30px,9vw,48px)}#bday .sc{padding-top:calc(54px + env(safe-area-inset-top))}}
 @media (min-width:700px){#bday .wrap{max-width:560px}#bday .sc{padding-top:84px}}
+
+/* ===== v3 look: warm daylight party (no dark night) ===== */
+#bday{color:#4a1d34;box-shadow:0 240px 0 0 #f4b9c8}
+#bday .sky{background:radial-gradient(120% 60% at 50% 0%,#fff2f0 0%,transparent 70%),radial-gradient(90% 60% at 50% 100%,#ffc3b0 0%,transparent 70%),linear-gradient(#fdd9e6,#f6c1d6 55%,#f4b0c4)}
+#bday .sky2{background:radial-gradient(70% 50% at 50% 38%,#fff6cf 0%,transparent 70%),radial-gradient(110% 60% at 50% 100%,#ff9fa8 0%,transparent 70%),linear-gradient(#ffe9c9,#ffc9b0 55%,#ffa9ac)}
+#bday .wish{color:#b8265f;text-shadow:0 1px 0 #fff8,0 0 18px #fff9;font-weight:800}
+#bday .hint,#bday .hint2{color:#8a4a68;animation:pulse 2.4s ease-in-out infinite}
+#bday .t1{text-shadow:0 2px 0 #fff9,0 8px 24px #ff7aa244}
+#bday .t2{color:#7a1f4d;text-shadow:0 1px 0 #fff8}
+#bday .l{filter:drop-shadow(0 2px 0 #fff9)}
+.rays{background:repeating-conic-gradient(#ffd98a77 0 8deg,transparent 8deg 16deg)}
+.giftbox svg{filter:drop-shadow(0 16px 18px #c0467055)}
+#cake{filter:drop-shadow(0 18px 22px #c0467066)}
+.glow{background:radial-gradient(circle,#ffe29a99 0%,#ffb98a33 35%,transparent 65%)}
+.chip2{background:#fffc;color:#8a2a5a;box-shadow:0 2px 10px #c0467033}
+#bday .stats{color:#5b1f3d;text-shadow:none}
+#bday .stats b{color:#d63a73}
+#bday .button{--f7-button-text-color:#8a2a5a;--f7-button-bg-color:rgba(255,255,255,.82);background:rgba(255,255,255,.82);color:#8a2a5a;text-shadow:none;box-shadow:0 4px 14px #c0467033;border:0}
+#bday .button-fill{background:linear-gradient(135deg,#ff5c8f,#ff8f6b);color:#fff;--f7-button-text-color:#fff}
+#bday .bdclose{background:#fffd;color:#8a2a5a}
+#bday .after .button-small{background:transparent;box-shadow:none;color:#8a4a68;text-decoration:underline}
+.memcard.photo{box-shadow:0 12px 34px #c0467066}
+.memcard.note{box-shadow:0 12px 34px #c0467055}
+.giftmsg{box-shadow:0 10px 28px #c0467044}
+.hmos div{box-shadow:0 2px 8px #c0467055}
+.bln:after{background:#a8789a88}
+#bday .hint,#bday .hint2{color:#7a3556;font-weight:600}
+#bday .wrap>.button{width:auto;min-width:200px;height:44px;line-height:44px;padding:0 22px;border-radius:22px;align-self:center}
