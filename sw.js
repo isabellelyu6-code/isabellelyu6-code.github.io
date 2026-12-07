@@ -1,7 +1,7 @@
 // Lyra service worker: makes the app installable and lets the pages open offline.
 // Pages come from the network when it answers within a moment (so a new version shows up right away),
 // and from the cache when offline or the network is slow. Data never goes through here.
-const CACHE = 'lyra-v33';
+const CACHE = 'lyra-v34';
 const SHELL = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/supabase.js'].concat(
   ['./css/app.css', './css/ux.css', './journal/css/app.css', './journal/css/ux.css', './journal/js/accounts.js', './journal/js/boot.js', './journal/js/changes.js', './journal/js/core.js', './journal/js/data.js', './journal/js/editor.js', './journal/js/export.js', './journal/js/review.js', './journal/js/settings.js', './journal/js/tools.js', './journal/js/ux.js', './journal/js/views.js', './js/accounts.js', './js/boot.js', './js/changes.js', './js/core.js', './js/hubdata.js', './js/menu.js', './js/school.js', './js/sites.js', './js/ui.js', './js/ux.js', './js/widgets.js']);
 self.addEventListener('install', e => {
