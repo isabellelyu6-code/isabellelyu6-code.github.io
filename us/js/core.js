@@ -54,7 +54,7 @@ const Store={
 
 /* ---------- state ---------- */
 const DEFAULT_SPECIALS=[{id:'b0',md:'12-27',year:2007,who:0},{id:'b1',md:'01-02',year:2008,who:1}];
-const DEFAULT_CFG=()=>({names:['Isabelle','TA'],since:'2025-11-01',specials:DEFAULT_SPECIALS.map(x=>({...x}))});
+const DEFAULT_CFG=()=>({names:['lrm','TA'],since:'2025-11-01',specials:DEFAULT_SPECIALS.map(x=>({...x}))});
 const S={cfg:DEFAULT_CFG(),mem:[],letters:[],dates:[],story:null,view:'tl',q:'',bday:null};
 const photoCache=new Map();
 const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
@@ -63,7 +63,7 @@ const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
 async function loadAll(){
   try{
     const[c,m,l,st,dt]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter'),Store.list('story'),Store.list('date')]);
-    const cfg=c.find(x=>x.id==='main');if(cfg)S.cfg=Object.assign(DEFAULT_CFG(),cfg);
+    const cfg=c.find(x=>x.id==='main');if(cfg){S.cfg=Object.assign(DEFAULT_CFG(),cfg);if(S.cfg.names&&S.cfg.names[0]==='Isabelle'){S.cfg.names[0]='lrm';Store.put('cfg',S.cfg).catch(()=>{})}}
     if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
     S.mem=m;S.letters=l;S.story=st.find(x=>x.id==='main')||null;S.dates=dt;
   }catch(e){toast('读取失败：'+(e.message||e))}
