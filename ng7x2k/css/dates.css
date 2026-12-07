@@ -44,3 +44,18 @@
 #dshow .dp{order:3;font:400 16px sans-serif;color:#8a5a70;margin-top:6px}
 #dshow .dx{order:4;font:400 clamp(16px,4.3vw,19px)/1.9 var(--ser);margin-top:12px;color:#5a2a46;max-width:34em}
 #dshow .dn:empty,#dshow .dp:empty,#dshow .dx:empty{display:none}
+
+/* v4：照片墙，保持原比例，慢慢上下漂 */
+#dshow .stage{top:calc(64px + env(safe-area-inset-top));height:60%}
+#dshow .wall{position:absolute;inset:0;display:flex;gap:10px;padding:0 14px;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 88%,transparent);transition:opacity .9s}
+#dshow .out .wall,#dshow .stage>.out{opacity:0}
+#dshow .wc{flex:1;min-width:0;overflow:hidden}
+#dshow .wt{display:flex;flex-direction:column;gap:10px;animation:wt-up linear infinite;will-change:transform}
+#dshow .wt.rv{animation-direction:reverse}
+#dshow .wt img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 8px 22px rgba(120,40,70,.2);background:#f1dcd8}
+@keyframes wt-up{from{transform:translateY(0)}to{transform:translateY(calc(-50% - 5px))}}
+#dshow .solo{position:relative;width:80%;height:92%;margin:0 auto}
+#dshow .solo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:22px;box-shadow:0 16px 40px rgba(120,40,70,.3);opacity:0;transition:opacity 1.2s;animation:solo-z 9s ease-in-out infinite alternate}
+#dshow .solo img.on{opacity:1}
+@keyframes solo-z{from{transform:scale(1)}to{transform:scale(1.05)}}
+#dshow .veil{background:linear-gradient(rgba(255,244,238,.5),rgba(255,244,238,.42) 40%,rgba(255,241,234,.85) 62%,#fff1ea 86%)}

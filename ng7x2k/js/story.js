@@ -36,7 +36,7 @@ function openStory(start){
     const ids=[...(c.imgs||[])];
     if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}
     let mq=null;
-    if(ids.length){let run=ids.slice(0,10);while(run.length<5)run=run.concat(ids.slice(0,10));
+    if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
       const card=(id,i)=>{const b=h('b');fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc',style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px'},b)};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
     const rng=c.from?{from:c.from,to:c.to||c.from}:null;
