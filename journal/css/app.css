@@ -684,5 +684,5 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 /* phones: the editor's top bar is pinned to the screen (never moves while the text scrolls) */
 @media(max-width:899px){
   body.editing #editor.sheet:not(.entering):not(.leaving){padding-top:var(--edH,48px)}
-  body.editing #editor:not(.entering):not(.leaving) .sh-top{position:fixed;left:0;right:0;top:env(safe-area-inset-top);transform:translateZ(0)}
+  body.editing #editor:not(.entering):not(.leaving) .sh-top{position:fixed;left:0;right:0;top:env(safe-area-inset-top);transform:translateZ(0);padding-top:15px!important}
 }
