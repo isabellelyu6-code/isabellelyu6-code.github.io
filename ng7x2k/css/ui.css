@@ -1,14 +1,14 @@
 /* ============================================================
    Romantic daylight — warm cream + blush, deep plum text.
-   Fonts: LXGW WenKai (霞鹜文楷) for Chinese, Playfair Display italic for numerals.
+   Fonts: plain system fonts (PingFang SC / SF).
    Rules: text never below 13px; one clear focal point per screen;
    photos sit in arch frames; no dark glass, no drop-shadow cards.
    ============================================================ */
 :root{
   --bg:#fff6f1;--ink:#4a1d34;--mute:#7b5568;--faint:#a58a97;--line:rgba(110,50,80,.15);--rose:#e0457b;--rose2:#ff7b8f;--peach:#ff9a76;--gold:#c58a2a;--plum:#5b1f3d;
-  --disp:'Playfair Display','Didot','Bodoni 72','Times New Roman',serif;
-  --ser:'LXGW WenKai','LXGW WenKai Screen','Kaiti SC','STKaiti','Songti SC',serif;
-  --sans:'LXGW WenKai',-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;
+  --disp:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;
+  --ser:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',sans-serif;
+  --sans:var(--ser);
   --us-serif:var(--ser);
   --f7-theme-color:#e0457b;--f7-theme-color-rgb:224,69,123;--f7-theme-color-shade:#c8326a;--f7-theme-color-tint:#ec6c98;
   --f7-font-family:var(--sans);
@@ -42,7 +42,7 @@ body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;f
 /* ---------- hero: the number is the point ---------- */
 .hero{position:relative;text-align:center;padding:34px 20px 8px;cursor:pointer;overflow:hidden}
 .eyebrow{font:700 19px var(--ser);color:var(--mute);letter-spacing:.2em;position:relative}
-.hero-n{position:relative;margin:2px 0 0;line-height:1;font-family:var(--disp);font-style:italic;font-weight:700;color:var(--rose);display:flex;align-items:baseline;justify-content:center;gap:10px}
+.hero-n{position:relative;margin:2px 0 0;line-height:1;font-family:var(--disp);font-weight:800;color:var(--rose);display:flex;align-items:baseline;justify-content:center;gap:10px}
 .hero-n .hn{font-size:clamp(120px,40vw,190px);letter-spacing:-.04em;background:linear-gradient(180deg,#ff6f8f 10%,#e0457b 55%,#b02a66);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:lining-nums;filter:drop-shadow(0 8px 18px rgba(224,69,123,.28))}
 .hero-n .hu{font:700 clamp(30px,9vw,44px) var(--ser);font-style:normal;color:var(--plum)}
 .ecg{position:relative;height:44px;width:min(320px,80%);margin:6px auto 0}
@@ -60,7 +60,7 @@ body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;f
 /* ---------- daily line ---------- */
 .dl{position:relative;margin:26px 22px 0;padding:22px 24px 18px;background:rgba(255,255,255,.72);border-left:4px solid var(--rose);cursor:pointer;border-radius:4px 18px 4px 18px}
 .dl-k{font:700 14px var(--ser);letter-spacing:.3em;color:var(--rose)}
-.dl-q{position:absolute;right:16px;top:-6px;font:italic 700 74px/1 var(--disp);color:rgba(224,69,123,.2)}
+.dl-q{position:absolute;right:16px;top:-6px;font:800 74px/1 var(--disp);color:rgba(224,69,123,.2)}
 .dl-t{margin-top:8px;font:700 22px/1.7 var(--ser);color:var(--plum);transition:opacity .22s}
 .dl-w{margin-top:6px;font:400 15px var(--ser);color:var(--mute)}
 .dl-h{margin-top:10px;font:400 13px var(--sans);color:var(--faint);text-align:right}
@@ -96,7 +96,7 @@ body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;f
 /* ---------- timeline ---------- */
 .tl{padding:6px 20px 24px;max-width:720px;margin:0 auto}
 .er-y{display:flex;align-items:center;gap:16px;margin:44px 0 0}
-.er-y b{font:italic 700 60px/1 var(--disp);color:var(--rose);letter-spacing:-.02em}
+.er-y b{font:800 60px/1 var(--disp);color:var(--rose);letter-spacing:-.02em}
 .er-y i{flex:1;height:2px;background:linear-gradient(90deg,var(--rose),transparent)}
 .er-m{display:flex;align-items:baseline;gap:12px;margin:26px 0 8px}
 .er-m b{font:700 15px var(--sans);letter-spacing:.24em;color:var(--plum)}
@@ -105,7 +105,7 @@ body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;f
 .er.in{opacity:1;transform:none}
 .er:active{background:rgba(255,255,255,.5)}
 .er-d{width:58px;flex:none;text-align:center}
-.er-d b{display:block;font:italic 700 46px/1 var(--disp);color:var(--rose);letter-spacing:-.02em}
+.er-d b{display:block;font:800 46px/1 var(--disp);color:var(--rose);letter-spacing:-.02em}
 .er-d small{display:block;margin-top:6px;font:700 12px var(--sans);letter-spacing:.14em;color:var(--faint)}
 .er-body{flex:1;min-width:0}
 .er-tag{display:inline-block;font:700 14px var(--ser);letter-spacing:.1em;color:var(--mute)}
@@ -173,3 +173,4 @@ body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;f
 .us-search,.us-search .searchbar-inner{background:none!important;box-shadow:none!important;border:0!important}
 .us-search .searchbar-input-wrap{border:1.5px solid rgba(224,69,123,.28)!important;box-shadow:none!important}
 html.ios{--f7-tabbar-link-inactive-color:#936f80}
+.dl-q{font-family:Georgia,'Times New Roman',serif!important;font-weight:700}
