@@ -113,17 +113,15 @@ function renderTop(){
     const t=h('div',{class:'dl-t'}),w=h('span',{class:'dl-w'}),show=()=>{const o=pool[dlK%pool.length];t.textContent=o.t;w.textContent=o.w?'— '+o.w:''};show();
     note=h('div',{class:'dl',onclick:()=>{dlK++;t.style.opacity=0;setTimeout(()=>{show();t.style.opacity=1},220)}},h('div',{class:'dl-k'},'今日一句 · 轻点换一句'),t,w);
   }
-  /* 点点回忆 */
   const nd=S.dates.filter(d=>d.date<=tdy).length,cp=coverPhoto();
-  const cov=h('div',{class:'dd-cov'});if(cp)fetchPhoto('th',cp).then(u=>{if(u)cov.style.backgroundImage='url('+u+')'}).catch(()=>{});
-  const dd=h('div',{class:'dd-card',onclick:()=>openDateShow()},cov,h('div',{class:'dd-b'},h('b',{},'点点回忆'),h('span',{},nd?nd+' 次见面 · 点开放映':'先去「见面」里记几次')),h('i',{class:'f7-icons dd-p'},'play_fill'));
   const cnt=S.story?(S.story.chapters||[]).length:0;
-  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来'),h('div',{class:'ar-s'},S.story?'从第一通电话，到现在'+(cnt?' · '+cnt+' 章':''):(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件'))),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
+  const cov=h('div',{class:'ar-cov'});if(cp)fetchPhoto('th',cp).then(u=>{if(u)cov.style.backgroundImage='url('+u+')'}).catch(()=>{});
+  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来'),h('div',{class:'ar-s'},S.story?(cnt?cnt+' 章':'')+(cnt&&nd?' · ':'')+(nd?nd+' 次见面':'')+(cnt||nd?'，文字和照片':''):(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件'))),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
   const quick=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机一天'),
-    h('a',{class:'button',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
+    h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_rectangle'),'点点回忆'),
     h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
-  top.replaceChildren(...[hero,bdc,cd,note,dd,story,quick].filter(Boolean));
+  top.replaceChildren(...[hero,bdc,cd,note,story,quick].filter(Boolean));
 }
 /* one entry on the timeline: a memory or a デート */
 function entryRow(x,isDate,no,fut){

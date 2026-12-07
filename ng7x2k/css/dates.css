@@ -1,5 +1,5 @@
 /* デート playback + music button (list/page styles live in ui.css) */
-#dshow{position:fixed;inset:0;z-index:14000;background:#05040a;overflow:hidden;color:#fff;font-family:var(--ser)}
+#dshow{position:fixed;inset:0;z-index:14600;background:#05040a;overflow:hidden;color:#fff;font-family:var(--ser)}
 #dshow[hidden]{display:none}
 #dshow .sl{position:absolute;inset:0;background:center/cover;opacity:0;transition:opacity 1.6s}#dshow .sl.on{opacity:1}
 #dshow .sl.nophoto{background:radial-gradient(60% 45% at 50% 28%,rgba(255,240,205,.9),transparent 70%),linear-gradient(170deg,#ffc2d2,#ff93a0 48%,#d4609e 100%)}

@@ -56,7 +56,7 @@ function renderDates(){
   setTimeout(()=>countUp(num,n,1400),30);
   const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧，还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
   const actions=h('div',{class:'us-quick'},
-    h('a',{class:'button',href:'#',onclick:tap(openDateShow)},h('i',{class:'f7-icons'},'play_fill'),'点点回忆'),
+    h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_fill'),'点点回忆'),
     h('a',{class:'button',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'),
     h('a',{class:'button',href:'#',onclick:tap(dedupeDates)},h('i',{class:'f7-icons'},'doc_on_doc'),'去重'),
     h('a',{class:'button',href:'#',onclick:tap(openMusicSheet)},h('i',{class:'f7-icons'},'music_note'),'音乐'));
@@ -112,17 +112,17 @@ function bulkDates(){
 }
 
 /* 约会回放: cinematic auto-play through every date, with music */
-function openDateShow(){
-  const asc=sortDates();if(!asc.length){toast('先记几次见面吧');return}
-  const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=0,timer=0,alive=true,front=0,paused=false,tw=0;
+function openDateShow(o){
+  o=o&&o.from?o:{};const all=sortDates();let asc=o.from?all.filter(d=>d.date>=o.from&&d.date<=o.to):all;if(!asc.length){toast('先记几次见面吧');return}
+  const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=Math.max(0,asc.findIndex(d=>d.id===o.at)),timer=0,alive=true,front=0,paused=false,tw=0;
   Music.start();
   const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
-  const close=()=>{alive=false;clearTimeout(timer);clearInterval(sub);clearInterval(tw);sh.hidden=true;sh.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open')};
+  const close=()=>{alive=false;clearTimeout(timer);clearInterval(sub);clearInterval(tw);sh.hidden=true;sh.replaceChildren();document.onkeydown=null;if($('#story').hidden)document.body.classList.remove('story-open')};
   sh.replaceChildren(...L,h('div',{class:'veil'}),h('div',{class:'dgrain'}),h('div',{class:'lb t'}),h('div',{class:'lb b'}),bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
   Music.sync();
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
-  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent='到今天，我们一起出去过 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent='还有很多次，在路上。';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
+  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent=o.from?'这一段，放完了':'到今天，我们一起出去过 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent=o.from?'':'还有很多次，在路上。';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
   const allPh=()=>{const o=[];S.dates.concat(S.mem).forEach(m=>(m.photos||[]).forEach(id=>o.push({id,date:m.date})));return o};
   const poolFor=x=>{
     const own=(x.photos||[]).slice(),have=new Set(own),t=UTC(x.date),all=allPh().filter(o=>!have.has(o.id));
@@ -142,7 +142,7 @@ function openDateShow(){
     const us=urls.filter(Boolean);let k=0;setSlide(us[0]||null);
     if(us.length>1)sub=setInterval(()=>{k=(k+1)%us.length;if(!paused)setSlide(us[k])},2900);
     const sp=dateSpan(x),multi=sp.b>sp.a;
-    no.textContent='第 '+(i+1)+' 次';dd.textContent=p.y+'.'+pad(p.m)+'.'+pad(p.d)+(multi?' – '+dateParts(sp.b).m+'.'+dateParts(sp.b).d:'');tt.textContent=dateTitle(x);pl.textContent=x.place?'📍 '+x.place:'';tx.textContent='';
+    no.textContent='第 '+(all.indexOf(x)+1)+' 次';dd.textContent=p.y+'.'+pad(p.m)+'.'+pad(p.d)+(multi?' – '+dateParts(sp.b).m+'.'+dateParts(sp.b).d:'');tt.textContent=dateTitle(x);pl.textContent=x.place?'📍 '+x.place:'';tx.textContent='';
     const cap=sh.querySelector('.cap');cap.style.animation='none';void cap.offsetWidth;cap.style.animation='';
     clearInterval(tw);if(x.text)tw=typeText(tx,x.text,60);
     fill.style.animation='none';void fill.offsetWidth;fill.style.animation='';fill.style.width=((i+1)/asc.length*100)+'%';

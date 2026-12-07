@@ -300,3 +300,7 @@ html,body{height:var(--appH,100%)}
 
 #story .pt span{color:rgba(255,226,170,.85);font-size:16px}
 #story{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+
+/* 合并：首页故事卡带封面；章节里的见面卡 */
+.ar-cov{width:58px;height:58px;flex:none;margin-right:12px;border-radius:12px;background:rgba(255,255,255,.35) center/cover;border:2px solid #fff}
+.arch{justify-content:flex-start!important}.arch .ar-l{flex:1}

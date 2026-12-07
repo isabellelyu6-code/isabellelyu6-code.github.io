@@ -59,3 +59,11 @@
 #story .edbar .button{--f7-button-bg-color:rgba(20,16,40,.82);--f7-button-text-color:#fff;--f7-button-border-width:1px;--f7-button-border-color:rgba(255,255,255,.3);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
 .story-open .popup-backdrop,.story-open .sheet-backdrop,.story-open .dialog-backdrop{z-index:15550}
 .story-open .popup{z-index:15600}.story-open .dialog{z-index:15700}.story-open .toast{z-index:20000}
+
+#story .cds{margin-top:22px;padding:12px 12px 6px;border-radius:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+#story .cds-h{display:flex;justify-content:space-between;align-items:center;font:600 14px sans-serif;color:var(--us-gold);margin-bottom:4px}
+#story .cds-h a{color:#fff;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:999px;font-size:15px;min-height:20px}
+#story .cdi{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid rgba(255,255,255,.12);color:#fff;min-height:44px}
+#story .cdi-d{font:700 15px sans-serif;color:var(--us-gold);min-width:46px}
+#story .cdi-t{flex:1;min-width:0;font-size:17px;line-height:1.4}
+#story .cdi-p{display:flex;gap:4px}#story .cdi-p b{width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,.15) center/cover}

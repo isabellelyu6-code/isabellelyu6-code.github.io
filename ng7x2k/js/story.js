@@ -34,10 +34,16 @@ function openStory(start){
     let qEl=null,qt=null;
     if(c.quote){qt=h('div',{class:'t'});qEl=h('div',{class:'q rv',style:'--d:'+(.7+lines.length*.45)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
     const pols=h('div',{class:'pols'});
-    const el=h('section',{},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,qEl,pols);
+    const rng=c.from?{from:c.from,to:c.to||c.from}:null;
+    const ds=rng?sortDates().filter(d=>d.date>=rng.from&&d.date<=rng.to&&d.date<=todayStr()):[];
+    const cds=ds.length?h('div',{class:'cds rv',style:'--d:'+(.9+lines.length*.45)+'s'},
+      h('div',{class:'cds-h'},h('span',{},'这段时间 · '+ds.length+' 次见面'),h('a',{href:'#',onclick:tap(()=>openDateShow({from:rng.from,to:rng.to}))},'▶ 放映')),
+      ds.map(d=>{const th=h('span',{class:'cdi-p'});(d.photos||[]).slice(0,3).forEach(id=>{const b=h('b');th.append(b);fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{})});
+        const sp=dateParts(d.date);return h('a',{class:'cdi',href:'#',onclick:tap(()=>openDateShow({from:rng.from,to:rng.to,at:d.id}))},h('span',{class:'cdi-d'},sp.m+'.'+sp.d),h('span',{class:'cdi-t'},dateTitle(d)||d.place||'见面'),th)})):null;
+    const el=h('section',{},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,qEl,cds,pols);
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       if(qt&&!qt.dataset.done){qt.dataset.done=1;timers.push(setTimeout(()=>{if(alive)typeText(qt,subst(c.quote.text),55)},(1.2+lines.length*.45)*1000))}
-      if(!pols.dataset.done){pols.dataset.done=1;const ids=[...(c.imgs||[])];if(c.from){for(const m of S.mem.filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}ids.slice(0,4).forEach((id,i)=>{const b=h('b');pols.append(h('div',{class:'pol',style:`left:${[40,0,60,10][i]}px;top:${i*52}px;--r:${[6,-8,10,-4][i]}deg;transition-delay:${.6+i*.3}s`},b));fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{})})}
+      if(!pols.dataset.done){pols.dataset.done=1;const ids=[...(c.imgs||[])];if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}ids.slice(0,4).forEach((id,i)=>{const b=h('b');pols.append(h('div',{class:'pol',style:`left:${[40,0,60,10][i]}px;top:${i*52}px;--r:${[6,-8,10,-4][i]}deg;transition-delay:${.6+i*.3}s`},b));fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{})})}
     }});
   }
   /* voices */
@@ -55,6 +61,7 @@ function openStory(start){
     (e.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.5+i*.45)+'s'},subst(t))),tl>0?cd:null,
     h('div',{class:'btns rv',style:'--d:1.6s'},
       h('a',{class:'button button-large button-round button-fill',href:'#',onclick:tap(()=>{close();openMem()})},'写下新的一页'),
+      h('a',{class:'button button-large button-round',href:'#',onclick:tap(()=>openDateShow())},'▶ 点点回忆'),
       h('a',{class:'button button-large button-round',href:'#',onclick:tap(()=>{root.scrollTo({top:0,behavior:'smooth'})})},'再看一遍'),
       h('a',{class:'button button-large button-round',href:'#',onclick:tap(close)},'回到相册'))),
     on(){const b=cd.querySelector&&cd.querySelector('b');if(b&&tl>0)countUp(b,tl,1800)}});
