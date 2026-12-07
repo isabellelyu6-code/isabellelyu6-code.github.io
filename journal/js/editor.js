@@ -19,7 +19,7 @@ function openEditor(e,isNew=false){
   {const b=$('#edBody');if(b&&motionOk()&&innerWidth>=900){b.classList.remove('rv');void b.offsetWidth;b.classList.add('rv');setTimeout(()=>b.classList.remove('rv'),600)}}
   const phone=innerWidth<900,wasOpen=!$('#editor').hidden;if(phone&&!wasOpen)S._ly=scrollY;
   $('#editor').hidden=false;document.body.style.overflow='';
-  if(phone){const ed=$('#editor'),setH=()=>ed.style.setProperty('--edH',(ed.querySelector('.sh-top')?.offsetHeight||48)+'px');setH();
+  if(phone){const ed=$('#editor'),setH=()=>{ed.style.setProperty('--edH',(ed.querySelector('.sh-top')?.offsetHeight||48)+'px')};setH();
     if(!wasOpen&&motionOk()){ed.classList.add('entering');const done=()=>{ed.classList.remove('entering');scrollTo(0,0);setH()};ed.addEventListener('animationend',done,{once:true});setTimeout(()=>{if(ed.classList.contains('entering'))done()},500)}else if(!wasOpen)scrollTo(0,0);requestAnimationFrame(setH)}document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));document.querySelector(`.card[data-open="${CSS.escape(e.id)}"]`)?.classList.add('active');
   /* phones: the date sits in the top bar, so tapping it never scrolls it under the toolbar */
   /* phones: date and partition live in the fixed top bar, so tapping them never scrolls them under the toolbar */
