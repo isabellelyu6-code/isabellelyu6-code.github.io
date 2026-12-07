@@ -1,11 +1,13 @@
 'use strict';
 /* photos: compress -> encrypt -> upload; lazy fetch with a small queue; shared small utilities */
 async function bitmapOf(file){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}}
-function scaled(bm,max,q){const w=bm.width,hh=bm.height,k=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+function scaled(bm,max,q,asCanvas){const w=bm.width,hh=bm.height,k=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return asCanvas?c:c.toDataURL('image/jpeg',q)}
 async function uploadPhoto(file){
   const bm=await bitmapOf(file),id=uid();
-  await Store.putStr('th',id,scaled(bm,420,.75));
-  await Store.putStr('ph',id,scaled(bm,1800,.82));
+  const big=scaled(bm,1400,.8,true);            // decode once; thumbnail is made from the smaller canvas
+  const th=document.createElement('canvas'),k=360/Math.max(big.width,big.height);th.width=Math.round(big.width*k);th.height=Math.round(big.height*k);th.getContext('2d').drawImage(big,0,0,th.width,th.height);
+  if(bm.close)bm.close();
+  await Promise.all([Store.putStr('th',id,th.toDataURL('image/jpeg',.72)),Store.putStr('ph',id,big.toDataURL('image/jpeg',.8))]);
   return id;
 }
 const queue=[];let active=0;

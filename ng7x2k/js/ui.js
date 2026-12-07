@@ -296,8 +296,8 @@ function bulkImport(){
     try{
       for(const d of days){
         const list=groups[d],ids=[];
-        for(let i=0;i<list.length;i+=3){
-          const part=await Promise.all(list.slice(i,i+3).map(uploadPhoto));ids.push(...part);done+=part.length;
+        for(let i=0;i<list.length;i+=4){
+          const part=await Promise.all(list.slice(i,i+4).map(uploadPhoto));ids.push(...part);done+=part.length;
           dlg.setProgress(20+Math.round(done/total*80));dlg.setTitle('正在导入 '+done+'/'+total+'（请保持屏幕常亮）');
         }
         const srcs=list.map(fileKey);
