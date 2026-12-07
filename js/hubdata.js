@@ -107,9 +107,10 @@ function settingsModal(){
   </div>
   <div class="stab" data-p="acct">
   <div class="setg"><h4>账号</h4><p style="margin:0 0 10px;font-size:15px"><b>${esc(S.account?.name||'')}</b></p><button class="btn line" data-a="acct" type="button">账号设置</button></div>
+  <div class="setg"><h4>同步</h4><button class="sync" id="syncM" data-act="sync" type="button"></button></div>
   </div>
   <p class="sethint" style="margin:14px 0 0">当前版本 ${buildLabel()}</p><div class="row"><button class="btn line" data-a="upd">检查更新</button><button class="btn line" data-a="log">更新日志</button><button class="btn line sp" data-a="reset">恢复默认</button><button class="btn pri" data-a="no">完成</button></div>`);
-  $('#box').classList.add('wide');$('#box').dataset.tab=setTab;
+  $('#box').classList.add('wide');$('#box').dataset.tab=setTab;renderSync();
   const re=()=>{const y=$('#box').scrollTop;settingsModal();$('#box').scrollTop=y};
   $('#box').onclick=async e=>{const t=e.target.closest('button,input[type=checkbox]');if(!t)return;const d=t.dataset;
     if(d.stab){setTab=d.stab;try{localStorage.setItem('lyra-stab',setTab)}catch(e){}$('#box').dataset.tab=setTab;$('#box').querySelectorAll('[data-stab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.stab===setTab));$('#box').scrollTop=0;return}
@@ -151,7 +152,7 @@ async function retrySync(){const q=SY.retry.splice(0);SY.err=false;renderSync();
 function renderSync(){const el=$('#sync');if(!el)return;const local=S.mode==='local'||S.mode==='memory';
   let t,c='';if(!navigator.onLine||OFFLINE){t='离线 · 联网后自动同步';c='warn'}else if(SY.err){t='同步失败 · 点这里重试';c='bad'}else if(SY.pending){t='同步中…';c='busy'}
   else t=local?'只存在这台设备':`已同步${SY.last?' · '+new Date(SY.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}`;
-  el.className='sync '+c;el.textContent=t;el.title=S.mode==='supa'?'云端（Supabase），内容加密':S.mode==='cloud'?'Claude 账户里的私人数据库，内容加密':'只保存在这个浏览器'}
+  const m=$('#syncM');if(m){m.className='sync '+c;m.textContent=t}el.className='sync '+c;el.textContent=t;el.title=S.mode==='supa'?'云端（Supabase），内容加密':S.mode==='cloud'?'Claude 账户里的私人数据库，内容加密':'只保存在这个浏览器'}
 addEventListener('online',()=>{OFFLINE=false;renderSync();retrySync();if(S.account)enterAccount(S.account,S.key,false,true)});addEventListener('offline',renderSync);
 let RT=null;
 async function startRealtime(){if(S.mode!=='supa'||!sb||RT)return;let uid=null;try{uid=(await sb.auth.getUser()).data.user.id}catch(e){}if(!uid)return;S.uid=uid;
