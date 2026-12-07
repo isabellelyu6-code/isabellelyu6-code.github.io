@@ -94,7 +94,8 @@ function renderTop(){
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机回忆'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
-  top.replaceChildren(...[hero,quick,bd&&h('div',{class:'us-bdcard'},'🎂 今天是 '+specialTitle(bd),h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>showBirthday(bd))},'打开'))].filter(Boolean));
+  const story=h('div',{class:'us-storycard',onclick:()=>S.story?openStory():openSettings()},h('div',{class:'ic'},'🎞'),h('div',{style:'flex:1'},h('b',{},S.story?(S.story.intro&&S.story.intro.title)||'我们的一年':'我们的一年'),h('small',{},S.story?'点开，从第一通电话看到现在':'还没有导入故事 · 点这里去设置')),h('i',{class:'f7-icons'},'chevron_right'));
+  top.replaceChildren(...[hero,story,quick,bd&&h('div',{class:'us-bdcard'},'🎂 今天是 '+specialTitle(bd),h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>showBirthday(bd))},'打开'))].filter(Boolean));
 }
 function renderTL(){
   const box=$('#tlList'),q=S.q.trim().toLowerCase();
@@ -198,6 +199,7 @@ function openSettings(first){
     list(row('第一个人',n0),row('第二个人',n1),row('在一起的日期',since)),
     h('div',{class:'block-title'},'生日（到那天整个网站会变成生日派对）'),rows,
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{sp.push({id:uid(),md:'',year:2000,who:0});draw()})},'＋ 添加生日')),
+    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(importStory)},S.story?'重新导入《我们的一年》':'导入《我们的一年》故事文件')),
     h('div',{class:'block-title'},'生日小纸条'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes)))),
     h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>{app.popup.close();logout()})},'退出登录')))});
 }

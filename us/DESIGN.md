@@ -43,3 +43,9 @@
 4. 数据写入走 `Store.put/del`，一律加密，不要新增明文字段。
 5. 照片一律走 `uploadPhoto`（缩略图 `th` + 大图 `ph`），显示用 `photoEl` 懒加载。
 6. 改动后跑一遍手机宽度（430px）截图检查。
+
+## 《我们的一年》故事页
+- 全屏滚动电影：`js/story.js` + `css/story.css`，入口是时间线顶部的 `.us-storycard`。
+- 内容不在仓库里：它是一份加密的 `story` 记录，由「设置 → 导入《我们的一年》」从私人 JSON 文件导入。**不要把日记、信件的内容提交到仓库。**
+- JSON 结构：`intro`、`chapters[{date,title,theme,lines[],quote{who,text},from,to}]`、`voices[]`、`ending`。文字里可用 `{{ME}}` `{{TA}}`。`from/to` 之间已上传的照片会自动飘成拍立得。
+- 主题名：dusk rose snow night spring sakura warm sky london gold aurora。

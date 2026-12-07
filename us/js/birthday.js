@@ -197,6 +197,7 @@ function showBirthday(sp){
     const ls=sp.preview?[]:S.letters.filter(l=>l.openOn===occ);
     const after=h('div',{class:'after'},
       h('button',{class:'button button-fill button-round',onclick:()=>{if(sp.preview){toast('预览里不会打开信，到那天才会 💌');return}if(ls.length){closeBirthday();UI.goLetters();setTimeout(()=>readLetter(ls[0]),300)}else toast('这天还没有信。去「信」里写一封，开启日期选这一天')}},'💌 打开给你的信'),
+      S.story&&h('button',{class:'button button-round',onclick:()=>{closeBirthday();openStory()}},'📖 回看我们的一年'),
       h('button',{class:'button button-round',onclick:()=>{closeBirthday();openShow(slides())}},'🎞 看我们的回忆放映'),
       h('button',{class:'button button-round',onclick:()=>closeBirthday()},'进入我们的相册'),
       h('button',{class:'button button-small button-round',onclick:()=>showBirthday(sp)},'再来一次'));
