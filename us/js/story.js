@@ -59,7 +59,7 @@ function openStory(start){
       h('a',{class:'button button-large button-round',href:'#',onclick:tap(close)},'回到相册'))),
     on(){const b=cd.querySelector&&cd.querySelector('b');if(b&&tl>0)countUp(b,tl,1800)}});
   secs.forEach((s,i)=>{dots.append(h('i'))});
-  root.replaceChildren(bg,pt,prog,dots,x,...secs.map(s=>s.el));
+  root.replaceChildren(bg,pt,prog,dots,x,Music.button(),...secs.map(s=>s.el));Music.sync();
   document.onkeydown=ev=>{if(ev.key==='Escape')close()};
   let curTheme='';
   function setTheme(t){

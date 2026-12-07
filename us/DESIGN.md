@@ -50,3 +50,7 @@
 - JSON 结构：`intro`、`chapters[{date,title,theme,lines[],quote{who,text},from,to}]`、`voices[]`、`ending`。文字里可用 `{{ME}}` `{{TA}}`。`from/to` 之间已上传的照片会自动飘成拍立得。
 - 主题名：dusk rose snow night spring sakura warm sky london gold aurora。
 - 制作阶段编辑模式：`js/story.js` 顶部 `STORY_EDIT=true`。开启时每页底部有「编辑本页 / 新章节 / 开场·话语·结尾」，可改文字、换主题色、上下移、删除章节、插入图片（加密保存）。**做完把它改成 `false` 即可关闭所有编辑入口。**
+
+## 「见面」页与音乐
+- `js/dates.js`：每次见面一条加密记录（kind `date`）：日期、标题、地点、文字、照片。支持「批量粘贴」整份日期清单，和全屏「约会回放」（Ken Burns + 逐字文字 + 进度条）。
+- `js/music.js`：内置 WebAudio 即兴轻柔钢琴（原创，无版权问题）；也可上传自己的歌（≤14MB，分块加密存 kind `au`）。浏览器需要点击才能出声。

@@ -200,6 +200,7 @@ function openSettings(first){
     h('div',{class:'block-title'},'生日（到那天整个网站会变成生日派对）'),rows,
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{sp.push({id:uid(),md:'',year:2000,who:0});draw()})},'＋ 添加生日')),
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(importStory)},S.story?'重新导入《我们的一年》':'导入《我们的一年》故事文件')),
+    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(openMusicSheet)},'🎵 背景音乐')),
     h('div',{class:'block-title'},'生日小纸条'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes)))),
     h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>{app.popup.close();logout()})},'退出登录')))});
 }
@@ -229,13 +230,13 @@ const UI={
     app=new Framework7({el:'#app',name:'Us',theme:'ios',darkMode:true,touch:{tapHold:false},toast:{closeTimeout:2400},dialog:{buttonOk:'好',buttonCancel:'取消'}});
     window.app=app;
     $('#btnSettings').onclick=tap(()=>openSettings());
-    $('#btnAdd').onclick=tap(()=>S.view==='letters'?openLetterEditor():openMem());
+    $('#btnAdd').onclick=tap(()=>S.view==='letters'?openLetterEditor():S.view==='dates'?openDate():openMem());
     document.querySelectorAll('.tabbar .tab-link').forEach(a=>a.addEventListener('click',()=>{S.view=a.dataset.t}));
     $('#tab-tl').append(h('div',{id:'tlTop'}),h('form',{class:'searchbar us-search'},h('div',{class:'searchbar-inner'},h('div',{class:'searchbar-input-wrap'},h('input',{type:'search',placeholder:'搜索回忆'}),h('i',{class:'searchbar-icon'}),h('span',{class:'input-clear-button'})))),h('div',{id:'tlList'}));
     const sbEl=$('#tab-tl .searchbar');app.searchbar.create({el:sbEl,customSearch:true,on:{search(sb,q){S.q=q;renderTL()},clear(){S.q='';renderTL()}}});
     app.loginScreen.open('#lock',false);
   },
-  render(){renderTop();renderTL();renderAlbum();renderLetters()},
+  render(){renderTop();renderTL();renderDates();renderAlbum();renderLetters()},
   goLetters(){app.tab.show('#tab-letters');S.view='letters'},
   enter(){UI.render();checkSpecial(true);if(!S.cfg._seen&&!S.mem.length)setTimeout(()=>openSettings(true),600)}
 };

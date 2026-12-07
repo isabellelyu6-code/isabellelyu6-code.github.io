@@ -1,0 +1,94 @@
+'use strict';
+/* dates: 「见面」 — every date / every time we met. kind 'date' records: {id,date,title,place,text,photos[],created} */
+const sortDates=()=>S.dates.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0));
+const dateParts=s=>{const[y,m,d]=(s||'0000-00-00').split('-');return{y,m:+m,d:+d}};
+const MON=['','JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+function renderDates(){
+  const box=$('#tab-dates'),asc=sortDates(),n=asc.length;
+  const last=asc[n-1],since=last?dayNum(todayStr())-dayNum(last.date):null;
+  const hero=h('div',{class:'dt-hero'},h('div',{class:'k'},'我们一起去过 · 见过'),h('div',{class:'n'},String(n)),h('div',{class:'s'},n?('次 · 最近一次是 '+(since<=0?'今天':since+' 天前')):'次 · 点右上角 ＋ 记下第一次'));
+  const actions=h('div',{class:'us-quick',style:'padding-top:12px'},
+    h('a',{class:'button button-fill button-round',href:'#',onclick:tap(openDateShow)},h('i',{class:'f7-icons'},'play_fill'),'约会回放'),
+    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'),
+    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(openMusicSheet)},h('i',{class:'f7-icons'},'music_note'),'音乐'));
+  if(!n){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},'🎟'),'把你们每一次见面都记下来：日期、地点、一两张照片。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
+  const list=h('div',{class:'dt-list'});
+  asc.slice().reverse().forEach((x,k)=>{
+    const no=n-k,p=dateParts(x.date),ps=(x.photos||[]).slice(0,2);
+    const card=h('div',{class:'dt-item',onclick:()=>openDate(x)},
+      h('div',{class:'dt-date'},h('b',{},p.d),h('small',{},MON[p.m]+' '+String(p.y).slice(2))),
+      h('div',{class:'dt-dot'}),
+      h('div',{class:'dt-card'},h('div',{class:'dt-no'},'第 '+no+' 次'),h('div',{class:'dt-title'},x.title||fmtDate(x.date)),x.place&&h('div',{class:'dt-place'},'📍 '+x.place),x.text&&h('div',{class:'dt-text'},x.text),
+        ps.length?h('div',{class:'dt-ph n'+ps.length},ps.map((id,i)=>photoEl(id,e=>{e.stopPropagation();openLB(x.photos,i,x.photos.map(()=>x.title||fmtDate(x.date)))}))):null));
+    list.append(card);rio.observe(card);
+  });
+  box.replaceChildren(hero,actions,list);
+}
+
+function openDate(x){
+  const isNew=!x;x=x||{id:uid(),date:todayStr(),photos:[],created:Date.now()};
+  const photos=x.photos.slice(),pending=[];
+  const date=h('input',{type:'date',value:x.date}),title=h('input',{type:'text',value:x.title||'',placeholder:'比如：第一次去格林威治',maxlength:80}),place=h('input',{type:'text',value:x.place||'',placeholder:'地点（可选）',maxlength:60}),text=h('textarea',{placeholder:'一两句话，写下那天最想记住的…',style:'min-height:100px'},x.text||'');
+  const pv=h('div',{class:'us-pv'});
+  const drawPv=()=>pv.replaceChildren(...photos.map((id,i)=>{const e=h('div',{},h('i',{onclick:()=>{photos.splice(i,1);drawPv()}},'×'));fetchPhoto('th',id).then(u=>{if(u)e.style.backgroundImage='url('+u+')'}).catch(()=>{});return e}),...pending.map((p,i)=>h('div',{style:'background-image:url('+p.url+')'},h('i',{onclick:()=>{pending.splice(i,1);drawPv()}},'×'))));
+  const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files)pending.push({f,url:URL.createObjectURL(f)});e.target.value='';drawPv()}});
+  const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
+    if(save.dataset.b)return;save.dataset.b=1;
+    try{
+      for(let i=0;i<pending.length;i++){save.textContent=(i+1)+'/'+pending.length;photos.push(await uploadPhoto(pending[i].f))}
+      const o=Object.assign({},x,{date:date.value||todayStr(),title:title.value.trim(),place:place.value.trim(),text:text.value,photos,updated:Date.now()});
+      await Store.put('date',o);for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
+      const i=S.dates.findIndex(m=>m.id===o.id);if(i>=0)S.dates[i]=o;else S.dates.push(o);
+      app.popup.close();render();toast('已记下 💗');
+    }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
+  })},'保存');
+  popup({title:isNew?'记一次见面':'编辑',right:save,body:h('div',{},
+    list(row('日期',date),row('标题',title),row('地点',place),row('那天',text)),
+    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},'＋ 添加照片（一两张就好）'),file),pv,
+    !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删除这一次的记录和照片？',async()=>{await Store.del('date',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.dates=S.dates.filter(m=>m.id!==x.id);app.popup.close();render()}))},'删除')))});
+  drawPv();
+}
+
+/* paste a whole list: one line per date, e.g. "2025-11-01 徐家汇 抽卡" / "2025.11.1 徐家汇" */
+function bulkDates(){
+  const ta=h('textarea',{style:'min-height:240px',placeholder:'每行一次，日期在前，后面是标题：\n2025-11-01 徐家汇，第一次见面\n2025.12.26 北京\n2026年2月22日 天文馆和滴水湖'});
+  const info=h('div',{class:'block-footer'},'');
+  const parse=()=>{const out=[];for(const ln of ta.value.split('\n')){const m=/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?\s*[,，:：、\-–—]*\s*(.*)$/.exec(ln.trim());if(m)out.push({date:m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]),title:m[4].trim()})}return out};
+  ta.oninput=()=>info.textContent='识别到 '+parse().length+' 条';
+  const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
+    const items=parse();if(!items.length){toast('没有识别到日期，格式：2025-11-01 标题');return}
+    const have=new Set(S.dates.map(d=>d.date+'|'+(d.title||'')));let k=0;
+    try{for(const it of items){if(have.has(it.date+'|'+it.title))continue;const o={id:uid(),date:it.date,title:it.title,place:'',text:'',photos:[],created:Date.now()+k};await Store.put('date',o);S.dates.push(o);k++}
+      app.popup.close();render();toast('已添加 '+k+' 条，点开每一条可以补照片和文字')}catch(e){toast('添加失败：'+(e.message||e))}
+  })},'添加');
+  popup({title:'批量粘贴日期',right:save,body:h('div',{},list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},ta)))),info,foot('贴上之后，每一条都可以再点开补照片、地点和文字。重复的日期+标题会自动跳过。'))});
+}
+
+/* 约会回放: cinematic auto-play through every date, with music */
+function openDateShow(){
+  const asc=sortDates();if(!asc.length){toast('先记几次见面吧');return}
+  const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=0,timer=0,alive=true,front=0,paused=false,tw=0;
+  Music.start();
+  const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
+  const close=()=>{alive=false;clearTimeout(timer);clearInterval(tw);sh.hidden=true;sh.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open')};
+  sh.replaceChildren(...L,h('div',{class:'veil'}),bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
+  Music.sync();
+  sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
+  document.onkeydown=e=>{if(e.key==='Escape')close()};
+  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent='到今天，我们见过 '+asc.length+' 次';pl.textContent='还有很多次，在路上。';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
+  async function play(){
+    if(i>=asc.length){fin();timer=setTimeout(()=>{i=0;play()},7000);return}
+    const x=asc[i],p=dateParts(x.date),id=(x.photos||[])[0];
+    const u=id?await fetchPhoto('ph',id).catch(()=>null):null;if(!alive)return;
+    const nf=1-front,a=L[nf],b=L[front];a.className='sl k'+Math.floor(Math.random()*3);a.style.backgroundImage=u?'url('+u+')':'';a.classList.toggle('nophoto',!u);void a.offsetWidth;a.classList.add('on');b.classList.remove('on');front=nf;
+    no.textContent='第 '+(i+1)+' 次';dd.textContent=p.y+' · '+pad(p.m)+' · '+pad(p.d);tt.textContent=x.title||'';pl.textContent=x.place?'📍 '+x.place:'';tx.textContent='';
+    const cap=sh.querySelector('.cap');cap.style.animation='none';void cap.offsetWidth;cap.style.animation='';
+    clearInterval(tw);if(x.text)tw=typeText(tx,x.text,60);
+    fill.style.animation='none';void fill.offsetWidth;fill.style.animation='';fill.style.width=((i+1)/asc.length*100)+'%';
+    const nx=asc[i+1],nid=nx&&(nx.photos||[])[0];if(nid)fetchPhoto('ph',nid).catch(()=>{});
+    timer=setTimeout(()=>{if(!paused)next()},Math.max(6000,Math.min(11000,(x.text||'').length*140+4500)));
+  }
+  function next(){clearTimeout(timer);i++;play()}
+  play();
+}

@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/birthday.css">
 <link rel="stylesheet" href="css/story.css">
+<link rel="stylesheet" href="css/dates.css">
 </head>
 <body>
 <div id="app">
@@ -32,12 +33,14 @@
         <div class="toolbar-bg"></div>
         <div class="toolbar-inner">
           <a href="#tab-tl" class="tab-link tab-link-active" data-t="tl"><i class="icon f7-icons">book_fill</i><span class="tabbar-label">时间线</span></a>
+          <a href="#tab-dates" class="tab-link" data-t="dates"><i class="icon f7-icons">heart_circle_fill</i><span class="tabbar-label">见面</span></a>
           <a href="#tab-album" class="tab-link" data-t="album"><i class="icon f7-icons">photo_fill_on_rectangle_fill</i><span class="tabbar-label">相册</span></a>
           <a href="#tab-letters" class="tab-link" data-t="letters"><i class="icon f7-icons">envelope_fill</i><span class="tabbar-label">信</span></a>
         </div>
       </div>
       <div class="tabs">
         <div id="tab-tl" class="page-content tab tab-active"></div>
+        <div id="tab-dates" class="page-content tab"></div>
         <div id="tab-album" class="page-content tab"></div>
         <div id="tab-letters" class="page-content tab"></div>
       </div>
@@ -70,10 +73,13 @@
 <div id="bday" hidden></div>
 <div id="show" hidden></div>
 <div id="story" hidden></div>
+<div id="dshow" hidden></div>
 
 <script src="../vendor/f7/framework7-bundle.min.js"></script>
 <script src="js/core.js"></script>
 <script src="js/photos.js"></script>
+<script src="js/music.js"></script>
+<script src="js/dates.js"></script>
 <script src="js/story.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/birthday.js"></script>
