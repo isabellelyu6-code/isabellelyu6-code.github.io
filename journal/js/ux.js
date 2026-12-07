@@ -35,6 +35,4 @@ addEventListener('pagehide',()=>{try{if(RowCache.db){RowCache.db.close();RowCach
 (function intro(){const a=document.getElementById('app');if(!a||!document.getElementById('lower'))return;let t=0;
   const go=()=>{if(a.hidden){a.classList.remove('intro');return}a.classList.remove('intro');void a.offsetWidth;a.classList.add('intro');clearTimeout(t);t=setTimeout(()=>a.classList.remove('intro'),4000)};
   new MutationObserver(go).observe(a,{attributes:true,attributeFilter:['hidden']});if(!a.hidden)go()})();
-/* pulling the page down past the top (iPhone bounce): keep the journal's search bar where it is instead of letting it ride down with the content */
-(function pinBar(){let on=false;const upd=()=>{const b=document.querySelector('.bar');if(!b)return;const y=scrollY;if(y<0){b.style.transform='translateY('+y+'px)';on=true}else if(on){b.style.transform='';on=false}};addEventListener('scroll',upd,{passive:true})})();
 /*/UX*/
