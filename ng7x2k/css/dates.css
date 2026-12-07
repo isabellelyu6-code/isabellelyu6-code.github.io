@@ -19,3 +19,21 @@
 .us-music{position:fixed;left:10px;top:calc(18px + env(safe-area-inset-top));z-index:7;width:42px;height:42px;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .us-music i{font-size:20px}.us-music.on{background:rgba(255,143,171,.9);color:#1a0d14}
 #dshow .us-music{top:calc(6% + 24px + env(safe-area-inset-top))}
+
+/* 点点回忆 v2：全屏照片 + 安静的底部文字，没有黑边和颗粒 */
+#dshow{background:#120b14}
+#dshow .lb,#dshow .dgrain{display:none}
+#dshow .sl.nophoto{background:radial-gradient(70% 50% at 30% 25%,rgba(255,190,170,.55),transparent 70%),radial-gradient(60% 45% at 85% 70%,rgba(190,110,200,.4),transparent 70%),linear-gradient(170deg,#4a2433,#7a3a4a 55%,#b0576a)}
+#dshow .veil{background:linear-gradient(rgba(0,0,0,.38),transparent 18%,transparent 42%,rgba(18,8,20,.82))}
+#dshow .sbar{left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+#dshow .sbar i{border-radius:2px}
+#dshow .x{top:calc(26px + env(safe-area-inset-top));right:10px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:20px}
+#dshow .us-music{top:calc(26px + env(safe-area-inset-top));left:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16)}
+#dshow .us-music.on{background:rgba(255,255,255,.9);color:#3a1f3d}
+#dshow .cap{display:flex;flex-direction:column;align-items:flex-start;bottom:calc(36px + env(safe-area-inset-bottom));padding:0 24px;max-width:640px}
+#dshow .dn{order:0;font:600 14px sans-serif;letter-spacing:.12em;color:#fff;padding:5px 12px;border:1px solid rgba(255,255,255,.55);border-radius:999px;margin-bottom:14px}
+#dshow .dt2{order:1;font:700 clamp(32px,9vw,46px)/1.25 var(--ser);letter-spacing:.02em}
+#dshow .dd{order:2;font:500 18px sans-serif;letter-spacing:.1em;margin:10px 0 0;color:rgba(255,255,255,.85)}
+#dshow .dp{order:3;font:400 16px sans-serif;letter-spacing:.04em;color:rgba(255,255,255,.75);margin-top:6px}
+#dshow .dx{order:4;font:400 clamp(16px,4.3vw,19px)/1.95 var(--ser);margin-top:14px;color:rgba(255,255,255,.92);max-width:34em}
+#dshow .dn:empty,#dshow .dp:empty,#dshow .dx:empty{display:none}
