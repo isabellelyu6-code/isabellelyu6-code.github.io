@@ -645,7 +645,7 @@ body.editing .vback2{display:none}
 .mquote{margin:14px 0 4px;text-align:left}.mquote .qt{font-size:15px}
 /* phone editor: tools along the bottom (lifted above the keyboard), slim date / partition chips on top */
 @media(max-width:899px){
-  body.editing #editor:not(.entering):not(.leaving) .tools{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:20;justify-content:space-between;border-top:1px solid var(--line);border-bottom:0;padding:4px 10px calc(4px + env(safe-area-inset-bottom))!important}
+  body.editing #editor .tools{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:20;justify-content:space-between;border-top:1px solid var(--line);border-bottom:0;padding:4px 10px calc(4px + env(safe-area-inset-bottom))!important}
   body.editing #editor .sh-top .ed-meta{display:flex;flex-wrap:nowrap;gap:8px}
   body.editing #editor .sh-top .ed-meta>*{flex:0 1 auto;width:auto;min-width:0}
   body.editing #editor .sh-top #edDate{flex:none}
@@ -684,5 +684,6 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 /* phones: the editor's top bar is pinned to the screen (never moves while the text scrolls) */
 @media(max-width:899px){
   body.editing #editor.sheet:not(.entering):not(.leaving){padding-top:var(--edH,48px)}
-  body.editing #editor:not(.entering):not(.leaving) .sh-top{position:fixed;left:0;right:0;top:env(safe-area-inset-top);transform:translateZ(0);padding-top:31px!important}
+  body.editing #editor:not(.entering):not(.leaving) .sh-top{position:fixed;left:0;right:0;top:env(safe-area-inset-top);transform:translateZ(0)}
+  body.editing #editor .sh-top{padding-top:31px!important;flex:none}
 }
