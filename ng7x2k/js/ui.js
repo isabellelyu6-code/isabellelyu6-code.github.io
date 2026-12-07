@@ -87,31 +87,49 @@ function memCard(x){
     x.place&&h('div',{class:'card-footer'},'📍 '+x.place));
   rio.observe(c);return c;
 }
+function storyTitle(){const t=S.story&&S.story.intro&&S.story.intro.title;return !t||/^我们的(第)?一年$/.test(t)?'一路走来':t}
 function renderTop(){
   const top=$('#tlTop'),n=together(),bd=S.bday;
-  const hero=h('div',{class:'us-hero',onclick:e=>burstHearts(e.clientX,e.clientY)},h('div',{class:'k'},'我们在一起的第'),h('div',{class:'n'},n!=null?n:'—'),h('div',{class:'s'},n!=null?ymd3()+' · '+nameOf(0)+' & '+nameOf(1):'去设置里填写在一起的日期'));
+  const num=h('div',{class:'hero-n'},n!=null?'0':'—');
+  const hero=h('div',{class:'hero',onclick:e=>burstHearts(e.clientX,e.clientY)},h('div',{class:'eyebrow'},'TOGETHER · 在一起'),num,h('div',{class:'hero-u'},h('i'),'DAYS',h('i')),h('div',{class:'hero-s'},n!=null?ymd3()+' · '+nameOf(0)+' & '+nameOf(1):'去设置里填写在一起的日期'));
+  if(n!=null)setTimeout(()=>countUp(num,n,1600),30);
+  const cnt=S.story?(S.story.chapters||[]).length:0;
+  const story=h('div',{class:'banner',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'bn-glow'}),h('div',{class:'bn-k'},'THE STORY SO FAR'),h('div',{class:'bn-t'},S.story?storyTitle():'一路走来'),
+    h('div',{class:'bn-s'},S.story?'从第一通电话，到现在 · '+cnt+' 章':(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件')),h('div',{class:'bn-go'},h('span',{},'开始回看'),h('i',{class:'f7-icons'},'arrow_right')));
   const quick=h('div',{class:'us-quick'},
-    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机回忆'),
-    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
-    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
-  const story=h('div',{class:'us-storycard',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},h('div',{class:'ic'},'🎞'),h('div',{style:'flex:1'},h('b',{},S.story?(S.story.intro&&S.story.intro.title)||'我们的一年':'我们的一年'),h('small',{},S.story?'点开，从第一通电话看到现在':(STORY_EDIT?'还没有故事 · 点开新建，或在设置里导入':'还没有导入故事 · 点这里去设置'))),h('i',{class:'f7-icons'},'chevron_right'));
-  top.replaceChildren(...[hero,story,quick,bd&&h('div',{class:'us-bdcard'},'🎂 今天是 '+specialTitle(bd),h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>showBirthday(bd))},'打开'))].filter(Boolean));
+    h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机回忆'),
+    h('a',{class:'button',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'回忆放映'),
+    h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
+  top.replaceChildren(...[hero,story,quick,bd&&h('div',{class:'us-bdcard'},h('span',{},'🎂 今天是 '+specialTitle(bd)),h('a',{class:'button button-small',href:'#',onclick:tap(()=>showBirthday(bd))},'打开'))].filter(Boolean));
+}
+/* one entry on the timeline: a memory or a デート */
+function entryRow(x,isDate,no,fut){
+  const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=x.photos||[];
+  const body=h('div',{class:'er-body'},
+    h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
+    h('div',{class:'er-t'},x.title||fmtDate(x.date)),
+    x.place&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
+    x.text&&h('div',{class:'er-x'},x.text),mosaic(x));
+  const row=h('div',{class:'er'+(ph.length||x.text||x.place?'':' slim')+(isDate?' isdate':'')+(fut?' fut':''),onclick:()=>isDate?openDate(x):openMem(x)},h('div',{class:'er-d'},h('b',{},p.d),h('small',{},wd)),body);
+  rio.observe(row);return row;
 }
 function renderTL(){
-  const box=$('#tlList'),q=S.q.trim().toLowerCase();
-  let ms=sortMem();if(q)ms=ms.filter(x=>[x.title,x.text,x.place,x.date].join(' ').toLowerCase().includes(q));
-  if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'💗'),q?'没有找到相关的回忆':'还没有回忆，点右上角的 ＋ 记下第一笔'));return}
-  const tl=h('div',{class:'timeline'});let cy='',cm='',yEl,mEl;
-  for(const x of ms){
-    const[y,m,d]=(x.date||'0000-00-00').split('-');
-    if(y!==cy){cy=y;cm='';yEl=h('div',{class:'timeline-year'},h('div',{class:'timeline-year-title'},h('span',{},y)));tl.append(yEl)}
-    if(m!==cm){cm=m;mEl=h('div',{class:'timeline-month'},h('div',{class:'timeline-month-title'},h('span',{},+m+' 月')));yEl.append(mEl)}
-    mEl.append(h('div',{class:'timeline-item'},h('div',{class:'timeline-item-date'},+d,h('small',{},+m+'月')),h('div',{class:'timeline-item-divider'}),h('div',{class:'timeline-item-content'},memCard(x))));
+  const box=$('#tlList'),q=S.q.trim().toLowerCase(),dasc=sortDates(),no=new Map(dasc.map((d,i)=>[d.id,i+1])),tdy=todayStr();
+  let ms=S.mem.map(x=>({x,d:0})).concat(S.dates.map(x=>({x,d:1})));
+  if(q)ms=ms.filter(o=>[o.x.title,o.x.text,o.x.place,o.x.date,o.d?'デート 约会 见面':''].join(' ').toLowerCase().includes(q));
+  ms.sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||(b.x.created||0)-(a.x.created||0));
+  if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'♡'),q?'没有找到相关的回忆':'还没有回忆，点右上角的 ＋ 记下第一笔'));return}
+  const wrap=h('div',{class:'tl'});let cy='',cm='';
+  for(const o of ms){
+    const[y,m]=(o.x.date||'0000-00-00').split('-');
+    if(y!==cy){cy=y;cm='';wrap.append(h('div',{class:'er-y'},h('b',{},y),h('i')))}
+    if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[+m]),h('span',{},MCN[+m])))}
+    wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy));
   }
-  box.replaceChildren(tl);
+  box.replaceChildren(wrap);
 }
 function renderAlbum(){
-  const m=$('#tab-album'),ids=[],caps=[];
+  const m=$('#bd-album'),ids=[],caps=[];
   for(const x of sortMem())for(const id of x.photos||[]){ids.push(id);caps.push((x.title?x.title+' · ':'')+fmtDate(x.date))}
   if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'📷'),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
   m.replaceChildren(
@@ -120,7 +138,7 @@ function renderAlbum(){
     h('div',{class:'us-grid',style:'margin-top:12px'},ids.map((id,i)=>photoEl(id,()=>openLB(ids,i,caps)))));
 }
 function renderLetters(){
-  const m=$('#tab-letters'),ls=S.letters.slice().sort((a,b)=>(b.openOn||'')<(a.openOn||'')?-1:1);
+  const m=$('#bd-letters'),ls=S.letters.slice().sort((a,b)=>(b.openOn||'')<(a.openOn||'')?-1:1);
   if(!ls.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'💌'),'还没有信。点右上角的 ＋ 写一封，可以设置「到某一天才能打开」'));return}
   m.replaceChildren(h('div',{class:'list media-list inset list-strong-ios list-outline-ios'},h('ul',{},ls.map(l=>{
     const s=sealed(l),to=nameOf(l.from===0?1:0);
@@ -192,14 +210,14 @@ function openSettings(first){
   draw();
   const notes=h('textarea',{style:'min-height:110px',placeholder:'每行一条，生日页戳气球时随机出现。留空就用默认祝福，可以写你们的小秘密。'},(S.cfg.notes||[]).join('\n'));
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    try{S.cfg.names=[n0.value.trim()||'lrm',n1.value.trim()||'tsl'];S.cfg.since=since.value;S.cfg.specials=sp.filter(s=>/^\d\d-\d\d$/.test(s.md||'')&&s.year);S.cfg.notes=notes.value.split('\n').map(t=>t.trim()).filter(Boolean);S.cfg._seen=true;await saveCfg();app.popup.close();checkSpecial(true);render();toast('已保存')}catch(er){toast('保存失败')}
+    try{S.cfg.names=[n0.value.trim()||'我',n1.value.trim()||'你'];S.cfg.since=since.value;S.cfg.specials=sp.filter(s=>/^\d\d-\d\d$/.test(s.md||'')&&s.year);S.cfg.notes=notes.value.split('\n').map(t=>t.trim()).filter(Boolean);S.cfg._seen=true;await saveCfg();app.popup.close();checkSpecial(true);render();toast('已保存')}catch(er){toast('保存失败')}
   })},'保存');
   popup({title:first?'先看看设置 💗':'设置',right:save,body:h('div',{},
     first&&foot('名字和日期可以改。这些信息和照片一样加密保存，只有你们两个人看得到。'),
     list(row('第一个人',n0),row('第二个人',n1),row('在一起的日期',since)),
     h('div',{class:'block-title'},'生日（到那天整个网站会变成生日派对）'),rows,
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{sp.push({id:uid(),md:'',year:2000,who:0});draw()})},'＋ 添加生日')),
-    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(importStory)},S.story?'重新导入《我们的一年》':'导入《我们的一年》故事文件')),
+    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(importStory)},S.story?'重新导入「一路走来」':'导入「一路走来」故事文件')),
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(openMusicSheet)},'🎵 背景音乐')),
     h('div',{class:'block-title'},'生日小纸条'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes)))),
     h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>{app.popup.close();logout()})},'退出登录')))});
@@ -227,15 +245,18 @@ function bulkImport(){
 /* ---- public hooks used by core.js ---- */
 const UI={
   init(){
-    app=new Framework7({el:'#app',name:'Us',theme:'ios',darkMode:true,touch:{tapHold:false},toast:{closeTimeout:2400},dialog:{buttonOk:'好',buttonCancel:'取消'}});
+    app=new Framework7({el:'#app',name:'App',theme:'ios',darkMode:true,touch:{tapHold:false},toast:{closeTimeout:2400},dialog:{buttonOk:'好',buttonCancel:'取消'}});
     window.app=app;
     $('#btnSettings').onclick=tap(()=>openSettings());
+    $('#btnRefresh').onclick=tap(()=>UI.refresh(true));
+    document.querySelectorAll('.ptr-content').forEach(el=>el.addEventListener('ptr:refresh',()=>{UI.refresh().finally(()=>app.ptr.done(el))}));
     $('#btnAdd').onclick=tap(()=>S.view==='letters'?openLetterEditor():S.view==='dates'?openDate():openMem());
     document.querySelectorAll('.tabbar .tab-link').forEach(a=>a.addEventListener('click',()=>{S.view=a.dataset.t}));
     $('#tab-tl').append(h('div',{id:'tlTop'}),h('form',{class:'searchbar us-search'},h('div',{class:'searchbar-inner'},h('div',{class:'searchbar-input-wrap'},h('input',{type:'search',placeholder:'搜索回忆'}),h('i',{class:'searchbar-icon'}),h('span',{class:'input-clear-button'})))),h('div',{id:'tlList'}));
     const sbEl=$('#tab-tl .searchbar');app.searchbar.create({el:sbEl,customSearch:true,on:{search(sb,q){S.q=q;renderTL()},clear(){S.q='';renderTL()}}});
     app.loginScreen.open('#lock',false);
   },
+  async refresh(manual){const b=$('#btnRefresh i');b&&b.classList.add('spin');try{await loadAll();UI.render();if(manual)toast('已刷新')}catch(e){if(manual)toast('刷新失败，稍后再试')}b&&b.classList.remove('spin')},
   render(){renderTop();renderTL();renderDates();renderAlbum();renderLetters()},
   goLetters(){app.tab.show('#tab-letters');S.view='letters'},
   enter(){UI.render();checkSpecial(true);if(!S.cfg._seen&&!S.mem.length)setTimeout(()=>openSettings(true),600)}

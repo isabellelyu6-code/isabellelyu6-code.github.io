@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>我们的小宇宙</title>
+<title>·</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%97%3C/text%3E%3C/svg%3E">
 <!-- UI framework: Framework7 (MIT), vendored under /vendor/f7. See DESIGN.md -->
 <link rel="stylesheet" href="../vendor/f7/css/framework7-bundle.min.css">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="css/birthday.css">
 <link rel="stylesheet" href="css/story.css">
 <link rel="stylesheet" href="css/dates.css">
-<link rel="stylesheet" href="css/scrap.css">
+<link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
 <div id="app">
@@ -27,25 +27,25 @@
       <div class="navbar">
         <div class="navbar-bg"></div>
         <div class="navbar-inner">
-          <div class="left"><a href="#" class="link icon-only" id="btnSettings" aria-label="设置"><i class="icon f7-icons">gear_alt_fill</i></a></div>
+          <div class="left"><a href="#" class="link icon-only" id="btnSettings" aria-label="设置"><i class="icon f7-icons">gear_alt</i></a><a href="#" class="link icon-only" id="btnRefresh" aria-label="刷新"><i class="icon f7-icons">arrow_clockwise</i></a></div>
           <div class="title" id="navTitle">我们的小宇宙</div>
-          <div class="right"><a href="#" class="link icon-only" id="btnAdd" aria-label="添加"><i class="icon f7-icons">plus_circle_fill</i></a></div>
+          <div class="right"><a href="#" class="link icon-only" id="btnAdd" aria-label="添加"><i class="icon f7-icons">plus</i></a></div>
         </div>
       </div>
       <div class="toolbar tabbar tabbar-icons toolbar-bottom">
         <div class="toolbar-bg"></div>
         <div class="toolbar-inner">
-          <a href="#tab-tl" class="tab-link tab-link-active" data-t="tl"><i class="icon f7-icons">book_fill</i><span class="tabbar-label">时间线</span></a>
-          <a href="#tab-dates" class="tab-link" data-t="dates"><i class="icon f7-icons">heart_circle_fill</i><span class="tabbar-label">见面</span></a>
-          <a href="#tab-album" class="tab-link" data-t="album"><i class="icon f7-icons">photo_fill_on_rectangle_fill</i><span class="tabbar-label">相册</span></a>
-          <a href="#tab-letters" class="tab-link" data-t="letters"><i class="icon f7-icons">envelope_fill</i><span class="tabbar-label">信</span></a>
+          <a href="#tab-tl" class="tab-link tab-link-active" data-t="tl"><i class="icon f7-icons">book</i><span class="tabbar-label">时间线</span></a>
+          <a href="#tab-dates" class="tab-link" data-t="dates"><i class="icon f7-icons">heart</i><span class="tabbar-label">デート</span></a>
+          <a href="#tab-album" class="tab-link" data-t="album"><i class="icon f7-icons">photo_on_rectangle</i><span class="tabbar-label">相册</span></a>
+          <a href="#tab-letters" class="tab-link" data-t="letters"><i class="icon f7-icons">envelope</i><span class="tabbar-label">信</span></a>
         </div>
       </div>
       <div class="tabs">
-        <div id="tab-tl" class="page-content tab tab-active"></div>
-        <div id="tab-dates" class="page-content tab"></div>
-        <div id="tab-album" class="page-content tab"></div>
-        <div id="tab-letters" class="page-content tab"></div>
+        <div id="tab-tl" class="page-content ptr-content tab tab-active"><div class="ptr-preloader"><div class="preloader"></div><div class="ptr-arrow"></div></div></div>
+        <div id="tab-dates" class="page-content ptr-content tab"><div class="ptr-preloader"><div class="preloader"></div><div class="ptr-arrow"></div></div><div id="bd-dates"></div></div>
+        <div id="tab-album" class="page-content ptr-content tab"><div class="ptr-preloader"><div class="preloader"></div><div class="ptr-arrow"></div></div><div id="bd-album"></div></div>
+        <div id="tab-letters" class="page-content ptr-content tab"><div class="ptr-preloader"><div class="preloader"></div><div class="ptr-arrow"></div></div><div id="bd-letters"></div></div>
       </div>
     </div>
   </div>

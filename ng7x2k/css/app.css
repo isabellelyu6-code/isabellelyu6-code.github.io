@@ -1,9 +1,9 @@
 /* ============================================================
-   我们的小宇宙 — app styles
+   app styles
    Rule: build UI with Framework7 components first (navbar, tabbar, list, card,
    timeline, popup, sheet, button, badge, chip...). This file only holds
    (1) design tokens  (2) a few project-specific components, prefixed .us-
-   See ../DESIGN.md
+   See DESIGN.md
    ============================================================ */
 :root{
   --f7-theme-color:#ff5c93;--f7-theme-color-rgb:255,92,147;--f7-theme-color-shade:#f2347a;--f7-theme-color-tint:#ff86b0;

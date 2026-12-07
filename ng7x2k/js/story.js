@@ -1,5 +1,5 @@
 'use strict';
-/* story: 《我们的一年》 cinematic scroll view. Data = S.story (encrypted record, imported from a private JSON file; never stored in the repo).
+/* story: 「一路走来」 cinematic scroll view. Data = S.story (encrypted record, imported from a private JSON file; never stored in the repo).
    Text tokens: {{ME}} = first person's name, {{TA}} = second person's name. */
 /* 制作阶段：STORY_EDIT=true 时，故事页每一页都能编辑文字、换主题、增删章节、插入图片。做完把它改成 false 即可全部关掉。 */
 const STORY_EDIT=true;
@@ -10,7 +10,7 @@ function subst(t){return String(t||'').replace(/\{\{ME\}\}/g,nameOf(0)).replace(
 function daysTo(s){return dayNum(s)-dayNum(todayStr())}
 
 function openStory(start){
-  if(!S.story&&STORY_EDIT){S.story={id:'main',v:1,intro:{kicker:'',title:'我们的一年',sub:''},chapters:[{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']}],voices:[],ending:{kicker:'下一章',title:'未完待续',trip:'2026-12-23',lines:[]}}}
+  if(!S.story&&STORY_EDIT){S.story={id:'main',v:1,intro:{kicker:'',title:'一路走来',sub:''},chapters:[{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']}],voices:[],ending:{kicker:'下一章',title:'未完待续',trip:'2026-12-23',lines:[]}}}
   const D=S.story;
   if(!D||!(D.chapters||[]).length){toast('还没有故事。到「设置」里导入故事文件');return}
   const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');
@@ -25,7 +25,7 @@ function openStory(start){
   const intro=D.intro||{};
   const big=h('div',{class:'big rv',style:'--d:.9s'},'0');
   secs.push({theme:'rose',kind:'intro',el:h('section',{class:'hero'},
-    h('div',{class:'kick rv'},subst(intro.kicker||'')),titleEl(intro.title||'我们的一年'),
+    h('div',{class:'kick rv'},subst(intro.kicker||'')),titleEl(/^我们的(第)?一年$/.test(intro.title||'')?'一路走来':(intro.title||'一路走来')),
     h('div',{class:'sub rv',style:'--d:.5s'},'我们在一起的第'),big,h('div',{class:'sub rv',style:'--d:1.2s'},subst(intro.sub||'')),
     h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.textContent='♡'}});
   /* chapters */
