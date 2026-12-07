@@ -188,7 +188,7 @@ html{background:#fff4ee;min-height:100%}
 body{min-height:100vh;min-height:100dvh}
 #story,#dshow,#show,#bday{box-shadow:0 240px 0 0 #2a1230}
 html:has(body.story-open){background:#2a1230}
-@supports(height:100lvh){#story,#dshow,#show{height:100lvh;bottom:auto}}
+#story,#dshow,#show,#bday{top:0;bottom:auto;height:var(--appH,100vh)}
 
 /* --- home: smaller, calmer --- */
 .hero{padding:20px 20px 2px}
@@ -297,3 +297,6 @@ html.ios .toolbar:before,html.ios .toolbar:after,html.ios .tabbar:before,html.io
 
 html,body{height:var(--appH,100%)}
 #app,#app .views,#app .view,#app .view-main{height:var(--appH,100%)}
+
+#story .pt span{color:rgba(255,226,170,.85);font-size:16px}
+#story{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
