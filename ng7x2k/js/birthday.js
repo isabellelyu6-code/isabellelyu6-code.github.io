@@ -191,6 +191,8 @@ function showBirthday(sp){
     const stats=h('div',{class:'stats'}),nums=[];
     if(n!=null&&n>0){const a=h('b',{},'0');nums.push([a,n]);stats.append(h('div',{},'这一天，我们在一起的第 ',a,' 天 💗'))}
     if(lived>0){const b=h('b',{},'0');nums.push([b,lived]);stats.append(h('div',{},who+' 来到这个世界的第 ',b,' 天 ✨'))}
+    const yr=S.dates.filter(d=>d.date<=occ&&dayNum(occ)-dayNum(d.date)<366).length;
+    if(yr>0){const c=h('b',{},'0');nums.push([c,yr]);stats.append(h('div',{},'这一岁里，一起出去过 ',c,' 次 🌍'))}
     later(()=>nums.forEach(([e,v])=>countUp(e,v,2200)),1500);
     const msg=h('div',{class:'giftmsg',hidden:true},h('small',{},'🎁 最后的惊喜'),h('span'));
     if(sp.gift){later(()=>{msg.hidden=false;typeText(msg.lastChild,sp.gift,60)},3200)}

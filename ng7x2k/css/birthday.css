@@ -89,3 +89,24 @@
 #bday .button-fill{--f7-button-bg-color:linear-gradient(135deg,#ff5c93,#ff9b6b);background:linear-gradient(135deg,#ff5c93,#ff9b6b)}
 #bday .bdclose{width:auto;left:auto;right:12px;padding:0 16px}
 #bday .after{display:flex;flex-direction:column;align-items:center;gap:10px}
+
+/* ---- mobile-first pass: tokens, safe areas, thumb-sized buttons ---- */
+#bday{--serif:-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;--gold:#ffd98a;height:100vh;height:100dvh;box-shadow:0 200px 0 0 #14103a}
+#bday .sc{padding:calc(64px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#bday .wish{font-size:21px}
+#bday .hint,#bday .hint2{font-size:15px}
+#bday .after{width:100%;gap:12px}
+#bday .after .button{width:min(100%,340px);min-width:0;height:50px;line-height:50px;font-size:17px;border-radius:14px}
+#bday .after .button-small{height:44px;line-height:44px;font-size:15px;background:transparent;opacity:.85}
+#bday .bdclose{height:38px;line-height:38px;font-size:15px;border-radius:19px;background:rgba(255,255,255,.22)}
+#bday .stats{font-size:16px;gap:6px}
+#bday .stats b{font-size:22px}
+#bday .chip2{font-size:16px;padding:6px 18px}
+.giftmsg{font-size:18px}
+.giftwrap{width:min(280px,70vw)}
+.cakewrap{width:min(340px,88vw)}
+.memcard.photo{width:min(230px,62vw)}
+.memcard.photo b{font-size:16px}.memcard.photo small{font-size:13px}
+.memcard .note{font-size:18px}
+@media (max-height:700px){.giftwrap{width:min(210px,54vw)}.cakewrap{width:min(280px,76vw)}#bday .t1{font-size:clamp(30px,9vw,48px)}#bday .sc{padding-top:calc(54px + env(safe-area-inset-top))}}
+@media (min-width:700px){#bday .wrap{max-width:560px}#bday .sc{padding-top:84px}}

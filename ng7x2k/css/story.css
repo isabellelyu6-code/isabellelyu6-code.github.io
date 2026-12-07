@@ -1,9 +1,9 @@
 /* 我们的一年 — cinematic story view (#story). Content comes from the encrypted 'story' record. */
-@property --c1{syntax:'<color>';inherits:true;initial-value:#2a1650}
-@property --c2{syntax:'<color>';inherits:true;initial-value:#0e0b1c}
+@property --c1{syntax:'<color>';inherits:true;initial-value:#5a2466}
+@property --c2{syntax:'<color>';inherits:true;initial-value:#2a1230}
 @property --c3{syntax:'<color>';inherits:true;initial-value:#ff5c93}
-#story{position:fixed;inset:0;z-index:14500;background:#0e0b1c;color:#fff;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
-  --c1:#2a1650;--c2:#0e0b1c;--c3:#ff5c93;transition:--c1 1.4s,--c2 1.4s,--c3 1.4s;font-family:var(--us-serif)}
+#story{position:fixed;inset:0;z-index:14500;background:#2a1230;color:#fff;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
+  --c1:#5a2466;--c2:#2a1230;--c3:#ff5c93;transition:--c1 1.4s,--c2 1.4s,--c3 1.4s;font-family:var(--us-serif)}
 #story[hidden]{display:none}
 #story .bgfx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 80% 0%,var(--c1),transparent 60%),radial-gradient(90% 70% at 10% 100%,color-mix(in srgb,var(--c3) 38%,transparent),transparent 65%),var(--c2);z-index:0}
 #story .pt{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
