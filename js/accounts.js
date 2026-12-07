@@ -79,7 +79,7 @@ async function boot(){
 async function enterAccount(acc,key,isNew,quiet){
   S.account=acc;S.key=key;Store=makeEncrypted(await Sys.mkData(acc),key);
   Object.assign(S,{tt:[],trip:null,sites:[],plans:[],work:[],meta:[],ready:false});
-  $('#auth').hidden=true;$('#app').hidden=false;$('#acctBtn').textContent=acc.name+' · 账号';
+  $('#auth').hidden=true;$('#app').hidden=false;
   if(!quiet)$('#sites').innerHTML='<div class="empty"><span class="spin"></span> 正在打开…</div>';
   /* open instantly from this device's copy, then check the cloud in the background */
   let fromCache=false;try{const c=await Promise.all(['sites','plans','work','meta'].map(k=>DB.cached(k)));if(c.every(Array.isArray)&&c[3].length){[S.sites,S.plans,S.work,S.meta]=c;fromCache=true}}catch(e){}

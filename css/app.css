@@ -507,7 +507,7 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .stabs button[aria-selected=true]{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -4px rgba(0,0,0,.5)}
 .stab{display:none}
 #box[data-tab]{min-height:min(82vh,680px)}
-#box[data-tab=look] .stab[data-p=look],#box[data-tab=lay] .stab[data-p=lay],#box[data-tab=text] .stab[data-p=text],#box[data-tab=gen] .stab[data-p=gen]{display:block;animation:fdIn .2s ease-out}
+#box[data-tab=look] .stab[data-p=look],#box[data-tab=lay] .stab[data-p=lay],#box[data-tab=text] .stab[data-p=text],#box[data-tab=acct] .stab[data-p=acct],#box[data-tab=gen] .stab[data-p=gen]{display:block;animation:fdIn .2s ease-out}
 .stab .setg:first-child{border-top:0;padding-top:0;margin-top:0}
 
 

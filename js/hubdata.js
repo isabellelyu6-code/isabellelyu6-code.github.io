@@ -79,7 +79,7 @@ function settingsModal(){
   const lowerRows=order.map((k,i)=>`<div class="mrow"><label><input type="checkbox" data-mod="${k}" ${hid.has(k)?'':'checked'}> ${MODS.find(m=>m[0]===k)[1]}</label><span><button class="ib2" data-up="${k}" ${i?'':'disabled'} aria-label="上移">↑</button><button class="ib2" data-down="${k}" ${i<order.length-1?'':'disabled'} aria-label="下移">↓</button></span></div>`).join('');
   const topRows=MODS.filter(m=>!LOWER.includes(m[0])).map(([k,n])=>`<div class="mrow"><label><input type="checkbox" data-mod="${k}" ${hid.has(k)?'':'checked'}> ${n}</label></div>`).join('');
   modal(`<h3>设置</h3>
-  <div class="stabs" role="tablist"><button data-stab="look" role="tab" aria-selected="${setTab==='look'}">外观</button><button data-stab="lay" role="tab" aria-selected="${setTab==='lay'}">版式</button><button data-stab="text" role="tab" aria-selected="${setTab==='text'}">文字</button><button data-stab="gen" role="tab" aria-selected="${setTab==='gen'}">通用</button></div>
+  <div class="stabs" role="tablist"><button data-stab="look" role="tab" aria-selected="${setTab==='look'}">外观</button><button data-stab="lay" role="tab" aria-selected="${setTab==='lay'}">版式</button><button data-stab="text" role="tab" aria-selected="${setTab==='text'}">文字</button><button data-stab="gen" role="tab" aria-selected="${setTab==='gen'}">通用</button><button data-stab="acct" role="tab" aria-selected="${setTab==='acct'}">账号</button></div>
   <div class="stab" data-p="look">
 <div class="setg"><h4>风格</h4><div class="skinpick"><button data-skin="def" aria-pressed="${(SET.skin||'def')==='def'}"><i style="background:linear-gradient(160deg,#16243a,#0f1a2b);color:#8fd6c0">Aa</i><span>默认</span></button><button data-skin="glass" aria-pressed="${(SET.skin||'def')==='glass'}"><i style="background:radial-gradient(circle at 25% 30%,#7fe0c4aa,transparent 55%),radial-gradient(circle at 80% 70%,#b49cffaa,transparent 55%),#121c2e;color:#fff">◐</i><span>玻璃</span></button><button data-skin="mag" aria-pressed="${(SET.skin||'def')==='mag'}"><i style="background:#111a28;color:#fff;font-family:var(--hf);font-style:italic;font-size:24px;font-weight:900">01</i><span>杂志</span></button><button data-skin="term" aria-pressed="${(SET.skin||'def')==='term'}"><i style="background:#08110d;color:#6dfcb0;font-family:JetBrains Mono,monospace;font-size:15px">&gt;_</i><span>终端</span></button><button data-skin="paper" aria-pressed="${(SET.skin||'def')==='paper'}"><i style="background:#f2ece0 radial-gradient(circle at 1px 1px,rgba(80,60,30,.2) 1px,transparent 0) 0 0/10px 10px;color:#2b2620;font-family:var(--hf)">纸</i><span>纸张</span></button></div><p class="sethint" style="margin:8px 0 0">日记也会一起换。</p></div>
   <div class="setg"><h4>主题色</h4><div class="sw2">${ACCENTS.map(([n,c])=>`<button data-acc="${c}" style="--c:${c}" aria-pressed="${SET.accent===c}" title="${n}"><i></i><span>${n}</span></button>`).join('')}<label class="cust"><input type="color" id="accC" value="${esc(SET.accent)}"><span>自定义</span></label></div></div>
@@ -105,12 +105,15 @@ function settingsModal(){
   <div class="setg"><h4>问候里的名字</h4><input type="text" id="setName" value="${esc(SET.name||'')}" maxlength="20"></div>
 
   </div>
+  <div class="stab" data-p="acct">
+  <div class="setg"><h4>账号</h4><p style="margin:0 0 10px;font-size:15px"><b>${esc(S.account?.name||'')}</b></p><button class="btn line" data-a="acct" type="button">账号设置</button></div>
+  </div>
   <p class="sethint" style="margin:14px 0 0">当前版本 ${buildLabel()}</p><div class="row"><button class="btn line" data-a="upd">检查更新</button><button class="btn line" data-a="log">更新日志</button><button class="btn line sp" data-a="reset">恢复默认</button><button class="btn pri" data-a="no">完成</button></div>`);
   $('#box').classList.add('wide');$('#box').dataset.tab=setTab;
   const re=()=>{const y=$('#box').scrollTop;settingsModal();$('#box').scrollTop=y};
   $('#box').onclick=async e=>{const t=e.target.closest('button,input[type=checkbox]');if(!t)return;const d=t.dataset;
     if(d.stab){setTab=d.stab;try{localStorage.setItem('lyra-stab',setTab)}catch(e){}$('#box').dataset.tab=setTab;$('#box').querySelectorAll('[data-stab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.stab===setTab));$('#box').scrollTop=0;return}
-    if(d.a==='no')return closeModal();if(d.a==='log')return changelog();if(d.a==='upd')return forceUpdate();
+    if(d.a==='no')return closeModal();if(d.a==='acct')return acctModal();if(d.a==='log')return changelog();if(d.a==='upd')return forceUpdate();
     if(d.a==='reset'){SET={...structuredClone(DEF_SET)};saveSettings();renderAll();loadWeather(true);return re()}
     if(d.acc){SET.accent=d.acc;saveSettings();return re()}
     if(d.bg){SET.bg=d.bg;saveSettings();return re()}
