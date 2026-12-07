@@ -116,9 +116,9 @@ function openDateShow(o){
   o=o&&o.from?o:{};const all=sortDates();let asc=o.from?all.filter(d=>d.date>=o.from&&d.date<=o.to):all;if(!asc.length){toast('先记几次见面吧');return}
   const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=Math.max(0,asc.findIndex(d=>d.id===o.at)),timer=0,alive=true,front=0,paused=false,tw=0;
   Music.start();
-  const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
+  const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],stage=h('div',{class:'stage'}),no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
   const close=()=>{alive=false;clearTimeout(timer);clearInterval(sub);clearInterval(tw);sh.hidden=true;sh.replaceChildren();document.onkeydown=null;if($('#story').hidden)document.body.classList.remove('story-open')};
-  sh.replaceChildren(...L,h('div',{class:'veil'}),h('div',{class:'dgrain'}),h('div',{class:'lb t'}),h('div',{class:'lb b'}),bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
+  sh.replaceChildren(...L,h('div',{class:'veil'}),stage,h('div',{class:'dgrain'}),h('div',{class:'lb t'}),h('div',{class:'lb b'}),bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
   Music.sync();
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
@@ -133,14 +133,22 @@ function openDateShow(o){
     return out.slice(0,6);
   };
   let sub=0;
-  const setSlide=u=>{const nf=1-front,a=L[nf],b=L[front];a.className='sl k'+Math.floor(Math.random()*3);a.style.backgroundImage=u?'url('+u+')':'';a.classList.toggle('nophoto',!u);void a.offsetWidth;a.classList.add('on');b.classList.remove('on');front=nf};
+  let slot=0;
+  const SLOTS=[[5,9,-6],[46,5,5],[18,27,3],[50,31,-5],[30,17,-2]];
+  const clearStage=()=>{[...stage.children].forEach(c=>{c.classList.add('out');setTimeout(()=>c.remove(),900)})};
+  const setSlide=u=>{
+    const nf=1-front,a=L[nf],b=L[front];a.className='sl';a.style.backgroundImage=u?'url('+u+')':'';a.classList.toggle('nophoto',!u);void a.offsetWidth;a.classList.add('on');b.classList.remove('on');front=nf;
+    if(!u)return;
+    const sl=SLOTS[slot++%SLOTS.length],c=h('div',{class:'pc',style:'left:'+sl[0]+'%;top:'+sl[1]+'%;--r:'+sl[2]+'deg;--dx:'+(Math.random()*16-8)+'px;--dd:'+(7+Math.random()*4)+'s'},h('b',{style:'background-image:url('+u+')'}));
+    stage.append(c);const live=[...stage.children].filter(x=>!x.classList.contains('out'));if(live.length>4){const o=live[0];o.classList.add('out');setTimeout(()=>o.remove(),900)}
+  };
   async function play(){
     clearInterval(sub);
     if(i>=asc.length){fin();timer=setTimeout(()=>{i=0;play()},7000);return}
     const x=asc[i],p=dateParts(x.date),ids=poolFor(x);
     const urls=await Promise.all(ids.map(id=>fetchPhoto('ph',id).catch(()=>null)));if(!alive)return;
-    const us=urls.filter(Boolean);let k=0;setSlide(us[0]||null);
-    if(us.length>1)sub=setInterval(()=>{k=(k+1)%us.length;if(!paused)setSlide(us[k])},2900);
+    const us=urls.filter(Boolean);let k=0;clearStage();slot=0;setSlide(us[0]||null);
+    if(us.length>1)sub=setInterval(()=>{k=(k+1)%us.length;if(!paused)setSlide(us[k])},2200);
     const sp=dateSpan(x),multi=sp.b>sp.a;
     no.textContent='第 '+(all.indexOf(x)+1)+' 次';dd.textContent=p.y+'.'+pad(p.m)+'.'+pad(p.d)+(multi?' – '+dateParts(sp.b).m+'.'+dateParts(sp.b).d:'');tt.textContent=dateTitle(x);pl.textContent=x.place?'📍 '+x.place:'';tx.textContent='';
     const cap=sh.querySelector('.cap');cap.style.animation='none';void cap.offsetWidth;cap.style.animation='';

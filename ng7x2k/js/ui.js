@@ -256,21 +256,62 @@ function openSettings(first){
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
 }
 
-/* ---- bulk import: group by photo date, one memory per day ---- */
+/* ---- bulk import: read the real shot time (EXIF), put each photo into the matching date; hundreds at once ---- */
+async function shotDay(file){
+  try{
+    const buf=await file.slice(0,262144).arrayBuffer(),v=new DataView(buf);
+    if(v.getUint16(0)===0xFFD8){
+      let o=2;
+      while(o<v.byteLength-4){
+        const mk=v.getUint16(o),len=v.getUint16(o+2);
+        if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966){
+          const t=o+10,le=v.getUint16(t)===0x4949,g16=x=>v.getUint16(x,le),g32=x=>v.getUint32(x,le);
+          const rd=(ifd,want)=>{const n=g16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(g16(e)===want)return{v:g32(e+8),c:g32(e+4)}}return null};
+          const str=(off,c)=>{let r='';for(let i=0;i<c-1;i++)r+=String.fromCharCode(v.getUint8(t+off+i));return r};
+          const i0=t+g32(t+4);let tag=null;
+          const ex=rd(i0,0x8769);
+          if(ex){const x=rd(t+ex.v,0x9003)||rd(t+ex.v,0x9004);if(x)tag=str(x.v,x.c)}
+          if(!tag){const x=rd(i0,0x0132);if(x)tag=str(x.v,x.c)}
+          const m=tag&&/^(\d{4}):(\d\d):(\d\d)/.exec(tag);if(m)return m[1]+'-'+m[2]+'-'+m[3];
+          break;
+        }
+        if((mk&0xFF00)!==0xFF00)break;o+=2+len;
+      }
+    }
+  }catch(e){}
+  return ymd(new Date(file.lastModified||Date.now()));
+}
+const fileKey=f=>f.name+'|'+f.size;
 function bulkImport(){
   const f=h('input',{type:'file',accept:'image/*',multiple:true});
   f.onchange=async()=>{
-    const files=[...f.files];if(!files.length)return;
-    const groups={};for(const x of files){const d=ymd(new Date(x.lastModified||Date.now()));(groups[d]=groups[d]||[]).push(x)}
-    const days=Object.keys(groups).sort(),total=files.length;let done=0;
-    const dlg=app.dialog.progress('正在导入 0/'+total,0);
+    const all=[...f.files];if(!all.length)return;
+    const seen=new Set();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach(k=>seen.add(k)));
+    const files=all.filter(x=>!seen.has(fileKey(x))),skipped=all.length-files.length;
+    if(!files.length){toast('这些照片之前都导入过了');return}
+    const dlg=app.dialog.progress('正在读取拍摄时间…',0);
+    const groups={};let k=0;
+    for(const x of files){const d=await shotDay(x);(groups[d]=groups[d]||[]).push(x);if(++k%20===0)dlg.setProgress(Math.round(k/files.length*20))}
+    const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0;
     try{
       for(const d of days){
-        const ids=[];for(const file of groups[d]){ids.push(await uploadPhoto(file));done++;dlg.setProgress(Math.round(done/total*100));dlg.setTitle('正在导入 '+done+'/'+total)}
-        const o={id:uid(),date:d,title:'',text:'',place:'',who:2,photos:ids,created:Date.now()};await Store.put('mem',o);S.mem.push(o);
+        const list=groups[d],ids=[];
+        for(let i=0;i<list.length;i+=3){
+          const part=await Promise.all(list.slice(i,i+3).map(uploadPhoto));ids.push(...part);done+=part.length;
+          dlg.setProgress(20+Math.round(done/total*80));dlg.setTitle('正在导入 '+done+'/'+total+'（请保持屏幕常亮）');
+        }
+        const srcs=list.map(fileKey);
+        const hit=S.dates.find(x=>{const sp=dateSpan(x);return d>=sp.a&&d<=sp.b});
+        if(hit){hit.photos=(hit.photos||[]).concat(ids);hit.srcs=(hit.srcs||[]).concat(srcs);await Store.put('date',hit);toDates+=ids.length}
+        else{
+          const mm=S.mem.find(x=>x.date===d);
+          if(mm){mm.photos=(mm.photos||[]).concat(ids);mm.srcs=(mm.srcs||[]).concat(srcs);await Store.put('mem',mm)}
+          else{const o={id:uid(),date:d,title:'',text:'',place:'',who:2,photos:ids,srcs,created:Date.now()};await Store.put('mem',o);S.mem.push(o)}
+          toNew+=ids.length;
+        }
       }
-      dlg.close();render();toast('导入完成：'+total+' 张');
-    }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留）')}
+      dlg.close();render();toast('导入 '+total+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped?'；跳过已导入 '+skipped+' 张':''));
+    }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留，重新选一次会自动跳过）')}
   };
   f.click();
 }

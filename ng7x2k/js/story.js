@@ -33,14 +33,18 @@ function openStory(start){
     const lines=(c.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.5+i*.45)+'s'},subst(t)));
     let qEl=null,qt=null;
     if(c.quote){qt=h('div',{class:'t'});qEl=h('div',{class:'q rv',style:'--d:'+(.7+lines.length*.45)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
-    const pols=h('div',{class:'pols'});
+    const ids=[...(c.imgs||[])];
+    if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}
+    let mq=null;
+    if(ids.length){let run=ids.slice(0,10);while(run.length<5)run=run.concat(ids.slice(0,10));
+      const card=(id,i)=>{const b=h('b');fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc',style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px'},b)};
+      mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
     const rng=c.from?{from:c.from,to:c.to||c.from}:null;
     const ds=rng?sortDates().filter(d=>d.date>=rng.from&&d.date<=rng.to&&d.date<=todayStr()):[];
     const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({from:rng.from,to:rng.to}))},'回忆'):null;
-    const el=h('section',{},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,qEl,cds,pols);
+    const el=h('section',{},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       if(qt&&!qt.dataset.done){qt.dataset.done=1;timers.push(setTimeout(()=>{if(alive)typeText(qt,subst(c.quote.text),55)},(1.2+lines.length*.45)*1000))}
-      if(!pols.dataset.done){pols.dataset.done=1;const ids=[...(c.imgs||[])];if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}ids.slice(0,4).forEach((id,i)=>{const b=h('b');pols.append(h('div',{class:'pol',style:`left:${[40,0,60,10][i]}px;top:${i*52}px;--r:${[6,-8,10,-4][i]}deg;transition-delay:${.6+i*.3}s`},b));fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{})})}
     }});
   }
   /* voices */
