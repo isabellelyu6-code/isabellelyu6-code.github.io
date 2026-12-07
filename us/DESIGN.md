@@ -54,3 +54,6 @@
 ## 「见面」页与音乐
 - `js/dates.js`：每次见面一条加密记录（kind `date`）：日期、标题、地点、文字、照片。支持「批量粘贴」整份日期清单，和全屏「约会回放」（Ken Burns + 逐字文字 + 进度条）。
 - `js/music.js`：内置 WebAudio 即兴轻柔钢琴（原创，无版权问题）；也可上传自己的歌（≤14MB，分块加密存 kind `au`）。浏览器需要点击才能出声。
+
+## 手账 (scrapbook) language — css/scrap.css (loaded last)
+No pill / fully rounded rectangles anywhere. Use: cream paper (`--paper`) with grain, washi tape (`.tape`, clip-path zigzag), postmarks (`.dt-pm`), polaroids (`.dt-pola`, `.dpola`), ticket stubs with perforation (CSS mask), uneven corners (`--cut`), hard offset shadows on stickers, handwritten titles (`--us-hand`, Kaiti). Popups use `popup-tablet-fullscreen` so iPad has no dark frame; wide screens centre content at ≤720px (见面 grid goes 2/3 columns). Devices resync on focus/visibility and every 60s (main.js) besides Supabase realtime.

@@ -9,7 +9,7 @@ const list=(...li)=>h('div',{class:'list list-strong-ios list-outline-ios inset'
 const row=(label,input,sel)=>h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-title item-label'},label),h('div',{class:'item-input-wrap'+(sel?' input-dropdown-wrap':'')},input)));
 const foot=t=>h('div',{class:'block-footer'},t);
 function popup({title,body,right,cls,left}){
-  const el=h('div',{class:'popup '+(cls||'')},h('div',{class:'page'},
+  const el=h('div',{class:'popup popup-tablet-fullscreen '+(cls||'')},h('div',{class:'page'},
     h('div',{class:'navbar'},h('div',{class:'navbar-bg'}),h('div',{class:'navbar-inner'},
       h('div',{class:'left'},left||h('a',{class:'link popup-close',href:'#'},'取消')),
       h('div',{class:'title'},title),h('div',{class:'right'},right||null))),

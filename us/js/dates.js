@@ -4,27 +4,39 @@ const sortDates=()=>S.dates.slice().sort((a,b)=>(a.date||'').localeCompare(b.dat
 const dateParts=s=>{const[y,m,d]=(s||'0000-00-00').split('-');return{y,m:+m,d:+d}};
 const MON=['','JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
+const MCN=['','一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],WD=['周日','周一','周二','周三','周四','周五','周六'];
+const TILT=[-1.4,1.1,-.7,1.5,-1.9,.8];
+function nextTrip(){const t=(S.story&&S.story.ending&&S.story.ending.trip)||'2026-12-23',d=dayNum(t)-dayNum(todayStr());return d>=0?{d,t}:null}
 function renderDates(){
-  const box=$('#tab-dates'),asc=sortDates(),n=asc.length;
-  const last=asc[n-1],since=last?dayNum(todayStr())-dayNum(last.date):null;
-  const hero=h('div',{class:'dt-hero'},h('div',{class:'k'},'我们一起去过 · 见过'),h('div',{class:'n'},String(n)),h('div',{class:'s'},n?('次 · 最近一次是 '+(since<=0?'今天':since+' 天前')):'次 · 点右上角 ＋ 记下第一次'));
-  const actions=h('div',{class:'us-quick',style:'padding-top:12px'},
-    h('a',{class:'button button-fill button-round',href:'#',onclick:tap(openDateShow)},h('i',{class:'f7-icons'},'play_fill'),'约会回放'),
+  const box=$('#tab-dates'),asc=sortDates(),tdy=todayStr(),n=asc.filter(d=>d.date<=tdy).length;
+  const last=asc.filter(d=>d.date<=tdy).pop(),since=last?dayNum(todayStr())-dayNum(last.date):null,nt=nextTrip();
+  const pass=h('div',{class:'dt-pass'},
+    h('div',{class:'pp-main'},h('small',{},'ADMIT TWO · 我们的见面'),h('div',{class:'pp-row'},h('b',{class:'pp-n'},String(n)),h('span',{class:'pp-u'},'次相见')),
+      h('div',{class:'pp-s'},n?('最近一次 '+(since<=0?'就是今天':since+' 天前')+' · '+fmtDate(last.date)):'点右上角 ＋ 记下第一次')),
+    h('div',{class:'pp-stub'},h('i',{class:'pp-bar'}),h('small',{},'No.'+String(n).padStart(4,'0'))),
+    h('div',{class:'pp-stamp'},'FOREVER'));
+  const trip=nt&&h('div',{class:'dt-next'},h('span',{class:'jet'},'✈'),h('div',{},h('small',{},'下一站'),h('b',{},nt.d===0?'今天出发！':'还有 '+nt.d+' 天，北欧见')),h('i',{class:'trail'}));
+  const actions=h('div',{class:'us-quick',style:'padding-top:14px'},
+    h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(openDateShow)},h('i',{class:'f7-icons'},'play_fill'),'约会回放'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(dedupeDates)},h('i',{class:'f7-icons'},'doc_on_doc'),'去重'),
     h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(openMusicSheet)},h('i',{class:'f7-icons'},'music_note'),'音乐'));
-  if(!n){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},'🎟'),'把你们每一次见面都记下来：日期、地点、一两张照片。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
-  const list=h('div',{class:'dt-list'});
-  asc.slice().reverse().forEach((x,k)=>{
-    const no=n-k,p=dateParts(x.date),ps=(x.photos||[]).slice(0,2);
-    const card=h('div',{class:'dt-item',onclick:()=>openDate(x)},
-      h('div',{class:'dt-date'},h('b',{},p.d),h('small',{},MON[p.m]+' '+String(p.y).slice(2))),
-      h('div',{class:'dt-dot'}),
-      h('div',{class:'dt-card'},h('div',{class:'dt-no'},'第 '+no+' 次'),h('div',{class:'dt-title'},x.title||fmtDate(x.date)),x.place&&h('div',{class:'dt-place'},'📍 '+x.place),x.text&&h('div',{class:'dt-text'},x.text),
-        ps.length?h('div',{class:'dt-ph n'+ps.length},ps.map((id,i)=>photoEl(id,e=>{e.stopPropagation();openLB(x.photos,i,x.photos.map(()=>x.title||fmtDate(x.date)))}))):null));
-    list.append(card);rio.observe(card);
+  const head=h('div',{class:'dt-head'},pass,trip,actions);
+  if(!asc.length){box.replaceChildren(head,h('div',{class:'us-empty'},h('div',{class:'e'},'🎟'),'把你们每一次见面都记下来：日期、地点、一两张照片。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
+  const wrap=h('div',{class:'dt-wrap'});let cur='',grid=null,k=0;
+  asc.slice().reverse().forEach((x,idx)=>{
+    const no=asc.length-idx,fut=x.date>tdy,p=dateParts(x.date),key=p.y+'-'+p.m;
+    if(key!==cur){cur=key;k=0;wrap.append(h('div',{class:'dt-mh'},h('span',{},p.y+' · '+MCN[p.m]),h('i',{class:'sq'})));grid=h('div',{class:'dt-grid'});wrap.append(grid)}
+    const wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ps=(x.photos||[]).slice(0,2),r=TILT[(idx)%TILT.length];
+    const card=h('div',{class:'dt-item','style':'--r:'+r+'deg;--dx:'+((idx%2)?'10px':'-6px')},
+      h('div',{class:'dt-ticket',onclick:()=>openDate(x)},
+        h('div',{class:'dt-stub'},h('b',{},p.d),h('small',{},MON[p.m]),h('em',{},wd)),
+        h('div',{class:'dt-body'},h('div',{class:'dt-no'},fut?'✈ 即将出发':'第 '+no+' 次'),h('div',{class:'dt-title'},x.title||fmtDate(x.date)),x.place&&h('div',{class:'dt-place'},'📍 '+x.place),x.text&&h('div',{class:'dt-text'},x.text)),
+        h('div',{class:'dt-pm'},h('span',{},String(p.m).padStart(2,'0')+'·'+String(p.d).padStart(2,'0')),h('small',{},'♥ 见面'))),
+      ps.length?h('div',{class:'dt-polas n'+ps.length},ps.map((id,i)=>h('div',{class:'dt-pola',style:'--pr:'+(i?4:-3.5)+'deg'},h('i',{class:'tape'}),photoEl(id,e=>{e.stopPropagation();openLB(x.photos,i,x.photos.map(()=>x.title||fmtDate(x.date)))})))):null);
+    grid.append(card);rio.observe(card);k++;
   });
-  box.replaceChildren(hero,actions,list);
+  box.replaceChildren(head,wrap);
 }
 
 function openDate(x){
@@ -72,9 +84,9 @@ function openDateShow(){
   const asc=sortDates();if(!asc.length){toast('先记几次见面吧');return}
   const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=0,timer=0,alive=true,front=0,paused=false,tw=0;
   Music.start();
-  const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
+  const pola=h('div',{class:'dpola'},h('i',{class:'tape'}),h('div',{class:'dph'}),h('div',{class:'dwr'})),L=[h('div',{class:'sl'}),h('div',{class:'sl'})],no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
   const close=()=>{alive=false;clearTimeout(timer);clearInterval(tw);sh.hidden=true;sh.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open')};
-  sh.replaceChildren(...L,h('div',{class:'veil'}),bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
+  sh.replaceChildren(...L,h('div',{class:'veil'}),h('div',{class:'dfloat'},'♥','✦','♥','✦','♥'),pola,bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
   Music.sync();
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
@@ -84,6 +96,7 @@ function openDateShow(){
     const x=asc[i],p=dateParts(x.date),id=(x.photos||[])[0];
     const u=id?await fetchPhoto('ph',id).catch(()=>null):null;if(!alive)return;
     const nf=1-front,a=L[nf],b=L[front];a.className='sl k'+Math.floor(Math.random()*3);a.style.backgroundImage=u?'url('+u+')':'';a.classList.toggle('nophoto',!u);void a.offsetWidth;a.classList.add('on');b.classList.remove('on');front=nf;
+    pola.classList.toggle('none',!u);pola.querySelector('.dph').style.backgroundImage=u?'url('+u+')':'';pola.querySelector('.dwr').textContent=p.m+'.'+p.d;pola.style.setProperty('--r',(Math.random()*9-4.5).toFixed(1)+'deg');pola.classList.remove('go');void pola.offsetWidth;pola.classList.add('go');
     no.textContent='第 '+(i+1)+' 次';dd.textContent=p.y+' · '+pad(p.m)+' · '+pad(p.d);tt.textContent=x.title||'';pl.textContent=x.place?'📍 '+x.place:'';tx.textContent='';
     const cap=sh.querySelector('.cap');cap.style.animation='none';void cap.offsetWidth;cap.style.animation='';
     clearInterval(tw);if(x.text)tw=typeText(tx,x.text,60);
