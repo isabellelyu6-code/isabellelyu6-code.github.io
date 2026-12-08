@@ -29,14 +29,13 @@ function openBirthdayEditor(start,fromSettings){
     const gmsg=h('div',{class:'bde-gift'});
     const refresh=()=>{
       const i=info(s),age=i?i.age:null;
-      card.replaceChildren(h('div',{class:'bde-t1'},'Happy Birthday'),h('div',{class:'bde-t2'},nameOf(s.who)+(age?' · '+age+' 岁生日快乐':' 的生日')),
-        h('div',{class:'bde-cdl'},(age?String(age):'?').split('').map((d,k)=>h('span',{style:'background:'+CAND[k%4]},h('i'),d))));
+      card.replaceChildren(h('div',{class:'bde-t1'},okMd(s)?(+s.md.slice(0,2))+' 月 '+(+s.md.slice(3))+' 日':'生日'),h('div',{class:'bde-num'},age?String(age):'—'),h('div',{class:'bde-t2'},nameOf(s.who)+'，生日快乐'));
       days.textContent=i?(i.days===0?'就是今天':'还有 '+i.days+' 天 · '+i.occ.replace(/-/g,'.')):'填好生日，这里会显示倒计时';
-      /* 这一岁的气球：一岁一个，偶数位优先放照片，其余是小纸条 */
+      /* 这一岁的小卡片：一岁一张，偶数位优先放照片，其余是小纸条 */
       const n=age||0,np=Math.min(allPhotos().length,Math.ceil(n/2)),nn=Math.max(0,n-np),pool=(noteList()||DEFAULT_NOTES).length;
       bal.replaceChildren(...Array.from({length:n},(_,k)=>h('i',{class:(k%2===0&&Math.floor(k/2)<np)?'ph':'nt'})));
-      balTxt.textContent=n?n+' 个气球：'+np+' 张照片 + '+nn+' 条小纸条'+(nn>pool?'（纸条不够，会重复出现）':''):'';
-      gmsg.replaceChildren(h('small',{},'最后的惊喜'),h('span',{},s.gift||'（还没写，生日页最后就不会出现这一块）'));
+      balTxt.textContent=n?n+' 张卡片：'+np+' 张照片 + '+nn+' 条小纸条'+(nn>pool?'（纸条不够，会重复出现）':''):'';
+      gmsg.replaceChildren(h('small',{},'最后的惊喜'),h('span',{},s.gift||'（还没写，结尾就不会出现这一块）'));
       gmsg.classList.toggle('empty',!s.gift);
     };
     body.append(card,days,h('div',{class:'bde-prev'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(async()=>{if(!okMd(s)||!s.year){toast('先填好生日日期');return}await flush();window.bdBack=()=>openBirthdayEditor(sel,fromSettings);p.close();setTimeout(()=>showBirthday(prep(s,true)),350)})},h('i',{class:'f7-icons'},'play_circle'),'整页预览')));
@@ -48,10 +47,10 @@ function openBirthdayEditor(start,fromSettings){
 
     /* 惊喜 */
     const gift=h('textarea',{maxlength:120,placeholder:'比如：礼物藏在背包夹层里',oninput:e=>{s.gift=e.target.value;later();refresh()}},s.gift||'');
-    body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),gmsg,foot('放完烟花、拼出照片爱心之后，会一个字一个字打出来。'));
+    body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),gmsg,foot('翻完所有卡片，最后一页会一个字一个字打出来。'));
 
     /* 气球 */
-    body.append(h('div',{class:'st-h'},'这一岁的气球'),h('div',{class:'bde-box'},bal,balTxt,h('div',{class:'bde-lg'},h('span',{class:'ph'},'照片'),h('span',{class:'nt'},'小纸条'))),foot('一岁一个气球，戳破就会飘出一张照片或一条小纸条。照片是随机从相册里挑的。'));
+    body.append(h('div',{class:'st-h'},'这一岁的小卡片'),h('div',{class:'bde-box'},bal,balTxt,h('div',{class:'bde-lg'},h('span',{class:'ph'},'照片'),h('span',{class:'nt'},'小纸条'))),foot('一岁一张，翻到的是一张照片或一条小纸条。照片是随机从相册里挑的。'));
 
     /* 小纸条（两个人的生日共用） */
     const ns=noteList(),cur=ns||[],nbox=h('div',{class:'bde-notes'});

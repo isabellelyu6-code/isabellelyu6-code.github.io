@@ -106,7 +106,7 @@ function renderTop(){
   const nt=nextTrip();if(nt)chips.push({d:nt.d,t:'北欧',e:'✈️'});
   chips.sort((a,b)=>a.d-b.d);
   const cd=chips.length&&h('div',{class:'cd'},...chips.map(c=>h('div',{class:'cd-i'+(c.d===0?' now':''),onclick:()=>{if(c.sp)showBirthday(prep(c.sp,c.d!==0))}},h('span',{class:'cd-e'},c.e),h('span',{class:'cd-t'},c.t),h('b',{},c.d===0?'今天':c.d+' 天'))));
-  const bdc=bd&&h('div',{class:'us-bdcard',onclick:()=>showBirthday(bd)},h('span',{},'🎂 今天是 '+specialTitle(bd)),h('b',{},'打开 ›'));
+  const bdc=bd&&h('div',{class:'us-bdcard',onclick:()=>showBirthday(bd)},h('span',{},'今天是 '+specialTitle(bd)),h('b',{},'打开 ›'));
   const pool=dailyPool();let note=null;
   if(pool.length){
     if(dlK==null)dlK=dayNum(tdy)%pool.length;
