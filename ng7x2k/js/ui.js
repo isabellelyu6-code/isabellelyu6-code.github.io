@@ -251,9 +251,29 @@ function openSettings(first){
     first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
     ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
     ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('music_note','背景音乐',null,openMusicSheet)))),
+    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
     ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
+}
+
+/* 住在一起以来的照片：全都放进同一条「同居」记录，不按天拆开 */
+function liveRec(){return S.dates.find(x=>x.date===liveStart()&&/同居/.test(x.title||''))||sortDates().find(x=>/同居/.test(x.title||''))||null}
+function mergeLive(){
+  const lv=liveStart(),rec=liveRec();
+  if(!lv||!rec){toast('先在「见面」里记一条标题带「同居」的日期');return}
+  const td=todayStr(),cand=S.mem.filter(m=>m.date>=lv&&m.date<=td&&!m.title&&!m.text&&!m.place&&(m.photos||[]).length);
+  if(!cand.length){toast('没有需要合并的：已经在一起了');return}
+  const n=cand.reduce((a,m)=>a+m.photos.length,0);
+  app.dialog.confirm('把 '+lv.replace(/-/g,'.')+' 以来按天分开的 '+cand.length+' 天、共 '+n+' 张照片，合到「'+dateTitle(rec)+'」这一条里？','合并照片',async()=>{
+    const dlg=app.dialog.progress('合并中…');
+    try{
+      rec.photos=(rec.photos||[]).concat(...cand.map(m=>m.photos));rec.srcs=(rec.srcs||[]).concat(...cand.map(m=>m.srcs||[]));
+      await Store.put('date',rec);
+      for(const m of cand)await Store.del('mem',m.id);
+      const ids=new Set(cand.map(m=>m.id));S.mem=S.mem.filter(m=>!ids.has(m.id));
+      dlg.close();render();toast('已合并 '+n+' 张');
+    }catch(e){dlg.close();render();toast('合并出错：'+(e.message||e))}
+  });
 }
 
 /* ---- bulk import: read the real shot time (EXIF), put each photo into the matching date; hundreds at once ---- */
@@ -301,7 +321,7 @@ function bulkImport(){
           dlg.setProgress(20+Math.round(done/total*80));dlg.setTitle('正在导入 '+done+'/'+total+'（请保持屏幕常亮）');
         }
         const srcs=list.map(fileKey);
-        const hit=S.dates.find(x=>{const sp=dateSpan(x);return d>=sp.a&&d<=sp.b});
+        const hit=S.dates.find(x=>{const sp=dateSpan(x);return d>=sp.a&&d<=sp.b})||((lv=>lv&&d>=lv&&d<=todayStr()?liveRec():null)(liveStart()));
         if(hit){hit.photos=(hit.photos||[]).concat(ids);hit.srcs=(hit.srcs||[]).concat(srcs);await Store.put('date',hit);toDates+=ids.length}
         else{
           const mm=S.mem.find(x=>x.date===d);
