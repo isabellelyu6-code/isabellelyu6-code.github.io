@@ -4,14 +4,18 @@
 /* 制作阶段：STORY_EDIT=true 时，故事页每一页都能编辑文字、换主题、增删章节、插入图片。做完把它改成 false 即可全部关掉。 */
 const STORY_EDIT=true;
 const THEMES={dusk:['#3b1f6b','#0e0b1c','#b98bff'],rose:['#6b1f4d','#170a1a','#ff5c93'],snow:['#1d3b63','#0a1020','#9fd8ff'],night:['#12204f','#05060f','#6f8cff'],spring:['#1f5a46','#0a1612','#9be07a'],sakura:['#7a2a55','#1a0b17','#ffb3d1'],warm:['#6b3a14','#160d08','#ffc470'],sky:['#1b4a78','#081420','#7fd0ff'],london:['#3a2a55','#0f0a18','#ff8fb1'],gold:['#6b4f14','#160f05','#ffd98a'],aurora:['#0b4a45','#04080f','#3dffb0']};
-/* 相纸自动慢慢滚，也可以用手左右拖；手一碰就停，松开几秒后继续，首尾无缝循环 */
+/* 相纸自动慢慢滚，也可以用手左右拖；手一碰就停，松开几秒后继续；滚到头停一下，淡出回到开头。
+   只放一份卡片（不再复制多份），缩略图只在靠近屏幕时才加载、走远了就释放，照片再多也不卡 */
 const rolls=new Set();let rollOn=false,rollT=0;
-function autoRoll(mq,n){
-  const st={el:mq,n,pos:null,last:0};rolls.add(st);
+const lazyIO=new IntersectionObserver(es=>{for(const e of es){const el=e.target,b=el.firstChild;
+  if(e.isIntersecting){if(el._on)continue;el._on=1;fetchPhoto('th',el.dataset.id).then(u=>{if(u&&el._on)b.style.backgroundImage='url('+u+')'}).catch(()=>{})}
+  else if(el._on){el._on=0;b.style.backgroundImage=''}}},{rootMargin:'0px 520px 0px 520px'});
+function autoRoll(mq){
+  const st={el:mq,pos:null,last:0,endAt:0};rolls.add(st);
   const stamp=()=>{st.last=performance.now()};
   ['touchstart','touchmove','touchend','wheel','pointerdown'].forEach(e=>mq.addEventListener(e,stamp,{passive:true}));
-  mq.addEventListener('touchstart',()=>{st.held=true;mq.classList.add('held')},{passive:true});
-  mq.addEventListener('touchend',()=>{st.held=false;stamp();setTimeout(()=>mq.classList.remove('held'),2600)},{passive:true});
+  mq.addEventListener('touchstart',()=>{st.held=true},{passive:true});
+  mq.addEventListener('touchend',()=>{st.held=false;stamp()},{passive:true});
   mq.addEventListener('touchcancel',()=>{st.held=false;stamp()},{passive:true});
   if(!rollOn){rollOn=true;rollT=performance.now();requestAnimationFrame(rollTick)}
 }
@@ -21,17 +25,17 @@ function rollTick(t){
     const el=st.el;
     if(!el.isConnected){if(st.seen)rolls.delete(st);continue}
     st.seen=true;
-    const c=el.querySelector('.mc:nth-child(1)'),c2=el.querySelector('.mc:nth-child('+(st.n+1)+')');
-    if(!c||!c2)continue;
-    const per=c2.offsetLeft-c.offsetLeft;if(per<=0)continue;
-    if(st.pos===null){el.scrollLeft=per*2;st.pos=per*2}
-    const idle=!st.held&&t-st.last>=2600;
-    if(idle){const sl=el.scrollLeft;
-      if(sl<per){el.scrollLeft=sl+per;st.pos=sl+per}
-      else if(sl>=per*3){el.scrollLeft=sl-per;st.pos=sl-per}}
     const r=el.getBoundingClientRect();
-    if(r.bottom<0||r.top>innerHeight||st.held||t-st.last<2600){st.pos=el.scrollLeft;continue}
-    st.pos+=dt*.033;el.scrollLeft=st.pos;
+    if(r.bottom<0||r.top>innerHeight||r.width===0){st.pos=null;continue}
+    if(st.held||t-st.last<2600){st.pos=el.scrollLeft;continue}
+    if(st.pos===null)st.pos=el.scrollLeft;
+    const max=el.scrollWidth-el.clientWidth;if(max<=4)continue;
+    if(st.pos>=max-1){
+      if(!st.endAt)st.endAt=t;
+      if(t-st.endAt>1600&&!st.rw){st.rw=1;const tr=el.firstChild;tr.style.opacity=0;setTimeout(()=>{el.scrollLeft=0;st.pos=0;st.endAt=0;tr.style.opacity='';st.rw=0},420)}
+      continue}
+    if(st.rw)continue;
+    st.pos=Math.min(max,st.pos+dt*.033);el.scrollLeft=st.pos;
   }
   if(rolls.size)requestAnimationFrame(rollTick);else rollOn=false;
 }
@@ -76,10 +80,11 @@ function openStory(start){
     ids.sort((a,b)=>(dayBy[a]||'').localeCompare(dayBy[b]||''));
     let mq=null;
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
-    if(ids.length){const pick=ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
+    if(ids.length){
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];const el=h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note));
+        if(ids.length<=3){fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{})}else lazyIO.observe(el);return el};
       if(ids.length<=3){mq=h('div',{class:'mq static rv',style:'--d:.8s;--n:'+ids.length},h('div',{class:'mq-t'},ids.map(card)))}
-      else{mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}}
+      else{mq=h('div',{class:'mq rv'+(ids.length>8?' many':''),style:'--d:.8s'},h('div',{class:'mq-t'},ids.map(card)));autoRoll(mq)}}
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);

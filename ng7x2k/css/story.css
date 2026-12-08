@@ -109,3 +109,8 @@
 #story .mq.static{overflow:hidden;touch-action:pan-y;-webkit-mask-image:none;mask-image:none}
 #story .mq.static .mq-t{width:auto;justify-content:center;gap:14px;padding:0 16px}
 #story .mq.static .mc{width:min(124px,calc((100vw - 32px - 14px*(var(--n) - 1))/var(--n)))}
+
+/* 照片多的时候：去掉每张卡片各自的摇摆动画和合成层，只保留一份卡片 */
+#story .mq.many .mc{animation:none;will-change:auto;transform:translateY(var(--y)) rotate(var(--r));box-shadow:0 6px 12px rgba(0,0,0,.35)}
+#story .mq-t{transition:opacity .4s}
+#story .mq .mc{contain:layout style}
