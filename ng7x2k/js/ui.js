@@ -264,7 +264,7 @@ function openSettings(first){
     first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
     ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
     ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('arrow_right_arrow_left','合并某天的照片','比如 6.9 并到 6.10',()=>{app.popup.close();setTimeout(movePhotos,350)}),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
+    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',()=>{app.popup.close();setTimeout(importLetters,350)}),item('arrow_right_arrow_left','合并某天的照片','比如 6.9 并到 6.10',()=>{app.popup.close();setTimeout(movePhotos,350)}),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
     ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
 }
@@ -299,6 +299,26 @@ function movePhotos(){
   })},'合并'),body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'把「从」那天单独放着的照片，全部并到「到」那天。那天有约会就进约会里，没有就进那天的回忆。'),h('div',{class:'list inset st-list'},h('ul',{},
     h('li',{},h('div',{class:'item-content'},h('div',{class:'item-inner'},h('div',{class:'item-title'},'从'),h('div',{class:'item-after'},a)))),
     h('li',{},h('div',{class:'item-content'},h('div',{class:'item-inner'},h('div',{class:'item-title'},'并到'),h('div',{class:'item-after'},b)))))))});
+}
+/* 导入信件：选一个 json 文件，里面每一封变成一个信封（已有的不会重复） */
+function importLetters(){
+  const f=h('input',{type:'file',accept:'application/json,.json'});
+  f.onchange=async()=>{
+    const file=f.files[0];if(!file)return;
+    try{
+      const arr=JSON.parse(await file.text());if(!Array.isArray(arr)||!arr.length)throw new Error('文件里没有信');
+      const key=l=>(l.from===1?1:0)+'|'+(l.title||'')+'|'+(l.text||'').slice(0,30);
+      const have=new Set(S.letters.map(key));let n=0,sk=0;
+      const dlg=app.dialog.progress('正在放进信封…');
+      try{for(const x of arr){
+        const o={id:uid(),from:x.from===1?1:0,title:x.title||'',text:x.text||'',openOn:x.openOn||'',created:x.created||Date.now()};
+        if(have.has(key(o))){sk++;continue}
+        await Store.put('letter',o);S.letters.push(o);have.add(key(o));n++}
+      }finally{dlg.close()}
+      render();toast('放进了 '+n+' 个信封'+(sk?'；跳过已有的 '+sk+' 封':''));
+    }catch(e){toast('导入失败：'+(e.message||e))}
+  };
+  f.click();
 }
 /* 约会里还没有照片的，列出来，点一下就能去补 */
 function noPhotoDates(){
