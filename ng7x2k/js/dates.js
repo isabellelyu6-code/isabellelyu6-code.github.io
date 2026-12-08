@@ -65,7 +65,7 @@ function renderDates(){
     h('a',{class:'button',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'),
     h('a',{class:'button',href:'#',onclick:tap(dedupeDates)},h('i',{class:'f7-icons'},'doc_on_doc'),'去重'),
     h('a',{class:'button',href:'#',onclick:tap(openMusicSheet)},h('i',{class:'f7-icons'},'music_note'),'音乐'));
-  if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},'♡'),'把你们每一次出去玩、见面都记下来。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
+  if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'把你们每一次出去玩、见面都记下来。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
   const no=new Map(asc.map((d,i)=>[d.id,i+1])),wrap=h('div',{class:'tl'});let cy='',cm='';
   for(const x of asc.slice().reverse()){
     const p=dateParts(x.date);
@@ -73,7 +73,7 @@ function renderDates(){
     if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[p.m]),h('span',{},MCN[p.m])))}
     wrap.append(entryRow(x,1,no.get(x.id),x.date>tdy));
   }
-  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'亮起的每一格，都是一起度过的一天'),dateMap(asc),actions,wrap].filter(Boolean));
+  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'亮起的每一格，都是一起度过的一天'),dateMap(asc),actions,wrap,mascotFoot()].filter(Boolean));
 }
 
 function openDate(x){
@@ -89,7 +89,7 @@ function openDate(x){
       for(let i=0;i<pending.length;i++){save.textContent=(i+1)+'/'+pending.length;photos.push(await uploadPhoto(pending[i].f))}
       const o=Object.assign({},x,{date:date.value||todayStr(),end:(endD.value&&endD.value>(date.value||todayStr()))?endD.value:'',title:title.value.trim(),place:place.value.trim(),text:text.value,photos,updated:Date.now()});
       const i=S.dates.findIndex(m=>m.id===o.id),prev=i>=0?S.dates[i]:null;if(i>=0)S.dates[i]=o;else S.dates.push(o);
-      app.popup.close();render();toast('已记下 💗');
+      app.popup.close();render();toast('已记下');
       bgPut('date',o,()=>{if(prev){const j=S.dates.findIndex(m=>m.id===o.id);if(j>=0)S.dates[j]=prev}else S.dates=S.dates.filter(m=>m.id!==o.id);render()});
       for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}

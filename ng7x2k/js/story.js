@@ -58,7 +58,7 @@ function openStory(start){
   secs.push({theme:'rose',kind:'intro',el:h('section',{class:'hero'},
     h('div',{class:'kick rv'},subst(intro.kicker||'')),titleEl(/^我们的(第)?一年$/.test(intro.title||'')?'一路走来':(intro.title||'一路走来')),
     h('div',{class:'sub rv',style:'--d:.5s'},'我们在一起的第'),big,h('div',{class:'sub rv',style:'--d:1.2s'},subst(intro.sub||'')),
-    h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.textContent='♡'}});
+    h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.replaceChildren(ndImg('heart',72))}});
   /* chapters */
   /* which chapter a photo belongs to: before moving in = by date range; since moving in = the chapter of that exact day if there is one (11.1, 12.1 …), otherwise the home chapter */
   const lv=liveStart(),homeCh=lv?D.chapters.find(x=>x.from&&x.from>lv):null;
@@ -215,7 +215,7 @@ function importStory(){
     const file=f.files[0];if(!file)return;
     try{
       const o=JSON.parse(await file.text());if(!Array.isArray(o.chapters)||!o.chapters.length)throw new Error('文件里没有章节');
-      o.id='main';await Store.put('story',o);S.story=o;UI.render();toast('故事已导入 💗');
+      o.id='main';await Store.put('story',o);S.story=o;UI.render();toast('故事已导入');
     }catch(e){toast('导入失败：'+(e.message||e))}
   };
   f.click();

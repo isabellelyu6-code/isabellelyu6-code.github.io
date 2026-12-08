@@ -35,7 +35,7 @@
 @keyframes bdSmoke{0%{opacity:.7;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}
 /* 一岁一张 */
 .bd-cnt{font:300 15px var(--ser);letter-spacing:.2em;color:#c4526f;min-height:20px}
-.bd-deck{position:relative;width:min(76vw,318px);aspect-ratio:1/1.34;touch-action:none;margin:6px 0 4px}
+.bd-deck{position:relative;width:min(76vw,318px);aspect-ratio:1/1.34;touch-action:none;margin:34px 0 4px}
 .bd-card{position:absolute;inset:0;border-radius:6px;background:#fff;box-shadow:0 14px 34px rgba(120,70,60,.16),0 2px 6px rgba(120,70,60,.08);display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .45s;will-change:transform;user-select:none;-webkit-user-select:none}
 .bd-card[data-p="0"]{transform:none}
 .bd-card[data-p="1"]{transform:translateY(12px) scale(.95) rotate(2deg);opacity:.92}

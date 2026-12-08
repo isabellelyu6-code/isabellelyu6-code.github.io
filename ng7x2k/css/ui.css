@@ -507,3 +507,15 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 .bd-candle .angel{position:absolute;right:-6%;top:-6%;opacity:0;animation:bdAngel 1.6s .3s ease-out forwards;pointer-events:none}
 @keyframes bdAngel{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .us-lock-heart{font-size:0}.us-lock-heart img{display:inline-block;filter:drop-shadow(0 6px 14px rgba(255,92,147,.35))}
+/* 彩蛋 2 */
+.mc-img.inl{display:inline-block;vertical-align:-.28em;margin:0 .45em;height:auto}
+.mc-img.bb{position:fixed;z-index:21000;margin:-20px 0 0 -20px;opacity:0;pointer-events:none;animation:mcBB 1.9s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes mcBB{0%{opacity:0;transform:translate(0,0) scale(.3)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1)}}
+.mc-img.rain{position:absolute;top:-60px;z-index:4;opacity:0;pointer-events:none;animation:mcRain linear forwards}
+@keyframes mcRain{0%{opacity:0;transform:translate(0,0) rotate(-8deg)}8%{opacity:.95}50%{transform:translate(var(--sw),55vh) rotate(10deg)}92%{opacity:.95}100%{opacity:0;transform:translate(calc(var(--sw)*-1),112vh) rotate(-8deg)}}
+.bd-card .sit{position:absolute;bottom:calc(100% - 14px);left:var(--sl);transform:rotate(var(--sr));pointer-events:none;filter:drop-shadow(0 3px 4px rgba(120,70,60,.18))}
+.bd-card:not([data-p="0"]) .sit{display:none}
+.bt{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:900;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.92);color:var(--rose);box-shadow:0 6px 18px rgba(120,60,80,.2);opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;transition:opacity .3s,transform .3s;-webkit-tap-highlight-color:transparent}
+.bt.on{opacity:1;transform:none;pointer-events:auto}
+.bt i{font-size:22px}
+.mc-party .mc-card{padding-top:20px}

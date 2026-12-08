@@ -98,7 +98,7 @@ function renderTop(){
   const num=h('span',{class:'hn'},n!=null?'0':'—');
   const petals=h('div',{class:'petals'},Array.from({length:7},(_,i)=>h('i',{style:'left:'+(8+Math.random()*84)+'%;--s:'+(13+Math.random()*8)+'px;--d:'+(12+Math.random()*8)+'s;--l:'+(-Math.random()*16)+'s;--x:'+(Math.random()*50-25)+'px'},['❀','✿'][i%2])));
   const hero=h('div',{class:'hero',onclick:e=>burstHearts(e.clientX,e.clientY)},petals,h('div',{class:'eyebrow'},'我们已经在一起'),h('div',{class:'hero-n'},num,n!=null&&h('span',{class:'hu'},'天')),
-    h('div',{class:'hero-s'},n!=null?ymd3():'去设置里填写在一起的日期'),n!=null&&h('div',{class:'hero-w'},nameOf(0)+'  ♡  '+nameOf(1)));
+    h('div',{class:'hero-s'},n!=null?ymd3():'去设置里填写在一起的日期'),n!=null&&h('div',{class:'hero-w'},nameOf(0),ndImg('heart',22,'inl'),nameOf(1)));
   if(n!=null)setTimeout(()=>countUp(num,n,1400),30);
   /* countdown row: birthdays + next trip */
   const chips=[];
@@ -211,12 +211,12 @@ function readLetter(l){
     h('div',{class:'lv-sh-top'},h('span',{},nameOf(l.from)+' → '+nameOf(l.from===0?1:0)+(l.openOn?'　'+fmtDate(l.openOn):'')),h('a',{href:'#',onclick:tap(()=>{close();setTimeout(()=>openLetterEditor(l),480)})},'编辑')),
     l.title&&h('h2',{},l.title),
     h('div',{class:'lv-body'},paras.map((t,i)=>h('p',{style:'--d:'+Math.min(i,14)*70+'ms'},t))),
-    h('div',{class:'lv-end'},'♡'));
+    h('div',{class:'lv-end'},mascotFoot({w:70})));
   const ov=h('div',{class:'lv-read'},h('div',{class:'lv-stage'},env),card,h('a',{class:'lv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark')));
   document.body.append(ov);
   let stage=0;const go=()=>{ov.classList.add('read');stage=9};
-  const T=[setTimeout(()=>{if(!stage)env.classList.add('open')},450),setTimeout(()=>{if(!stage)env.classList.add('lift')},1250),setTimeout(()=>{if(!stage)go()},2250)];
-  ov.addEventListener('click',e=>{if(!stage&&!e.target.closest('.lv-x')){T.forEach(clearTimeout);env.classList.add('open','lift');setTimeout(go,260)}});
+  const T=[setTimeout(()=>{if(!stage)env.classList.add('open')},450),setTimeout(()=>{if(!stage){env.classList.add('lift');const r=env.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top+r.height*.3,5)}},1250),setTimeout(()=>{if(!stage)go()},2250)];
+  ov.addEventListener('click',e=>{if(!stage&&!e.target.closest('.lv-x')){T.forEach(clearTimeout);env.classList.add('open','lift');setTimeout(go,260);const r=env.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top+r.height*.3,4)}});
   requestAnimationFrame(()=>ov.classList.add('on'));
 }
 
@@ -237,7 +237,7 @@ function openMem(x){
       save.textContent='保存中';
       const o=Object.assign({},x,{date:date.value||todayStr(),title:title.value.trim(),text:text.value,place:place.value.trim(),who:+who.value,photos,updated:Date.now()});
       const i=S.mem.findIndex(m=>m.id===o.id),prev=i>=0?S.mem[i]:null;if(i>=0)S.mem[i]=o;else S.mem.push(o);
-      app.popup.close();render();toast('已保存 💗');
+      app.popup.close();render();toast('已保存');
       bgPut('mem',o,()=>{if(prev){const j=S.mem.findIndex(m=>m.id===o.id);if(j>=0)S.mem[j]=prev}else S.mem=S.mem.filter(m=>m.id!==o.id);render()});
       for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
@@ -294,7 +294,7 @@ function openSettings(first){
     if(since.value)bits.push('在一起第 '+(dayNum(tdy)-dayNum(since.value)+1)+' 天');
     if(live.value&&live.value<=tdy)bits.push('住在一起第 '+(dayNum(tdy)-dayNum(live.value)+1)+' 天');
     show('设置',[
-      h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',' ♡ ',n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
+      h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',ndImg('heart',30,'inl'),n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
       ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
       ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
       ...group('这台设备',box(item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),

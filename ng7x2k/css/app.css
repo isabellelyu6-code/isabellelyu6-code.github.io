@@ -29,7 +29,7 @@ body{-webkit-tap-highlight-color:transparent}
 .login-screen-title{font-family:var(--us-serif);letter-spacing:.08em}
 /* hero */
 .us-hero{margin:14px 16px 6px;padding:22px 16px 18px;border-radius:24px;background:linear-gradient(135deg,#ff5c93,#a24dff);color:#fff;text-align:center;box-shadow:0 14px 34px rgba(255,92,147,.28);cursor:pointer;position:relative;overflow:hidden}
-.us-hero:before{content:'💗';position:absolute;right:-12px;top:-18px;font-size:120px;opacity:.12;transform:rotate(14deg)}
+.us-hero:before{content:'';position:absolute;right:-6px;top:-14px;width:112px;height:125px;background:url(../img/nd-heart.png) center/contain no-repeat;opacity:.16;transform:rotate(12deg)}
 .us-hero .k{font-size:13px;letter-spacing:.2em;opacity:.9}
 .us-hero .n{font:800 64px/1.1 var(--us-serif);font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.2)}
 .us-hero .s{margin-top:6px;font-size:13px;opacity:.9}

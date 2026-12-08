@@ -85,7 +85,7 @@ function showBirthday(sp){
     el.classList.remove('lit');
     const d=occ.split('-'),num=age>0?h('div',{class:'bd-num'},String(age-1)):null;
     setStage('open',0,h('div',{class:'bd-eyebrow'},(+d[1])+' 月 '+(+d[2])+' 日'),num,h('div',{class:'bd-h'},who+'，生日快乐'),h('div',{class:'bd-sub'},'这一页，是为你留的。'),h('div',{class:'bd-tip'},'轻点继续'));
-    if(num)later(()=>{num.textContent=age;num.classList.add('tick')},1000);
+    if(num){later(()=>{num.textContent=age;num.classList.add('tick')},1000);num.onclick=e=>{const r=num.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top+r.height*.5,3)}}
     later(()=>{onTap=wish},1500);
   }
   /* 2 许愿：按住蜡烛一会儿，火苗慢慢熄掉 */
@@ -122,6 +122,7 @@ function showBirthday(sp){
         fetchPhoto('th',it.id).then(u=>{if(u)pic.style.backgroundImage='url('+u+')'}).catch(()=>{});
         fetchPhoto('ph',it.id).then(u=>{if(u)pic.style.backgroundImage='url('+u+')'}).catch(()=>{})}
       else c.append(h('div',{class:'tx'},it.text));
+      if(Math.random()<.5){const k=ND[Math.floor(Math.random()*3)],s=ndImg(k,46,'sit');s.style.setProperty('--sl',(8+Math.random()*58)+'%');s.style.setProperty('--sr',Math.round((Math.random()-.5)*16)+'deg');c.append(s)}
       return c};
     const cards=[];const place=()=>cards.forEach((c,k)=>{c.dataset.p=k;c.style.transform='';c.style.transition=''});
     const fill=()=>{while(cards.length<3&&i+cards.length<items.length){const c=mk(items[i+cards.length]);cards.push(c);deck.prepend(c)}place();cnt.textContent=pad(Math.min(i+1,items.length))+' / '+pad(items.length)};
@@ -129,6 +130,7 @@ function showBirthday(sp){
       const c=cards.shift();if(!c)return;i++;
       c.style.setProperty('--gx',(dx||(Math.random()<.5?-1:1)*140)+'px');c.style.setProperty('--gy',(dy||-30)+'px');c.style.setProperty('--gr',((dx||1)>0?1:-1)*10+'deg');c.classList.add('gone');setTimeout(()=>c.remove(),500);
       if(i>=items.length){cnt.textContent='';later(finale,650);return}
+      if(i%5===0&&i<items.length){const r=deck.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top+r.height*.5,3);cnt.dataset.m=i}
       fill()};
     let sx=0,sy=0,drag=false,moved=false;
     deck.addEventListener('pointerdown',e=>{if(!cards.length)return;drag=true;moved=false;sx=e.clientX;sy=e.clientY;deck.setPointerCapture(e.pointerId)});
@@ -142,7 +144,7 @@ function showBirthday(sp){
   /* 4 结尾：一面照片墙、几个数字、最后一句话 */
   function finale(){
     if(stageName==='fin')return;
-    fx.burst(fx.W()/2,fx.H()*.3,70);later(()=>fx.burst(fx.W()*.25,fx.H()*.4,40),500);later(()=>fx.burst(fx.W()*.75,fx.H()*.4,40),900);
+    buddyRain(el,14);fx.burst(fx.W()/2,fx.H()*.3,70);later(()=>fx.burst(fx.W()*.25,fx.H()*.4,40),500);later(()=>fx.burst(fx.W()*.75,fx.H()*.4,40),900);
     const ids=allPhotos().map(p=>p.id).sort(()=>Math.random()-.5),m=ids.length>=9?9:ids.length>=6?6:ids.length>=3?3:0;
     const grid=m?h('div',{class:'bd-grid'},ids.slice(0,m).map((id,k)=>{const t=h('i',{class:'bd-tile',style:'--k:'+k});fetchPhoto('th',id).then(u=>{if(u)t.style.backgroundImage='url('+u+')'}).catch(()=>{});return t})):null;
     const n=S.cfg.since?dayNum(occ)-dayNum(S.cfg.since)+1:null,lived=dayNum(occ)-dayNum((sp.year||(+occ.slice(0,4)-age))+'-'+sp.md);
