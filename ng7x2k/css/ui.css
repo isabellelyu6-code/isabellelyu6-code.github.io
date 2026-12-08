@@ -386,3 +386,4 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 /* 年份标题收小 */
 .er-y{margin:30px 0 0;gap:12px}
 .er-y b{font:700 26px/1 var(--ser);letter-spacing:.06em;color:var(--plum)}
+.er-d .er-e{margin-top:4px;font-size:11px;letter-spacing:.04em;color:var(--rose);opacity:.8}

@@ -129,10 +129,10 @@ function entryRow(x,isDate,no,fut,extra){
   const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=(x.photos||[]).concat(extra||[]);
   const body=h('div',{class:'er-body'},
     h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
-    h('div',{class:'er-t'},(isDate?(lowTitle(x)&&ph.length?'':dateTitle(x)):x.title)||fmtDate(x.date)),
+    (()=>{const t=isDate?(lowTitle(x)&&ph.length?'':dateTitle(x)):x.title;return t&&h('div',{class:'er-t'},t)})(),
     x.place&&!(isDate&&ph.length)&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
     x.text&&h('div',{class:'er-x'},x.text),mosaic(extra&&extra.length?Object.assign({},x,{photos:ph}):x));
-  const row=h('div',{class:'er'+(ph.length||x.text||x.place?'':' slim')+(isDate?' isdate':'')+(fut?' fut':''),onclick:()=>isDate?openDate(x):openMem(x)},h('div',{class:'er-d'},h('b',{},p.d),h('small',{},wd)),body);
+  const row=h('div',{class:'er'+(ph.length||x.text||x.place?'':' slim')+(isDate?' isdate':'')+(fut?' fut':''),onclick:()=>isDate?openDate(x):openMem(x)},h('div',{class:'er-d'},h('b',{},p.d),h('small',{},wd),(()=>{if(!isDate)return null;const sp=dateSpan(x);if(!(sp.b>sp.a))return null;const q=dateParts(sp.b);return h('small',{class:'er-e'},'→ '+q.m+'.'+q.d)})()),body);
   rio.observe(row);return row;
 }
 function renderTL(){
