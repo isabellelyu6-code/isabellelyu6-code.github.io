@@ -115,8 +115,9 @@ function renderTop(){
   }
   const nd=S.dates.filter(d=>d.date<=tdy).length,cp=coverPhoto();
   const cnt=S.story?(S.story.chapters||[]).length:0;
-  const cov=h('div',{class:'ar-cov'});if(cp)fetchPhoto('th',cp).then(u=>{if(u)cov.style.backgroundImage='url('+u+')'}).catch(()=>{});
-  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来'),h('div',{class:'ar-s'},S.story?(cnt?cnt+' 章':'')+(cnt&&nd?' · ':'')+(nd?nd+' 次见面':'')+(cnt||nd?'，文字和照片':''):(STORY_EDIT?'点开，写下你们的故事':'在设置里导入故事文件'))),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
+  const sd=S.cfg.since?S.cfg.since.slice(2).replace(/-/g,'.'):'';
+  const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.backgroundImage='url('+u+')'}}).catch(()=>{});
+  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
   const quick=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机一天'),
     h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_rectangle'),'点点回忆'),

@@ -27,3 +27,6 @@ setInterval(()=>{if(KEY)checkSpecial(false)},30000);
     const pc=document.querySelector('#tab-tl')&&document.querySelector('#tab-tl').closest('.page-content')||document.querySelector('.page-content');
     if(!pc)return;let raf=0;pc.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const y=Math.min(pc.scrollTop,260),h=document.querySelector('.hero');if(h){h.style.transform='translateY('+(y*.18)+'px) scale('+(1-y/1800)+')';h.style.opacity=Math.max(.35,1-y/420)}})},{passive:true})});
 })();
+
+/* status-bar tint: iOS fades the theme colour under the clock; dark overlays switch it so no light band shows */
+(()=>{const m=document.querySelector('meta[name=theme-color]'),d=m&&m.content;window.setBar=c=>{if(m)m.content=c||d}})();

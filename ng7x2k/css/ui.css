@@ -376,3 +376,10 @@ body:before{opacity:.55;background:radial-gradient(40% 28% at 12% 6%,rgba(244,19
 #lock .list ul{background:transparent}
 #lock .item-content,#lock .item-inner{background:transparent}
 html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;box-shadow:0 -1px 0 var(--line),0 200px 0 0 #fbf5ed}
+/* 首页故事卡：左边的相框 */
+.ar-cov{position:relative;width:74px;height:88px;padding:6px 6px 0;background:#fffaf3;border:0;border-radius:4px;display:flex;flex-direction:column;transform:rotate(-5deg);box-shadow:0 8px 16px rgba(120,60,40,.28);margin-right:16px}
+.ar-tape{position:absolute;left:50%;top:-8px;width:34px;height:14px;margin-left:-17px;background:repeating-linear-gradient(135deg,rgba(212,88,122,.5) 0 5px,rgba(255,255,255,.55) 5px 10px);transform:rotate(3deg);border-radius:2px}
+.ar-ph{flex:1;border-radius:2px;background:linear-gradient(160deg,#f9d9d3,#f2b9ad) center/cover;display:flex;align-items:center;justify-content:center}
+.ar-heart{font-size:30px;color:#fff;text-shadow:0 2px 6px rgba(190,70,100,.45);animation:us-beat 2.4s var(--ease) infinite}
+.ar-cov small{display:block;height:26px;line-height:26px;text-align:center;font:600 12px var(--ser);letter-spacing:.08em;color:var(--mute)}
+.arch{min-height:116px;padding-left:20px!important}.ar-cov{margin:8px 16px 8px 0}

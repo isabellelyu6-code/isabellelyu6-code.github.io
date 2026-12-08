@@ -69,3 +69,9 @@
 @keyframes mq-go{to{transform:translateX(calc(-50% - 8px))}}
 #story .mc{flex:none;width:118px;padding:6px 6px 20px;background:#fff9f4;border-radius:3px;box-shadow:0 10px 24px rgba(0,0,0,.4);transform:translateY(var(--y)) rotate(var(--r))}
 #story .mc b{display:block;aspect-ratio:1;background:#e9d6d6 center/cover}
+#story .mc{position:relative;cursor:pointer;padding-bottom:22px}
+#story .mc.has{padding-bottom:34px}
+#story .mc-n{position:absolute;left:8px;right:8px;bottom:6px;font:13px/1.25 var(--us-serif);color:#6a4a44;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+#story .mq:active .mq-t{animation-play-state:paused}
+.cp{padding-bottom:30px}.cp-img{display:block;width:100%;max-height:56vh;object-fit:contain;background:#f3e6df}
+.story-open #app{z-index:auto}

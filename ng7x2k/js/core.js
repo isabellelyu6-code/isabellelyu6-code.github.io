@@ -45,7 +45,7 @@ async function loadSupabase(){
 const T=()=>sb.from('records');
 const chk=r=>{if(r.error)throw r.error;return r.data};
 const Store={
-  async list(kind){const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){}}return out},
+  async list(kind){const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){Store.bad=(Store.bad||0)+1}}return out},
   async put(kind,o){const e=await encJSON(o);chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
   async del(kind,id){chk(await T().delete().eq('kind',kind).eq('id',id))},
   async putStr(kind,id,str){const e=await seal(KEY,TE.encode(str));chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
@@ -62,10 +62,12 @@ const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
 /* ---------- data ---------- */
 async function loadAll(){
   try{
+    Store.bad=0;
     const[c,m,l,st,dt]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter'),Store.list('story'),Store.list('date')]);
     const cfg=c.find(x=>x.id==='main');if(cfg){S.cfg=Object.assign(DEFAULT_CFG(),cfg)}
     if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
     S.mem=m;S.letters=l;S.story=st.find(x=>x.id==='main')||null;S.dates=dt;
+    if(Store.bad)toast('有 '+Store.bad+' 条内容解不开，可能是密码和保险箱对不上');
   }catch(e){toast('读取失败：'+(e.message||e))}
 }
 const saveCfg=()=>Store.put('cfg',Object.assign({},S.cfg,{id:'main'}));
@@ -99,6 +101,7 @@ function bindLogin(){
         const w=JSON.parse(rec[0].ct);
         try{raw=await open_(await deriveKek(pw,ub64(w.s),w.i),{iv:w.iv,ct:w.ct})}catch(e){throw new Error('密码和保险箱对不上。如果改过密码，需要先重置')}
       }else{
+        const any=chk(await T().select('id').limit(1));if(any.length)throw new Error('云端有内容但找不到保险箱，为避免覆盖已停下，请告诉我');
         raw=crypto.getRandomValues(new Uint8Array(32));const salt=crypto.getRandomValues(new Uint8Array(16));
         const w=await seal(await deriveKek(pw,salt,ITER),raw);
         chk(await T().upsert({kind:'sys',id:'account',iv:'',ct:JSON.stringify({s:b64(salt),i:ITER,iv:w.iv,ct:w.ct}),updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}));

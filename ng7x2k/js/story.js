@@ -13,10 +13,10 @@ function openStory(start){
   if(!S.story&&STORY_EDIT){S.story={id:'main',v:1,intro:{kicker:'',title:'一路走来',sub:''},chapters:[{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']}],voices:[],ending:{kicker:'下一章',title:'未完待续',trip:'2026-12-23',lines:[]}}}
   const D=S.story;
   if(!D||!(D.chapters||[]).length){toast('还没有故事。到「设置」里导入故事文件');return}
-  const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');
+  const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
   const bg=h('div',{class:'bgfx'}),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
-  const close=()=>{alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open')};
+  const close=()=>{alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
   const secs=[];
   const titleEl=(t)=>h('h2',{},[...subst(t)].map((c,i)=>h('span',{class:'c',style:'--i:'+i},c===' '?' ':c)));
@@ -37,7 +37,7 @@ function openStory(start){
     if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}
     let mq=null;
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
-      const card=(id,i)=>{const b=h('b');fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc',style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px'},b)};
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px',onclick:()=>openChPhoto(c,id,()=>reopen())},b,note&&h('span',{class:'mc-n'},note))};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
     const rng=c.from?{from:c.from,to:c.to||c.from}:null;
     const ds=rng?sortDates().filter(d=>d.date>=rng.from&&d.date<=rng.to&&d.date<=todayStr()):[];
@@ -95,6 +95,13 @@ function pickImages(onDone){
   f.onchange=async()=>{const files=[...f.files];if(!files.length)return;const ids=[];toast('上传中…');try{for(const x of files)ids.push(await uploadPhoto(x))}catch(e){toast('上传失败：'+(e.message||e))}if(ids.length)onDone(ids)};
   f.click();
 }
+/* tap a photo in a chapter: see it large and write a few words under it */
+function openChPhoto(c,id,after){
+  const img=h('img',{class:'cp-img',alt:''}),ta=h('textarea',{style:'min-height:120px',placeholder:'写点什么…这张照片背后的小事'},(c.notes||{})[id]||'');
+  fetchPhoto('th',id).then(u=>{if(u&&!img.src)img.src=u}).catch(()=>{});fetchPhoto('ph',id).then(u=>{if(u)img.src=u}).catch(()=>{});
+  const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{c.notes=c.notes||{};const t=ta.value.trim();if(t)c.notes[id]=t;else delete c.notes[id];await saveStory();app.popup.close();setTimeout(after,250)})},'保存');
+  popup({title:'这张照片',cls:'us-over',right:save,body:h('div',{class:'cp'},img,list(row('写点什么',ta)))});
+}
 function editChapter(i,after){
   const c=S.story.chapters[i];const imgs=(c.imgs||[]).slice();
   const date=h('input',{type:'text',value:c.date||'',placeholder:'如 2025.11.1'}),title=h('input',{type:'text',value:c.title||''}),
@@ -108,7 +115,7 @@ function editChapter(i,after){
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     const o={date:date.value.trim(),title:title.value.trim()||'无题',theme:theme.value,lines:lines.value.split('\n').map(t=>t.trim()).filter(Boolean),imgs};
     if(qt.value.trim())o.quote={who:+qw.value,text:qt.value.trim()};if(from.value){o.from=from.value;o.to=to.value||from.value}
-    S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
+    if(c.notes)o.notes=c.notes;S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
   const mv=d=>async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];await saveStory();app.popup.close();after()};
   popup({title:'编辑本章',cls:'us-over',right:save,body:h('div',{},
     list(row('日期标签',date),row('标题',title),row('主题色',theme,true)),
