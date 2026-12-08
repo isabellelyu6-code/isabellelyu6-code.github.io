@@ -307,15 +307,16 @@ function importLetters(){
     const file=f.files[0];if(!file)return;
     try{
       const arr=JSON.parse(await file.text());if(!Array.isArray(arr)||!arr.length)throw new Error('文件里没有信');
-      const key=l=>(l.from===1?1:0)+'|'+(l.title||'')+'|'+(l.text||'').slice(0,30);
-      const have=new Set(S.letters.map(key));let n=0,sk=0;
+      const key=l=>(l.title||'')+'|'+(l.text||'').slice(0,30);
+      const have=new Map(S.letters.map(l=>[key(l),l]));let n=0,sk=0,fx=0;
       const dlg=app.dialog.progress('正在放进信封…');
       try{for(const x of arr){
         const o={id:uid(),from:x.from===1?1:0,title:x.title||'',text:x.text||'',openOn:x.openOn||'',created:x.created||Date.now()};
-        if(have.has(key(o))){sk++;continue}
-        await Store.put('letter',o);S.letters.push(o);have.add(key(o));n++}
+        const ex=have.get(key(o));
+        if(ex){if(ex.from!==o.from){ex.from=o.from;await Store.put('letter',ex);fx++}else sk++;continue}
+        await Store.put('letter',o);S.letters.push(o);have.set(key(o),o);n++}
       }finally{dlg.close()}
-      render();toast('放进了 '+n+' 个信封'+(sk?'；跳过已有的 '+sk+' 封':''));
+      render();toast('放进了 '+n+' 个信封'+(fx?'；改正了 '+fx+' 封的作者':'')+(sk?'；跳过已有的 '+sk+' 封':''));
     }catch(e){toast('导入失败：'+(e.message||e))}
   };
   f.click();
