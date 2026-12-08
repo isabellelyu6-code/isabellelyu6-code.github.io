@@ -129,7 +129,7 @@ function entryRow(x,isDate,no,fut,extra){
   const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=(x.photos||[]).concat(extra||[]);
   const body=h('div',{class:'er-body'},
     h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
-    h('div',{class:'er-t'},(isDate?dateTitle(x):x.title)||fmtDate(x.date)),
+    h('div',{class:'er-t'},(isDate?(lowTitle(x)&&ph.length?'':dateTitle(x)):x.title)||fmtDate(x.date)),
     x.place&&!(isDate&&ph.length)&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
     x.text&&h('div',{class:'er-x'},x.text),mosaic(extra&&extra.length?Object.assign({},x,{photos:ph}):x));
   const row=h('div',{class:'er'+(ph.length||x.text||x.place?'':' slim')+(isDate?' isdate':'')+(fut?' fut':''),onclick:()=>isDate?openDate(x):openMem(x)},h('div',{class:'er-d'},h('b',{},p.d),h('small',{},wd)),body);
@@ -259,12 +259,19 @@ function openSettings(first){
     first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
     ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
     ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
+    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
     ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
 }
 
 /* 住在一起以来的照片：全都放进同一条「同居」记录，不按天拆开 */
+/* 选出哪些标题不想在有照片的约会上显示（只是不显示，不会删掉内容） */
+function hideTitles(){
+  const cnt=new Map();S.dates.forEach(x=>{const t=dateTitle(x);if(t&&(x.photos||[]).length)cnt.set(t,(cnt.get(t)||0)+1)});
+  const hid=new Set([...cnt.keys()].filter(t=>lowTitle({title:t})));const rows=h('ul');
+  const draw=()=>rows.replaceChildren(...[...cnt].map(([t,n])=>{const on=hid.has(t);return h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>{if(on)hid.delete(t);else hid.add(t);S.cfg.hideTitles=[...hid];saveCfg();render();draw()})},h('div',{class:'item-inner'},h('div',{class:'item-title'},t,h('div',{class:'item-footer'},n+' 次')),h('div',{class:'item-after'},on?'已隐藏':'显示'))))}));
+  draw();popup({title:'不想显示的标题',body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'有照片的约会，点一下就不再显示这个标题，只让照片说话。再点一下恢复。'),h('div',{class:'list inset st-list'},rows))});
+}
 /* 约会里还没有照片的，列出来，点一下就能去补 */
 function noPhotoDates(){
   const live=liveRec(),lv=liveStart(),td=todayStr();

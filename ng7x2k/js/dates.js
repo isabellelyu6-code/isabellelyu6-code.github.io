@@ -18,6 +18,8 @@ function dateSpan(x){
   return b>a&&UTC(b)-UTC(a)<=40*DAY?{a,b}:{a:x.date,b:x.date};
 }
 const dateTitle=x=>(x.title||'').replace(SPAN_RE,'').trim();
+/* 有照片的约会，不再显示「他家」「我家」这类标题，只让照片说话（只是不显示，原文都还在） */
+const lowTitle=x=>{const t=dateTitle(x);const l=S.cfg&&S.cfg.hideTitles;return !!t&&(Array.isArray(l)?l.includes(t):/^(新华名门|他家|我家)$/.test(t))};
 function liveStart(){
   if(S.cfg.live)return S.cfg.live;
   const d=sortDates().find(x=>/同居/.test(x.title||''));return d?d.date:'';
@@ -158,7 +160,7 @@ function openDateShow(o){
     if(us.length)stage.append(buildWall(us));
     if(us.length>1)bgTimer=setInterval(()=>{k=(k+1)%us.length;if(!paused)setSlide(us[k])},4200);
     const sp=dateSpan(x),multi=sp.b>sp.a;
-    no.textContent='第 '+(all.indexOf(x)+1)+' 次';dd.textContent=p.y+'.'+pad(p.m)+'.'+pad(p.d)+(multi?' – '+dateParts(sp.b).m+'.'+dateParts(sp.b).d:'');tt.textContent=dateTitle(x);pl.textContent=x.place?'📍 '+x.place:'';tx.textContent='';
+    no.textContent='第 '+(all.indexOf(x)+1)+' 次';dd.textContent=p.y+'.'+pad(p.m)+'.'+pad(p.d)+(multi?' – '+dateParts(sp.b).m+'.'+dateParts(sp.b).d:'');tt.textContent=lowTitle(x)&&us.length?'':dateTitle(x);pl.textContent=x.place&&!us.length?'📍 '+x.place:'';tx.textContent='';
     const cap=sh.querySelector('.cap');cap.style.animation='none';void cap.offsetWidth;cap.style.animation='';
     clearInterval(tw);if(x.text)tw=typeText(tx,x.text,60);
     fill.style.animation='none';void fill.offsetWidth;fill.style.animation='';fill.style.width=((i+1)/asc.length*100)+'%';
