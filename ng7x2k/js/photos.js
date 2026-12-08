@@ -10,11 +10,14 @@ async function uploadPhoto(file){
   await Promise.all([Store.putStr('th',id,th.toDataURL('image/jpeg',.72)),Store.putStr('ph',id,big.toDataURL('image/jpeg',.8))]);
   return id;
 }
-const queue=[];let active=0;
+const queue=[];let active=0;const phKeys=[];
 function fetchPhoto(kind,id){
   const k=kind+id;if(photoCache.has(k))return photoCache.get(k);
   const p=new Promise((ok,no)=>{queue.push(()=>Store.getStr(kind,id).then(ok,no))});photoCache.set(k,p);pump();
-  p.catch(()=>photoCache.delete(k));return p;
+  p.catch(()=>photoCache.delete(k));
+  /* 大图只留最近 8 张在内存里，翻很多张也不会越积越多 */
+  if(kind==='ph'){phKeys.push(k);while(phKeys.length>8)photoCache.delete(phKeys.shift())}
+  return p;
 }
 function pump(){while(active<4&&queue.length){const f=queue.shift();active++;f().finally(()=>{active--;pump()})}}
 

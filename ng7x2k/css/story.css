@@ -114,3 +114,4 @@
 #story .mq.many .mc{animation:none;will-change:auto;transform:translateY(var(--y)) rotate(var(--r));box-shadow:0 6px 12px rgba(0,0,0,.35)}
 #story .mq-t{transition:opacity .4s}
 #story .mq .mc{contain:layout style}
+#story .mq.many .mq-t{box-sizing:content-box}

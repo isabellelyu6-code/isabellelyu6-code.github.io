@@ -5,11 +5,8 @@
 const STORY_EDIT=true;
 const THEMES={dusk:['#3b1f6b','#0e0b1c','#b98bff'],rose:['#6b1f4d','#170a1a','#ff5c93'],snow:['#1d3b63','#0a1020','#9fd8ff'],night:['#12204f','#05060f','#6f8cff'],spring:['#1f5a46','#0a1612','#9be07a'],sakura:['#7a2a55','#1a0b17','#ffb3d1'],warm:['#6b3a14','#160d08','#ffc470'],sky:['#1b4a78','#081420','#7fd0ff'],london:['#3a2a55','#0f0a18','#ff8fb1'],gold:['#6b4f14','#160f05','#ffd98a'],aurora:['#0b4a45','#04080f','#3dffb0']};
 /* 相纸自动慢慢滚，也可以用手左右拖；手一碰就停，松开几秒后继续；滚到头停一下，淡出回到开头。
-   只放一份卡片（不再复制多份），缩略图只在靠近屏幕时才加载、走远了就释放，照片再多也不卡 */
+   照片多时只把屏幕附近的二十来张卡片放进页面（窗口化），其余用空白撑开宽度，照片再多也不卡不闪退 */
 const rolls=new Set();let rollOn=false,rollT=0;
-const lazyIO=new IntersectionObserver(es=>{for(const e of es){const el=e.target,b=el.firstChild;
-  if(e.isIntersecting){if(el._on)continue;el._on=1;fetchPhoto('th',el.dataset.id).then(u=>{if(u&&el._on)b.style.backgroundImage='url('+u+')'}).catch(()=>{})}
-  else if(el._on){el._on=0;b.style.backgroundImage=''}}},{rootMargin:'0px 520px 0px 520px'});
 function autoRoll(mq){
   const st={el:mq,pos:null,last:0,endAt:0};rolls.add(st);
   const stamp=()=>{st.last=performance.now()};
@@ -81,10 +78,21 @@ function openStory(start){
     let mq=null;
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];const el=h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note));
-        if(ids.length<=3){fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{})}else lazyIO.observe(el);return el};
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];
+        fetchPhoto('th',id).then(u=>{if(u&&b.isConnected!==false)b.style.backgroundImage='url('+u+')'}).catch(()=>{});
+        return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       if(ids.length<=3){mq=h('div',{class:'mq static rv',style:'--d:.8s;--n:'+ids.length},h('div',{class:'mq-t'},ids.map(card)))}
-      else{mq=h('div',{class:'mq rv'+(ids.length>8?' many':''),style:'--d:.8s'},h('div',{class:'mq-t'},ids.map(card)));autoRoll(mq)}}
+      else{
+        /* 窗口化：一章里不管多少张，页面里同时只有屏幕附近那二十来张卡片 */
+        const N=ids.length,W=148,tr=h('div',{class:'mq-t'});let wa=-1,wb=-1;
+        mq=h('div',{class:'mq rv many',style:'--d:.8s'},tr);
+        const win=(force)=>{const vw=mq.clientWidth||390,vis=Math.ceil(vw/W)+1,fv=Math.max(0,Math.floor((mq.scrollLeft-16)/W));
+          if(!force&&wa>=0&&!((wa>0&&fv<wa+2)||(wb<N-1&&fv+vis>wb-2)))return;
+          const a=Math.max(0,fv-6),b=Math.min(N-1,fv+vis+8);if(a===wa&&b===wb)return;wa=a;wb=b;
+          const kids=[];for(let i=a;i<=b;i++)kids.push(card(ids[i],i));
+          tr.replaceChildren(...kids);tr.style.paddingLeft=(16+a*W)+'px';tr.style.paddingRight=(16+(N-1-b)*W)+'px'};
+        let raf=0;mq.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;win(false)})},{passive:true});
+        win(true);autoRoll(mq)}}
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
