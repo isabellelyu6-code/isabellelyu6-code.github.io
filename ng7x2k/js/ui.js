@@ -130,7 +130,7 @@ function entryRow(x,isDate,no,fut,extra){
   const body=h('div',{class:'er-body'},
     h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
     h('div',{class:'er-t'},(isDate?dateTitle(x):x.title)||fmtDate(x.date)),
-    x.place&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
+    x.place&&!(isDate&&ph.length)&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
     x.text&&h('div',{class:'er-x'},x.text),mosaic(extra&&extra.length?Object.assign({},x,{photos:ph}):x));
   const row=h('div',{class:'er'+(ph.length||x.text||x.place?'':' slim')+(isDate?' isdate':'')+(fut?' fut':''),onclick:()=>isDate?openDate(x):openMem(x)},h('div',{class:'er-d'},h('b',{},p.d),h('small',{},wd)),body);
   rio.observe(row);return row;
@@ -259,12 +259,20 @@ function openSettings(first){
     first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
     ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
     ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
+    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
     ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
 }
 
 /* 住在一起以来的照片：全都放进同一条「同居」记录，不按天拆开 */
+/* 约会里还没有照片的，列出来，点一下就能去补 */
+function noPhotoDates(){
+  const live=liveRec(),lv=liveStart(),td=todayStr();
+  const has=x=>(x.photos||[]).length||S.mem.some(m=>(m.photos||[]).length&&!m.title&&!m.text&&!m.place&&((()=>{const sp=dateSpan(x);return m.date>=sp.a&&m.date<=sp.b})()||(x===live&&m.date>=lv&&m.date<=td)));
+  const miss=sortDates().filter(x=>x.date<=td&&!has(x)).reverse();
+  const body=miss.length?h('div',{class:'list inset st-list'},h('ul',{},miss.map(x=>h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>{app.popup.close();setTimeout(()=>openDate(x),350)})},h('div',{class:'item-inner'},h('div',{class:'item-title'},fmtDate(x.date)+'　'+(dateTitle(x)||'（没有标题）'),x.place&&h('div',{class:'item-footer'},x.place)))))))):h('div',{class:'us-empty'},h('div',{class:'e'},'♡'),'每次约会都有照片啦');
+  popup({title:miss.length?'还没有照片 · '+miss.length+' 次':'都有照片了',body,right:null});
+}
 function liveRec(){return S.dates.find(x=>x.date===liveStart()&&/同居/.test(x.title||''))||sortDates().find(x=>/同居/.test(x.title||''))||null}
 function mergeLive(){
   const lv=liveStart(),rec=liveRec();
