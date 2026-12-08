@@ -36,9 +36,10 @@ function openStory(start){
     const ids=[...(c.imgs||[])];
     if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}
     let mq=null;
+    const stk=(PARTS[c.theme||'rose']||PARTS.rose).filter(x=>x!=='·').concat(['♥']);
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,h('i',{class:'mc-s'},stk[i%stk.length]),note&&h('span',{class:'mc-n'},note))};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
     const rng=c.from?{from:c.from,to:c.to||c.from}:null;
     const ds=rng?sortDates().filter(d=>d.date>=rng.from&&d.date<=rng.to&&d.date<=todayStr()):[];
