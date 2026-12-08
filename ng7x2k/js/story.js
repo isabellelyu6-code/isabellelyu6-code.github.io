@@ -70,11 +70,13 @@ function openStory(start){
     const lines=(c.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.5+i*.45)+'s'},subst(t)));
     let qEl=null,qt=null;
     if(c.quote){qt=h('div',{class:'t'});qEl=h('div',{class:'q rv',style:'--d:'+(.7+lines.length*.45)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
-    const ids=[...(c.imgs||[])];
-    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id))ids.push(id)
+    const ids=[...(c.imgs||[])],dayBy={};
+    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
+    /* 手动插入的图放最前，其余这段时间的照片全部放进来，按拍的那天从早到晚 */
+    ids.sort((a,b)=>(dayBy[a]||'').localeCompare(dayBy[b]||''));
     let mq=null;
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
-    if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
+    if(ids.length){const pick=ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
       const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       if(ids.length<=3){mq=h('div',{class:'mq static rv',style:'--d:.8s;--n:'+ids.length},h('div',{class:'mq-t'},ids.map(card)))}
       else{mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}}
