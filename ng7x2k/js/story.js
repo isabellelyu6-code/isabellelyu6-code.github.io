@@ -78,7 +78,7 @@ function openStory(start){
       const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
-    const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({ids:ds.map(d=>d.id),pool:ids}))},'回忆'):null;
+    const cds=null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       if(qt&&!qt.dataset.done){qt.dataset.done=1;timers.push(setTimeout(()=>{if(alive)typeText(qt,subst(c.quote.text),55)},(1.2+lines.length*.45)*1000))}

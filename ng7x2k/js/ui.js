@@ -124,6 +124,11 @@ function renderTop(){
     h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
   top.replaceChildren(...[hero,bdc,cd,note,story,quick].filter(Boolean));
 }
+/* save in the background: the screen updates at once; if the cloud write fails twice, roll back and say so */
+async function bgPut(kind,o,undo){
+  for(let k=0;k<3;k++){try{await Store.put(kind,o);return}catch(e){if(k<2)await new Promise(r=>setTimeout(r,1200*(k+1)))}}
+  try{undo&&undo()}catch(e){}toast('没存上，网络不好，请再保存一次');
+}
 /* one entry on the timeline: a memory or a デート */
 function entryRow(x,isDate,no,fut,extra){
   const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=(x.photos||[]).concat(extra||[]);
@@ -206,10 +211,10 @@ function openMem(x){
       for(let i=0;i<pending.length;i++){save.textContent=(i+1)+'/'+pending.length;photos.push(await uploadPhoto(pending[i].f))}
       save.textContent='保存中';
       const o=Object.assign({},x,{date:date.value||todayStr(),title:title.value.trim(),text:text.value,place:place.value.trim(),who:+who.value,photos,updated:Date.now()});
-      await Store.put('mem',o);
-      for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
-      const i=S.mem.findIndex(m=>m.id===o.id);if(i>=0)S.mem[i]=o;else S.mem.push(o);
+      const i=S.mem.findIndex(m=>m.id===o.id),prev=i>=0?S.mem[i]:null;if(i>=0)S.mem[i]=o;else S.mem.push(o);
       app.popup.close();render();toast('已保存 💗');
+      bgPut('mem',o,()=>{if(prev){const j=S.mem.findIndex(m=>m.id===o.id);if(j>=0)S.mem[j]=prev}else S.mem=S.mem.filter(m=>m.id!==o.id);render()});
+      for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
   })},'保存');
   popup({title:isNew?'记一笔':'编辑回忆',right:save,body:h('div',{},

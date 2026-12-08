@@ -45,9 +45,10 @@ async function loadSupabase(){
 const T=()=>sb.from('records');
 const chk=r=>{if(r.error)throw r.error;return r.data};
 const Store={
+  own:new Map(),mark(k,id){this.own.set(k+'|'+id,Date.now())},mine(k,id){const t=this.own.get(k+'|'+id);return !!t&&Date.now()-t<20000},
   async list(kind){const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){Store.bad=(Store.bad||0)+1}}return out},
-  async put(kind,o){const e=await encJSON(o);chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
-  async del(kind,id){chk(await T().delete().eq('kind',kind).eq('id',id))},
+  async put(kind,o){Store.mark(kind,o.id);const e=await encJSON(o);chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
+  async del(kind,id){Store.mark(kind,id);chk(await T().delete().eq('kind',kind).eq('id',id))},
   async putStr(kind,id,str){const e=await seal(KEY,TE.encode(str));chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
   async getStr(kind,id){const rows=chk(await T().select('iv,ct').eq('kind',kind).eq('id',id));if(!rows.length)return null;return TD.decode(await open_(KEY,rows[0]))}
 };
@@ -58,6 +59,26 @@ const DEFAULT_CFG=()=>({names:['我','你'],since:'',specials:DEFAULT_SPECIALS.m
 const S={cfg:DEFAULT_CFG(),mem:[],letters:[],dates:[],story:null,view:'tl',q:'',bday:null};
 const photoCache=new Map();
 const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
+
+
+/* realtime: only content kinds matter (not photo rows), skip our own writes, and fetch just the one changed row */
+const LIVE={cfg:1,mem:1,letter:1,story:1,date:1};
+const LIVE_ARR={mem:'mem',letter:'letters',date:'dates'};
+let liveT=0;
+async function onLive(p){
+  try{
+    const n=p.new||{},o=p.old||{};
+    if(p.eventType==='DELETE'){const id=o.id;if(!id)return;let hit=false;for(const k of['mem','letters','dates']){const l=S[k],i=l.findIndex(x=>x.id===id);if(i>=0){l.splice(i,1);hit=true}}if(hit)queueRender();return}
+    const kind=n.kind;if(!LIVE[kind]||Store.mine(kind,n.id))return;
+    const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind).eq('id',n.id));if(!rows.length)return;
+    const r=await decJSON(rows[0]);
+    if(kind==='cfg'){S.cfg=Object.assign(DEFAULT_CFG(),r)}
+    else if(kind==='story'){S.story=r}
+    else{const l=S[LIVE_ARR[kind]],i=l.findIndex(x=>x.id===r.id);if(i>=0)l[i]=r;else l.push(r)}
+    queueRender();
+  }catch(e){}
+}
+function queueRender(){clearTimeout(liveT);liveT=setTimeout(()=>UI.render(),400)}
 
 /* ---------- data ---------- */
 async function loadAll(){
@@ -78,7 +99,7 @@ async function enter(key){
   app.loginScreen.close('#lock');
   await loadAll();
   UI.enter();
-  try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},()=>{clearTimeout(enter.t);enter.t=setTimeout(()=>loadAll().then(()=>UI.render()),800)}).subscribe()}catch(e){}
+  try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(()=>UI.render())});
 }
 async function boot(){

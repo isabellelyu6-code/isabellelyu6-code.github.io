@@ -88,9 +88,10 @@ function openDate(x){
     try{
       for(let i=0;i<pending.length;i++){save.textContent=(i+1)+'/'+pending.length;photos.push(await uploadPhoto(pending[i].f))}
       const o=Object.assign({},x,{date:date.value||todayStr(),end:(endD.value&&endD.value>(date.value||todayStr()))?endD.value:'',title:title.value.trim(),place:place.value.trim(),text:text.value,photos,updated:Date.now()});
-      await Store.put('date',o);for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
-      const i=S.dates.findIndex(m=>m.id===o.id);if(i>=0)S.dates[i]=o;else S.dates.push(o);
+      const i=S.dates.findIndex(m=>m.id===o.id),prev=i>=0?S.dates[i]:null;if(i>=0)S.dates[i]=o;else S.dates.push(o);
       app.popup.close();render();toast('已记下 💗');
+      bgPut('date',o,()=>{if(prev){const j=S.dates.findIndex(m=>m.id===o.id);if(j>=0)S.dates[j]=prev}else S.dates=S.dates.filter(m=>m.id!==o.id);render()});
+      for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
   })},'保存');
   popup({title:isNew?'记一次デート':'编辑',right:save,body:h('div',{},
