@@ -160,7 +160,7 @@ function showBirthday(sp){
       act('回忆放映',()=>{closeBirthday();openShow(slides())}),
       act('进入相册',()=>closeBirthday()),
       h('a',{class:'bd-again',href:'#',onclick:tap(()=>showBirthday(sp))},'再看一遍'));
-    setStage('fin',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},who+(age?' · '+age+' 岁':'')),grid,stat.length?h('div',{class:'bd-stats'},stat):null,msg,acts);
+    setStage('fin',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},who+(age?' · '+age+' 岁':'')),grid,stat.length?h('div',{class:'bd-stats'},stat):null,msg,acts,mascotFoot({w:74}));
   }
   opening();
 }

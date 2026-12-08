@@ -160,7 +160,7 @@ function renderTL(){
     if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[+m]),h('span',{},MCN[+m])))}
     wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy,o.d?fold.get(o.x.id):null));
   }
-  box.replaceChildren(wrap);
+  box.replaceChildren(wrap,mascotFoot());
 }
 function renderAlbum(){
   const m=$('#bd-album'),ids=[],caps=[];
@@ -169,7 +169,8 @@ function renderAlbum(){
   m.replaceChildren(
     h('div',{class:'block-title'},ids.length+' 张照片'),
     h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'批量导入')),
-    h('div',{class:'us-grid',style:'margin-top:12px'},ids.map((id,i)=>photoEl(id,()=>openLB(ids,i,caps)))));
+    h('div',{class:'us-grid',style:'margin-top:12px'},ids.map((id,i)=>photoEl(id,()=>openLB(ids,i,caps)))),
+    mascotFoot());
 }
 /* ---- 信封：一封一个大信封，左右滑；点开有拆信动画，再进去读 ---- */
 const HEART='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M12 20.8C5.4 15.600 2.600 12 2.600 8.600a4.800 4.800 0 0 1 9.400-1.400 4.800 4.800 0 0 1 9.400 1.400c0 3.400-2.800 7-9.400 12.200z"/></svg>'.replace(/\.600/g,'.6').replace(/\.800/g,'.8').replace(/\.400/g,'.4').replace(/\.200/g,'.2');
@@ -287,16 +288,17 @@ function openSettings(first){
       item('eye_slash','不想显示的标题','有照片的约会只让照片说话',go(hideTitles)),
       item('photo_on_rectangle','还没有照片的约会','点进去补照片',go(noPhotoDates)))),
     foot('批量放照片请在「相册」里点「批量导入」。')],true);
+  let hc=0,hct=0;
   function hub(){
     const nm=nameOf(0)+' ♡ '+nameOf(1),tdy=todayStr(),bits=[];
     if(since.value)bits.push('在一起第 '+(dayNum(tdy)-dayNum(since.value)+1)+' 天');
     if(live.value&&live.value<=tdy)bits.push('住在一起第 '+(dayNum(tdy)-dayNum(live.value)+1)+' 天');
     show('设置',[
-      h('a',{class:'st-hero',href:'#',onclick:tap(pgWe)},h('b',{},n0.value.trim()||'我',' ♡ ',n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'点这里填上名字和纪念日')),
+      h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',' ♡ ',n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
       ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
       ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
       ...group('这台设备',box(item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
-      h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,go(logout),'st-red')))]);
+      h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,go(logout),'st-red'))),mascotFoot({faint:1,w:46})]);
   }
   if(first){hub();pgWe();pc.querySelector('.st-body').prepend(foot('先填上名字和日子，点左上角「设置」返回，再点「完成」。'))}else hub();
 }

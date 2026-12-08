@@ -479,3 +479,18 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 .bde-note .x{width:34px;text-align:center;font:300 22px/40px var(--sans);color:var(--faint);text-decoration:none}
 .bde-empty{font:400 14px var(--sans);color:var(--faint);padding:4px 2px}
 .bde-notes .button{align-self:flex-start}
+/* 小可爱彩蛋 */
+.mc-foot{display:flex;justify-content:center;padding:34px 0 6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mc-img{display:block;height:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 6px 8px rgba(190,140,60,.22));transform-origin:50% 100%}
+.mc-foot.faint{padding-top:18px}
+.mc-img.faint{opacity:.42;filter:grayscale(.2)}
+.mc-img.hop{animation:mcHop .7s cubic-bezier(.3,.7,.3,1)}
+@keyframes mcHop{0%{transform:none}25%{transform:translateY(-16px) scale(1.04,.96)}50%{transform:none}65%{transform:translateY(-7px)}100%{transform:none}}
+.mc-party{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:rgba(74,29,52,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mcIn .35s ease}
+.mc-party.bye{opacity:0;transition:opacity .35s}
+@keyframes mcIn{from{opacity:0}}
+.mc-card{width:min(78vw,300px);padding:24px 20px 18px;border-radius:20px;background:#fff8f2;text-align:center;box-shadow:0 20px 50px rgba(74,29,52,.25);animation:mcPop .5s cubic-bezier(.3,1.4,.4,1)}
+@keyframes mcPop{from{transform:scale(.8);opacity:0}}
+.mc-t{margin-top:8px;font:600 20px var(--ser);color:var(--ink)}
+.mc-s{margin-top:6px;font:400 14px/1.6 var(--ser);color:var(--mute)}
+.mc-card small{display:block;margin-top:14px;font:400 12px var(--ser);color:var(--faint)}
