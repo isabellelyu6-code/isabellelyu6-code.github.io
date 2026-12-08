@@ -268,7 +268,7 @@ function mergeLive(){
   app.dialog.confirm('把 '+lv.replace(/-/g,'.')+' 以来按天分开的 '+cand.length+' 天、共 '+n+' 张照片，合到「'+dateTitle(rec)+'」这一条里？','合并照片',async()=>{
     const dlg=app.dialog.progress('合并中…');
     try{
-      rec.photos=(rec.photos||[]).concat(...cand.map(m=>m.photos));rec.srcs=(rec.srcs||[]).concat(...cand.map(m=>m.srcs||[]));
+      rec.pd=Object.assign(rec.pd||{});cand.forEach(m=>m.photos.forEach(id=>{rec.pd[id]=m.date}));rec.photos=(rec.photos||[]).concat(...cand.map(m=>m.photos));rec.srcs=(rec.srcs||[]).concat(...cand.map(m=>m.srcs||[]));
       await Store.put('date',rec);
       for(const m of cand)await Store.del('mem',m.id);
       const ids=new Set(cand.map(m=>m.id));S.mem=S.mem.filter(m=>!ids.has(m.id));
@@ -309,8 +309,16 @@ function bulkImport(){
     const all=[...f.files];if(!all.length)return;
     const seen=new Set();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach(k=>seen.add(k)));
     const files=all.filter(x=>!seen.has(fileKey(x))),skipped=all.length-files.length;
-    if(!files.length){toast('这些照片之前都导入过了');return}
     const dlg=app.dialog.progress('正在读取拍摄时间…',0);
+    /* photos imported before: fill in their shot day so each can go to its own chapter */
+    let filled=0;
+    if(skipped){
+      const recOf=new Map();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach((k,i)=>recOf.set(k,[x,i])));
+      const dirty=new Set();let n=0;
+      for(const f of all){if(seen.has(fileKey(f))){const r=recOf.get(fileKey(f));if(r){const[x,i]=r,id=(x.photos||[])[i];if(id&&(x.photos||[]).length===(x.srcs||[]).length&&!(x.pd&&x.pd[id])){x.pd=x.pd||{};x.pd[id]=await shotDay(f);dirty.add(x);filled++}}}if(++n%20===0)dlg.setProgress(Math.round(n/all.length*20))}
+      for(const x of dirty)await Store.put(S.dates.includes(x)?'date':'mem',x);
+    }
+    if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了');return}
     const groups={};let k=0;
     for(const x of files){const d=await shotDay(x);(groups[d]=groups[d]||[]).push(x);if(++k%20===0)dlg.setProgress(Math.round(k/files.length*20))}
     const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0;
@@ -323,7 +331,7 @@ function bulkImport(){
         }
         const srcs=list.map(fileKey);
         const hit=S.dates.find(x=>{const sp=dateSpan(x);return d>=sp.a&&d<=sp.b})||((lv=>lv&&d>=lv&&d<=todayStr()?liveRec():null)(liveStart()));
-        if(hit){hit.photos=(hit.photos||[]).concat(ids);hit.srcs=(hit.srcs||[]).concat(srcs);await Store.put('date',hit);toDates+=ids.length}
+        if(hit){hit.pd=hit.pd||{};ids.forEach(id=>{hit.pd[id]=d});hit.photos=(hit.photos||[]).concat(ids);hit.srcs=(hit.srcs||[]).concat(srcs);await Store.put('date',hit);toDates+=ids.length}
         else{
           const mm=S.mem.find(x=>x.date===d);
           if(mm){mm.photos=(mm.photos||[]).concat(ids);mm.srcs=(mm.srcs||[]).concat(srcs);await Store.put('mem',mm)}
@@ -331,7 +339,7 @@ function bulkImport(){
           toNew+=ids.length;
         }
       }
-      dlg.close();render();toast('导入 '+total+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped?'；跳过已导入 '+skipped+' 张':''));
+      dlg.close();render();toast((filled?'补全 '+filled+' 张日期；':'')+'导入 '+total+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped?'；跳过已导入 '+skipped+' 张':''));
     }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留，重新选一次会自动跳过）')}
   };
   f.click();

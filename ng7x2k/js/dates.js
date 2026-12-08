@@ -113,7 +113,7 @@ function bulkDates(){
 
 /* 约会回放: cinematic auto-play through every date, with music */
 function openDateShow(o){
-  o=o&&o.from?o:{};const all=sortDates();let asc=o.from?all.filter(d=>d.date>=o.from&&d.date<=o.to):all;if(!asc.length){toast('先记几次见面吧');return}
+  o=o&&(o.from||o.ids)?o:{};const all=sortDates();let asc=o.ids?all.filter(d=>o.ids.includes(d.id)):o.from?all.filter(d=>d.date>=o.from&&d.date<=o.to):all;if(!asc.length){toast('先记几次见面吧');return}
   const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=Math.max(0,asc.findIndex(d=>d.id===o.at)),timer=0,alive=true,front=0,paused=false,tw=0;
   Music.start();
   const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],stage=h('div',{class:'stage'}),no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
@@ -122,11 +122,11 @@ function openDateShow(o){
   Music.sync();
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
-  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent=o.from?'这一段，放完了':'到今天，我们一起出去过 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent=o.from?'':'还有很多次，在路上。';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
+  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent=(o.from||o.ids)?'这一段，放完了':'到今天，我们一起出去过 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent=(o.from||o.ids)?'':'还有很多次，在路上。';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
   const allPh=()=>{const o=[];S.dates.concat(S.mem).forEach(m=>(m.photos||[]).forEach(id=>o.push({id,date:m.date})));return o};
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const poolFor=x=>{
-    const own=shuf(x.photos||[]).slice(0,21),have=new Set(x.photos||[]),t=UTC(x.date),all=allPh().filter(o=>!have.has(o.id));
+    const base=o.pool?(x.photos||[]).filter(id=>o.pool.includes(id)):(x.photos||[]),own=shuf(base).slice(0,21),have=new Set(x.photos||[]),t=UTC(x.date),all=allPh().filter(o=>!have.has(o.id));
     const near=(d)=>all.filter(o=>Math.abs(UTC(o.date)-t)<=d*DAY).sort((a,b)=>Math.abs(UTC(a.date)-t)-Math.abs(UTC(b.date)-t));
     let out=own.slice();
     if(out.length<9){const m=near(2).concat(near(30)).map(o=>o.id).filter((id,i,a)=>a.indexOf(id)===i&&!out.includes(id));out=out.concat(m.slice(0,9-out.length))}

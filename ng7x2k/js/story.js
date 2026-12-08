@@ -29,21 +29,26 @@ function openStory(start){
     h('div',{class:'sub rv',style:'--d:.5s'},'我们在一起的第'),big,h('div',{class:'sub rv',style:'--d:1.2s'},subst(intro.sub||'')),
     h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.textContent='♡'}});
   /* chapters */
+  /* which chapter a photo belongs to: before moving in = by date range; since moving in = the chapter of that exact day if there is one (11.1, 12.1 …), otherwise the home chapter */
+  const lv=liveStart(),homeCh=lv?D.chapters.find(x=>x.from&&x.from>lv):null;
+  const oneDay=D.chapters.filter(x=>x.from&&(x.to||x.from)===x.from);
+  const rangeCh=day=>D.chapters.find(x=>x.from&&day>=x.from&&day<=(x.to||x.from))||null;
+  const chFor=day=>{if(lv&&day>=lv){const o=oneDay.find(x=>x.from===day);if(o)return o;if(homeCh)return homeCh}return rangeCh(day)};
+  const dayOf=(m,id)=>(m.pd&&m.pd[id])||m.date;
   for(const c of D.chapters){
     const lines=(c.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.5+i*.45)+'s'},subst(t)));
     let qEl=null,qt=null;
     if(c.quote){qt=h('div',{class:'t'});qEl=h('div',{class:'q rv',style:'--d:'+(.7+lines.length*.45)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
     const ids=[...(c.imgs||[])];
-    if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}
+    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id))ids.push(id)
     let mq=null;
     const stk=(PARTS[c.theme||'rose']||PARTS.rose).filter(x=>x!=='·').concat(['♥']);
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
       const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,h('i',{class:'mc-s'},stk[i%stk.length]),note&&h('span',{class:'mc-n'},note))};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
-    const rng=c.from?{from:c.from,to:c.to||c.from}:null;
-    const ds=rng?sortDates().filter(d=>d.date>=rng.from&&d.date<=rng.to&&d.date<=todayStr()):[];
-    const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({from:rng.from,to:rng.to}))},'回忆'):null;
+        const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
+    const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({ids:ds.map(d=>d.id),pool:ids}))},'回忆'):null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       if(qt&&!qt.dataset.done){qt.dataset.done=1;timers.push(setTimeout(()=>{if(alive)typeText(qt,subst(c.quote.text),55)},(1.2+lines.length*.45)*1000))}
