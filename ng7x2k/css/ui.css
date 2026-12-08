@@ -383,3 +383,6 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 .ar-heart{font-size:30px;color:#fff;text-shadow:0 2px 6px rgba(190,70,100,.45);animation:us-beat 2.4s var(--ease) infinite}
 .ar-cov small{display:block;height:26px;line-height:26px;text-align:center;font:600 12px var(--ser);letter-spacing:.08em;color:var(--mute)}
 .arch{min-height:116px;padding-left:20px!important}.ar-cov{margin:8px 16px 8px 0}
+/* 年份标题收小 */
+.er-y{margin:30px 0 0;gap:12px}
+.er-y b{font:700 26px/1 var(--ser);letter-spacing:.06em;color:var(--plum)}

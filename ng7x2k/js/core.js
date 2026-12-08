@@ -101,7 +101,7 @@ function bindLogin(){
         const w=JSON.parse(rec[0].ct);
         try{raw=await open_(await deriveKek(pw,ub64(w.s),w.i),{iv:w.iv,ct:w.ct})}catch(e){throw new Error('密码和保险箱对不上。如果改过密码，需要先重置')}
       }else{
-        const any=chk(await T().select('id').limit(1));if(any.length)throw new Error('云端有内容但找不到保险箱，为避免覆盖已停下，请告诉我');
+        const any=chk(await T().select('id').eq('kind','cfg'));if(any.length)throw new Error('云端有内容但找不到保险箱，为避免覆盖已停下，请告诉我');
         raw=crypto.getRandomValues(new Uint8Array(32));const salt=crypto.getRandomValues(new Uint8Array(16));
         const w=await seal(await deriveKek(pw,salt,ITER),raw);
         chk(await T().upsert({kind:'sys',id:'account',iv:'',ct:JSON.stringify({s:b64(salt),i:ITER,iv:w.iv,ct:w.ct}),updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}));

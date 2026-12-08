@@ -59,3 +59,6 @@
 #dshow .solo img.on{opacity:1}
 @keyframes solo-z{from{transform:scale(1)}to{transform:scale(1.05)}}
 #dshow .veil{background:linear-gradient(rgba(255,244,238,.5),rgba(255,244,238,.42) 40%,rgba(255,241,234,.85) 62%,#fff1ea 86%)}
+/* 只有一张照片时别太大 */
+#dshow .solo{width:58%;height:52%;margin:6% auto 0}
+#dshow .solo img{border-radius:16px;box-shadow:0 10px 26px rgba(120,40,70,.25)}

@@ -36,13 +36,14 @@ function openStory(start){
     const ids=[...(c.imgs||[])];
     if(c.from){for(const m of S.mem.concat(S.dates).filter(m=>m.date>=c.from&&m.date<=(c.to||c.from)&&(m.photos||[]).length))for(const id of m.photos)if(!ids.includes(id))ids.push(id)}
     let mq=null;
+    const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px',onclick:()=>openChPhoto(c,id,()=>reopen())},b,note&&h('span',{class:'mc-n'},note))};
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
     const rng=c.from?{from:c.from,to:c.to||c.from}:null;
     const ds=rng?sortDates().filter(d=>d.date>=rng.from&&d.date<=rng.to&&d.date<=todayStr()):[];
     const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({from:rng.from,to:rng.to}))},'回忆'):null;
-    const el=h('section',{},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
+    const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       if(qt&&!qt.dataset.done){qt.dataset.done=1;timers.push(setTimeout(()=>{if(alive)typeText(qt,subst(c.quote.text),55)},(1.2+lines.length*.45)*1000))}
     }});
@@ -95,12 +96,25 @@ function pickImages(onDone){
   f.onchange=async()=>{const files=[...f.files];if(!files.length)return;const ids=[];toast('上传中…');try{for(const x of files)ids.push(await uploadPhoto(x))}catch(e){toast('上传失败：'+(e.message||e))}if(ids.length)onDone(ids)};
   f.click();
 }
-/* tap a photo in a chapter: see it large and write a few words under it */
-function openChPhoto(c,id,after){
-  const img=h('img',{class:'cp-img',alt:''}),ta=h('textarea',{style:'min-height:120px',placeholder:'写点什么…这张照片背后的小事'},(c.notes||{})[id]||'');
-  fetchPhoto('th',id).then(u=>{if(u&&!img.src)img.src=u}).catch(()=>{});fetchPhoto('ph',id).then(u=>{if(u)img.src=u}).catch(()=>{});
-  const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{c.notes=c.notes||{};const t=ta.value.trim();if(t)c.notes[id]=t;else delete c.notes[id];await saveStory();app.popup.close();setTimeout(after,250)})},'保存');
-  popup({title:'这张照片',cls:'us-over',right:save,body:h('div',{class:'cp'},img,list(row('写点什么',ta)))});
+/* tap a photo in a chapter: full-screen viewer, swipe or arrows between the chapter's photos, a note under each; saves by itself, nothing reloads */
+function openChPhoto(c,ids,at,onNote){
+  let i=Math.max(0,at),dirty=false,x0=null,busy=false;
+  const img=h('img',{class:'cpv-img',alt:''}),cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写点什么…这张照片背后的小事',oninput:()=>{dirty=true}});
+  const save=async()=>{if(!dirty)return;dirty=false;const id=ids[i];c.notes=c.notes||{};const t=ta.value.trim();if(t)c.notes[id]=t;else delete c.notes[id];onNote&&onNote(id,t);try{await saveStory()}catch(e){toast('没存上：'+(e.message||e))}};
+  const load=async(dir)=>{
+    const id=ids[i];cnt.textContent=(i+1)+' / '+ids.length;ta.value=(c.notes||{})[id]||'';
+    img.className='cpv-img'+(dir?' in'+dir:'');img.removeAttribute('src');
+    const t=await fetchPhoto('th',id).catch(()=>null);if(ids[i]===id&&t&&!img.src)img.src=t;
+    const u=await fetchPhoto('ph',id).catch(()=>null);if(ids[i]===id&&u)img.src=u;
+    [ids[(i+1)%ids.length],ids[(i-1+ids.length)%ids.length]].forEach(n=>fetchPhoto('ph',n).catch(()=>{}));
+  };
+  const go=async d=>{if(busy||ids.length<2)return;busy=true;await save();i=(i+d+ids.length)%ids.length;await load(d>0?'R':'L');busy=false};
+  const close=async()=>{await save();ov.remove()};
+  const ov=h('div',{class:'cpv',ontouchstart:e=>{if(e.target.tagName!=='TEXTAREA')x0=e.touches[0].clientX},ontouchend:e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)go(dx<0?1:-1)}},
+    h('div',{class:'cpv-top'},cnt,h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),
+    h('div',{class:'cpv-st'},img,ids.length>1&&h('a',{class:'cpv-a l',href:'#',onclick:tap(()=>go(-1))},'‹'),ids.length>1&&h('a',{class:'cpv-a r',href:'#',onclick:tap(()=>go(1))},'›')),
+    h('div',{class:'cpv-n'},ta));
+  document.body.append(ov);load(0);
 }
 function editChapter(i,after){
   const c=S.story.chapters[i];const imgs=(c.imgs||[]).slice();
