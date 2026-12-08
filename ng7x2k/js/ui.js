@@ -265,7 +265,7 @@ function openSettings(first){
   const n0=h('input',{type:'text',value:S.cfg.names[0]||'',placeholder:'第一个人'}),n1=h('input',{type:'text',value:S.cfg.names[1]||'',placeholder:'第二个人'}),since=h('input',{type:'date',value:S.cfg.since||''}),live=h('input',{type:'date',value:S.cfg.live||liveStart()||''});
   const sp=(S.cfg.specials||[]).map(s=>Object.assign({},s)),rows=h('div'),openI={v:-1};
   const ok=s=>/^\d\d-\d\d$/.test(s.md||'')&&s.year;
-  const item=(ic,t,sub,fn,cls)=>h('li',{},h('a',{class:'item-link item-content st-item '+(cls||''),href:'#',onclick:tap(fn)},h('div',{class:'item-media'},h('i',{class:'f7-icons'},ic)),h('div',{class:'item-inner'},h('div',{class:'item-title'},t,sub&&h('div',{class:'item-footer'},sub)))));
+  const item=(ic,t,sub,fn,cls,after)=>h('li',{},h('a',{class:'item-link item-content st-item '+(cls||''),href:'#',onclick:tap(fn)},h('div',{class:'item-media'},h('i',{class:'f7-icons'},ic)),h('div',{class:'item-inner'},h('div',{class:'item-title'},t,sub&&h('div',{class:'item-footer'},sub)),after?h('div',{class:'item-after'},after):null)));
   const draw=()=>{rows.replaceChildren(...sp.map((s,i)=>{
     const mo=ok(s)?(+s.md.slice(0,2))+'月'+(+s.md.slice(3))+'日':'未设置';
     const li=[item('gift',nameOf(s.who)+' · '+mo,ok(s)?s.year+' 年生':'点开设置',()=>{openI.v=openI.v===i?-1:i;draw()})];
@@ -273,24 +273,49 @@ function openSettings(first){
       li.push(row('月-日（如 12-27）',h('input',{type:'text',value:s.md||'',maxlength:5,oninput:e=>s.md=e.target.value.trim()})),row('出生年',h('input',{type:'number',value:s.year||'',oninput:e=>s.year=+e.target.value})),
         row('是谁',h('select',{onchange:e=>s.who=+e.target.value},[0,1].map(k=>h('option',{value:k,selected:s.who===k},nameOf(k)))),true),
         row('结局的惊喜',h('input',{type:'text',value:s.gift||'',placeholder:'比如：礼物藏在背包夹层里 🎁',maxlength:120,oninput:e=>s.gift=e.target.value})),
-        item('play_circle','预览生日页',null,()=>{if(!ok(s)){toast('先填好 月-日 和出生年');return}app.popup.close();setTimeout(()=>showBirthday(prep(s,true)),350)}),
+        item('play_circle','预览生日页',null,()=>{if(!ok(s)){toast('先填好 月-日 和出生年');return}commit().then(()=>{app.popup.close();setTimeout(()=>showBirthday(prep(s,true)),350)})}),
         item('trash','删除这个生日',null,()=>{sp.splice(i,1);openI.v=-1;draw()},'st-red'));
     }
     return h('div',{class:'list inset st-list'},h('ul',{},...li));
   }))};
   draw();
   const notes=h('textarea',{style:'min-height:90px',placeholder:'每行一条，生日页戳气球时随机出现。留空就用默认祝福。'},(S.cfg.notes||[]).join('\n'));
-  const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    try{S.cfg.names=[n0.value.trim()||'我',n1.value.trim()||'你'];S.cfg.since=since.value;S.cfg.live=live.value;S.cfg.specials=sp.filter(ok);S.cfg.notes=notes.value.split('\n').map(t=>t.trim()).filter(Boolean);S.cfg._seen=true;await saveCfg();app.popup.close();checkSpecial(true);render();toast('已保存')}catch(er){toast('保存失败')}
-  })},'保存');
-  const grp=(t,...k)=>[h('div',{class:'st-h'},t),...k];
-  popup({title:first?'先看看设置':'设置',right:save,cls:'st',body:h('div',{class:'st-body'},
-    first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
-    ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
-    ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('airplane','为离线做准备','存到这台设备里，飞机上也能看',()=>{app.popup.close();setTimeout(prepOffline,350)}),item('envelope','导入信件','选一个信件文件，一封一个信封',()=>{app.popup.close();setTimeout(importLetters,350)}),item('arrow_right_arrow_left','合并某天的照片','比如 6.9 并到 6.10',()=>{app.popup.close();setTimeout(movePhotos,350)}),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
-    ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
-    h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
+  /* 把填过的内容存起来（返回、点「完成」、去别的功能之前都会存） */
+  const commit=async()=>{
+    S.cfg.names=[n0.value.trim()||'我',n1.value.trim()||'你'];S.cfg.since=since.value;S.cfg.live=live.value;S.cfg.specials=sp.filter(ok);S.cfg.notes=notes.value.split('\n').map(t=>t.trim()).filter(Boolean);S.cfg._seen=true;
+    await saveCfg();checkSpecial(true);render()};
+  const safe=async()=>{try{await commit();return true}catch(er){toast('保存失败');return false}};
+  const go=fn=>async()=>{if(await safe()){app.popup.close();setTimeout(fn,350)}};
+  const done=h('a',{class:'link',href:'#',onclick:tap(async()=>{if(await safe()){app.popup.close();toast('已保存')}})},'完成');
+  const p=popup({title:'设置',right:done,cls:'st',left:h('span'),body:h('div')});
+  const q=c=>p.el.querySelector(c),titleEl=q('.navbar .title'),leftEl=q('.navbar .left'),rightEl=q('.navbar .right'),pc=q('.page-content');
+  const group=(t,...k)=>[t&&h('div',{class:'st-h'},t),...k].filter(Boolean);
+  const box=(...li)=>h('div',{class:'list inset st-list'},h('ul',{},...li));
+  const show=(t,kids,back)=>{titleEl.textContent=t;
+    leftEl.replaceChildren(back?h('a',{class:'link',href:'#',onclick:tap(async()=>{if(await safe())hub()})},'‹ 设置'):h('span'));
+    rightEl.replaceChildren(back?h('span'):done);
+    pc.replaceChildren(h('div',{class:'st-body'},...kids));pc.scrollTop=0};
+  /* 子页面 */
+  const pgWe=()=>show('我们的资料',[...group('',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。')],true);
+  const pgBday=()=>show('生日',[foot('生日那天，整个网站会变成生日派对。'),rows,box(item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})),...group('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),foot('每一行是一条小纸条，生日页戳气球时随机出现。')],true);
+  const pgPhoto=()=>show('整理照片',[...group('',box(
+      item('arrow_right_arrow_left','合并某天的照片','比如把 6.9 的并到 6.10',go(movePhotos)),
+      item('rectangle_stack','合并住在一起以来的照片','不再按天分开',go(mergeLive)),
+      item('eye_slash','不想显示的标题','有照片的约会只让照片说话',go(hideTitles)),
+      item('photo_on_rectangle','还没有照片的约会','点进去补照片',go(noPhotoDates)))),
+    foot('批量放照片请在「相册」里点「批量导入」。')],true);
+  function hub(){
+    const nm=nameOf(0)+' ♡ '+nameOf(1),tdy=todayStr(),bits=[];
+    if(since.value)bits.push('在一起第 '+(dayNum(tdy)-dayNum(since.value)+1)+' 天');
+    if(live.value&&live.value<=tdy)bits.push('住在一起第 '+(dayNum(tdy)-dayNum(live.value)+1)+' 天');
+    show('设置',[
+      h('a',{class:'st-hero',href:'#',onclick:tap(pgWe)},h('b',{},n0.value.trim()||'我',' ♡ ',n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'点这里填上名字和纪念日')),
+      ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日',null,pgBday,'',sp.length?sp.length+' 个':''))),
+      ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
+      ...group('这台设备',box(item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
+      h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,go(logout),'st-red')))]);
+  }
+  if(first){hub();pgWe();pc.querySelector('.st-body').prepend(foot('先填上名字和日子，点左上角「设置」返回，再点「完成」。'))}else hub();
 }
 
 /* 住在一起以来的照片：全都放进同一条「同居」记录，不按天拆开 */

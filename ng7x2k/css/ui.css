@@ -439,3 +439,10 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 .lv-end{text-align:center;margin-top:18px;color:var(--rose);opacity:.7;font-size:20px}
 .lv-x{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 12px);width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.8);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:3}
 @media (prefers-reduced-motion:reduce){.lv-flap,.lv-paper,.lv-stage,.lv-sheet{transition-duration:.01s!important}}
+
+/* 设置：总览页 */
+.st-hero{display:block;margin:10px 16px 2px;padding:22px 16px 18px;border-radius:14px;background:#fff;text-align:center;color:var(--ink)}
+.st-hero b{display:block;font:600 22px var(--sans);letter-spacing:.02em}
+.st-hero span{display:block;margin-top:6px;font:400 14px var(--sans);color:var(--faint)}
+.st-body .item-after{font:400 15px var(--sans);color:var(--faint)}
+.st-body .st-h:first-child{margin-top:12px}

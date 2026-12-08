@@ -44,7 +44,7 @@ const Music={
   },
   toggle(){this.on?this.stop():this.start()},
   sync(){document.querySelectorAll('.us-music').forEach(b=>{b.classList.toggle('on',this.on);b.firstChild.textContent=this.on?'speaker_2_fill':'speaker_slash_fill'})},
-  button(){return h('a',{class:'us-music',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();if(this.mode()==='off'){toast('音乐已关闭，到「设置→音乐」里打开');return}this.toggle()}},h('i',{class:'f7-icons'},this.on?'speaker_2_fill':'speaker_slash_fill'))},
+  button(){return h('a',{class:'us-music',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();if(this.mode()==='off'){toast('音乐已关闭，到「设置→背景音乐」里打开');return}this.toggle()}},h('i',{class:'f7-icons'},this.on?'speaker_2_fill':'speaker_slash_fill'))},
   async loadFile(){
     let b='';for(let i=0;i<S.cfg.musicChunks;i++){const s=await Store.getStr('au','m'+i);if(s==null)throw new Error('缺少歌曲数据');b+=s}
     this.url=URL.createObjectURL(new Blob([ub64(b)],{type:S.cfg.musicType||'audio/mpeg'}));
