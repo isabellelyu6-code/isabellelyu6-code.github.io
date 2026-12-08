@@ -81,7 +81,7 @@ let bdFx=null,blowStop=null,bdTimers=[];
 const later=(fn,ms)=>{const t=setTimeout(fn,ms);bdTimers.push(t);return t};
 function closeBirthday(silent){
   bdTimers.forEach(clearTimeout);bdTimers=[];if(bdFx){bdFx.stop();bdFx=null}stopBlow();
-  if(!silent){const el=$('#bday');el.hidden=true;el.replaceChildren();UI.render()}
+  if(!silent){const el=$('#bday');el.hidden=true;el.replaceChildren();UI.render();if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
 }
 function giftSVG(){return `<svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9ec4"/><stop offset="1" stop-color="#ff5f98"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc0d8"/><stop offset="1" stop-color="#ff7aa8"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset="1" stop-color="#ffc94d"/></linearGradient></defs>
 <ellipse cx="110" cy="208" rx="82" ry="8" fill="#0006"/>
@@ -90,7 +90,7 @@ function giftSVG(){return `<svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2
 <g class="lid"><rect x="24" y="74" width="172" height="36" rx="9" fill="url(#gl)"/><rect x="100" y="74" width="20" height="36" fill="url(#gr)"/><path d="M110 74 C 76 22 34 48 68 74Z" fill="url(#gr)"/><path d="M110 74 C 144 22 186 48 152 74Z" fill="url(#gr)"/><circle cx="110" cy="72" r="11" fill="#ffd45e"/></g></svg>`}
 const DEFAULT_NOTES=['谢谢你出生，让我遇见了你 💗','愿你今年的每个清晨都有好心情','和你在一起的每一天，都值得被记下来','愿你想做的事，都有勇气去做','你笑起来的时候，世界会变好一点','这一年，有你在，真好','愿你被温柔对待，也永远保持温柔','今天什么都不用做，开心就好','愿所有的好运，都来找你','我们还有很多很多地方要一起去','愿你的梦想，一件一件都实现','遇见你，是我这一年最好的事','愿你永远有被偏爱的底气','不管多远，我都想和你一起去看极光','愿你的 {age} 岁，闪闪发光','你值得世界上最甜的蛋糕','今天的月亮和星星，都为你亮着','谢谢你一直在我身边','愿我们都慢慢变好，也一直在一起','再许一个愿吧，我陪你一起实现','你是我最喜欢的人 🌸','每天都想和你分享新鲜事','愿你的 {age} 岁，每天都有小惊喜','和你在一起，连平常的日子都在发光'];
 function buildItems(age){
-  const photos=[];for(const m of S.mem)for(const id of m.photos||[])photos.push({type:'photo',id,date:m.date,title:m.title});
+  const photos=allPhotos().map(p=>({type:'photo',id:p.id,date:p.day,title:p.cap}));
   photos.sort(()=>Math.random()-.5);
   const notes=((S.cfg.notes&&S.cfg.notes.length)?S.cfg.notes:DEFAULT_NOTES).slice().sort(()=>Math.random()-.5);
   const out=[];let pi=0,ni=0;
@@ -190,7 +190,7 @@ function showBirthday(sp){
     layer.replaceChildren();fx.st.lit=true;fx.st.auto=true;doFlash();
     const w=fx.W(),hh=fx.H();fx.confetti(0,hh,70,-1.1,.35,16);fx.confetti(w,hh,70,-2.04,.35,16);
     for(let i=0;i<5;i++)later(()=>fx.launch(),i*350);later(()=>fx.hearts(16),600);
-    const ids=[];for(const m of S.mem)for(const id of m.photos||[])ids.push(id);ids.sort(()=>Math.random()-.5);
+    const ids=allPhotos().map(p=>p.id);ids.sort(()=>Math.random()-.5);
     const n=S.cfg.since?dayNum(occ)-dayNum(S.cfg.since)+1:null,lived=dayNum(occ)-dayNum((sp.year||(+occ.slice(0,4)-age))+'-'+sp.md);
     const stats=h('div',{class:'stats'}),nums=[];
     if(n!=null&&n>0){const a=h('b',{},'0');nums.push([a,n]);stats.append(h('div',{},'这一天，我们在一起的第 ',a,' 天 💗'))}
