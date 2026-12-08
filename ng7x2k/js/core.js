@@ -35,6 +35,20 @@ const Dev={
   async clear(){try{const d=await this.db();await new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').delete('key');t.oncomplete=ok;t.onerror=ok})}catch(e){}}
 };
 
+/* ---------- offline cache: encrypted rows kept in IndexedDB so everything opens without network ---------- */
+const Cache={
+  db(){return this._d||(this._d=new Promise((ok,no)=>{const r=indexedDB.open('us-cache',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('rows',{keyPath:'k'});s.createIndex('kind','kind')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+  async tx(mode,fn){try{const d=await this.db();return await new Promise((ok,no)=>{const t=d.transaction('rows',mode),st=t.objectStore('rows');let out;const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>ok(out);t.onerror=t.onabort=()=>no(t.error)})}catch(e){return undefined}},
+  put(kind,id,r){return this.tx('readwrite',st=>st.put({k:kind+'|'+id,kind,id,iv:r.iv,ct:r.ct,updated_at:r.updated_at||''}))},
+  del(kind,id){return this.tx('readwrite',st=>st.delete(kind+'|'+id))},
+  get(kind,id){return this.tx('readonly',st=>st.get(kind+'|'+id))},
+  async all(kind){return (await this.tx('readonly',st=>st.index('kind').getAll(kind)))||[]},
+  async keys(kind){return new Set(((await this.tx('readonly',st=>st.index('kind').getAllKeys(kind)))||[]).map(k=>String(k).slice(kind.length+1)))},
+  async replace(kind,rows){try{const d=await this.db();await new Promise((ok,no)=>{const t=d.transaction('rows','readwrite'),st=t.objectStore('rows');const q=st.index('kind').getAllKeys(kind);q.onsuccess=()=>{for(const k of q.result)st.delete(k);for(const r of rows)st.put({k:kind+'|'+r.id,kind,id:r.id,iv:r.iv,ct:r.ct,updated_at:r.updated_at||''})};t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}catch(e){}}
+};
+const isOff=()=>navigator.onLine===false;
+const NEED_NET='现在没有网络，暂时不能保存';
+
 /* ---------- cloud store: one encrypted row per record ---------- */
 let sb=null;
 async function loadSupabase(){
@@ -46,11 +60,31 @@ const T=()=>sb.from('records');
 const chk=r=>{if(r.error)throw r.error;return r.data};
 const Store={
   own:new Map(),mark(k,id){this.own.set(k+'|'+id,Date.now())},mine(k,id){const t=this.own.get(k+'|'+id);return !!t&&Date.now()-t<20000},
-  async list(kind){const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){Store.bad=(Store.bad||0)+1}}return out},
-  async put(kind,o){Store.mark(kind,o.id);const e=await encJSON(o);chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
-  async del(kind,id){Store.mark(kind,id);chk(await T().delete().eq('kind',kind).eq('id',id))},
-  async putStr(kind,id,str){const e=await seal(KEY,TE.encode(str));chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))},
-  async getStr(kind,id){const rows=chk(await T().select('iv,ct').eq('kind',kind).eq('id',id));if(!rows.length)return null;return TD.decode(await open_(KEY,rows[0]))}
+  async list(kind){
+    let rows=null;
+    if(!isOff()){try{rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind));Cache.replace(kind,rows)}catch(e){rows=null}}
+    if(!rows){rows=await Cache.all(kind);Store.offline=true}else if(kind==='cfg')Store.offline=false;
+    const out=[];for(const r of rows){try{out.push(await decJSON(r))}catch(e){Store.bad=(Store.bad||0)+1}}return out},
+  async put(kind,o){if(isOff())throw new Error(NEED_NET);Store.mark(kind,o.id);const e=await encJSON(o),ua=new Date().toISOString();chk(await T().upsert({kind,id:o.id,iv:e.iv,ct:e.ct,updated_at:ua},{onConflict:'user_id,kind,id'}));Cache.put(kind,o.id,{iv:e.iv,ct:e.ct,updated_at:ua})},
+  async del(kind,id){if(isOff())throw new Error(NEED_NET);Store.mark(kind,id);chk(await T().delete().eq('kind',kind).eq('id',id));Cache.del(kind,id)},
+  async putStr(kind,id,str){if(isOff())throw new Error(NEED_NET);const e=await seal(KEY,TE.encode(str)),ua=new Date().toISOString();chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:ua},{onConflict:'user_id,kind,id'}));Cache.put(kind,id,{iv:e.iv,ct:e.ct,updated_at:ua})},
+  async getStr(kind,id){
+    const fixed=kind==='th'||kind==='ph';
+    if(fixed||isOff()){const c=await Cache.get(kind,id);if(c)return TD.decode(await open_(KEY,c))}
+    if(isOff())return null;
+    let rows;try{rows=chk(await T().select('iv,ct,updated_at').eq('kind',kind).eq('id',id))}catch(e){const c=await Cache.get(kind,id);if(c)return TD.decode(await open_(KEY,c));throw e}
+    if(!rows.length)return null;Cache.put(kind,id,rows[0]);return TD.decode(await open_(KEY,rows[0]))},
+  /* 为离线准备：把所有照片（缩略图和大图）下载到本机 */
+  async prefetch(ids,cb){
+    const want=[...new Set(ids)];let done=0,total=want.length*2,fail=0;
+    for(const kind of['th','ph']){
+      const have=await Cache.keys(kind);const need=want.filter(i=>!have.has(i));done+=want.length-need.length;cb&&cb(done,total);
+      for(let i=0;i<need.length;i+=8){
+        const part=need.slice(i,i+8);
+        try{const rows=chk(await T().select('id,iv,ct,updated_at').eq('kind',kind).in('id',part));for(const r of rows)await Cache.put(kind,r.id,r);fail+=part.length-rows.length}catch(e){fail+=part.length}
+        done+=part.length;cb&&cb(done,total)}}
+    return{total:want.length,fail}},
+  async cached(){return{th:(await Cache.keys('th')).size,ph:(await Cache.keys('ph')).size}}
 };
 
 /* ---------- state ---------- */
@@ -88,6 +122,7 @@ async function loadAll(){
     const cfg=c.find(x=>x.id==='main');if(cfg){S.cfg=Object.assign(DEFAULT_CFG(),cfg)}
     if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
     S.mem=m;S.letters=l;S.story=st.find(x=>x.id==='main')||null;S.dates=dt;
+    if(Store.offline&&!S.mem.length&&!S.dates.length&&!S.story&&!S.letters.length)toast('这台设备还没有离线数据，请联网打开一次');
     if(Store.bad)toast('有 '+Store.bad+' 条内容解不开，可能是密码和保险箱对不上');
   }catch(e){toast('读取失败：'+(e.message||e))}
 }
@@ -101,23 +136,28 @@ async function enter(key){
   UI.enter();
   try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(()=>UI.render())});
+  window.addEventListener('online',()=>{if(KEY){loadAll().then(()=>{UI.render();toast('网络回来了')})}});
+  if(Store.offline)setTimeout(()=>toast('离线模式：可以看，暂时不能保存'),900);
 }
 async function boot(){
   const msg=$('#lockMsg');
-  try{sb=await loadSupabase()}catch(e){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}
-  const sess=(await sb.auth.getSession()).data.session;
-  if(sess){const k=await Dev.load();if(k){try{await enter(k);return}catch(e){KEY=null}}}
+  try{sb=await loadSupabase()}catch(e){if(!isOff()){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}}
+  const sess=(!isOff()&&sb)?(await sb.auth.getSession()).data.session:null;
+  if(sess||isOff()){const k=await Dev.load();if(k){try{await enter(k);return}catch(e){KEY=null}}}
   $('#pw').focus();
 }
 function bindLogin(){
   $('#lockForm').addEventListener('submit',async ev=>{
     ev.preventDefault();const pw=$('#pw').value,msg=$('#lockMsg'),go=$('#go');if(!pw)return;
-    if(!sb){msg.textContent='还没连上云端，请稍后再试';return}
+    if(!sb&&!isOff()){msg.textContent='还没连上云端，请稍后再试';return}
     go.disabled=true;msg.textContent='正在解锁…';
     try{
+      let raw,rec;
+      if(isOff()){const c=await Cache.get('sys','account');if(!c)throw new Error('没有网络，而且这台设备还没离线保存过，请先联网登录一次');rec=[c]}
+      else{
       const r=await sb.auth.signInWithPassword({email:ACCOUNT_EMAIL,password:pw});
       if(r.error)throw new Error(/invalid/i.test(r.error.message)?'密码不对哦':/confirm/i.test(r.error.message)?'账号还没确认，请回到 Supabase 后台确认':'登录失败：'+r.error.message);
-      let raw,rec=chk(await T().select('iv,ct').eq('kind','sys').eq('id','account'));
+      rec=chk(await T().select('iv,ct').eq('kind','sys').eq('id','account'));if(rec.length)Cache.put('sys','account',rec[0])}
       if(rec.length){
         const w=JSON.parse(rec[0].ct);
         try{raw=await open_(await deriveKek(pw,ub64(w.s),w.i),{iv:w.iv,ct:w.ct})}catch(e){throw new Error('密码和保险箱对不上。如果改过密码，需要先重置')}

@@ -264,7 +264,7 @@ function openSettings(first){
     first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
     ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
     ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',()=>{app.popup.close();setTimeout(importLetters,350)}),item('arrow_right_arrow_left','合并某天的照片','比如 6.9 并到 6.10',()=>{app.popup.close();setTimeout(movePhotos,350)}),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
+    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('airplane','为离线做准备','存到这台设备里，飞机上也能看',()=>{app.popup.close();setTimeout(prepOffline,350)}),item('envelope','导入信件','选一个信件文件，一封一个信封',()=>{app.popup.close();setTimeout(importLetters,350)}),item('arrow_right_arrow_left','合并某天的照片','比如 6.9 并到 6.10',()=>{app.popup.close();setTimeout(movePhotos,350)}),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
     ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
 }
@@ -320,6 +320,22 @@ function importLetters(){
     }catch(e){toast('导入失败：'+(e.message||e))}
   };
   f.click();
+}
+/* 为飞机做准备：把所有照片和内容存到这台设备里，没网也能看 */
+async function prepOffline(){
+  if(isOff()){toast('先连上网，再点这个');return}
+  const ids=new Set();[].concat(S.mem,S.dates).forEach(x=>(x.photos||[]).forEach(i=>ids.add(i)));
+  ((S.story&&S.story.chapters)||[]).forEach(c=>(c.imgs||[]).forEach(i=>ids.add(i)));
+  const have=await Store.cached();
+  app.dialog.confirm('一共 '+ids.size+' 张照片，这台设备里已经存了 '+Math.min(have.ph,ids.size)+' 张大图。接下来把剩下的都下载下来，建议连着 Wi‑Fi，下载时请保持这个页面开着。',h('b',{},'为离线做准备').textContent,async()=>{
+    const d=app.dialog.progress('正在保存到这台设备…',0);let ok=false;
+    try{
+      await loadAll();
+      const r=await Store.prefetch([...ids],(a,b)=>{try{d.setProgress(Math.round(a/b*100));d.setText('已保存 '+Math.floor(a/2)+' / '+ids.size+' 张')}catch(e){}});
+      ok=true;d.close();
+      toast(r.fail?'存好了，有 '+r.fail+' 张没下载成功，再点一次可以补上':'都存好了，没有网络也能看 ✈️');
+    }catch(e){if(!ok)d.close();toast('没存完：'+(e.message||e)+'，再点一次会接着存')}
+  });
 }
 /* 约会里还没有照片的，列出来，点一下就能去补 */
 function noPhotoDates(){
