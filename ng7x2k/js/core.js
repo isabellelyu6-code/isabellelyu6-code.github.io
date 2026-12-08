@@ -115,6 +115,7 @@ async function onLive(p){
 function queueRender(){clearTimeout(liveT);liveT=setTimeout(()=>UI.render(),400)}
 
 /* ---------- data ---------- */
+let DSIG='';
 async function loadAll(){
   try{
     Store.bad=0;
@@ -124,7 +125,10 @@ async function loadAll(){
     S.mem=m;S.letters=l;S.story=st.find(x=>x.id==='main')||null;S.dates=dt;
     if(Store.offline&&!S.mem.length&&!S.dates.length&&!S.story&&!S.letters.length)toast('这台设备还没有离线数据，请联网打开一次');
     if(Store.bad)toast('有 '+Store.bad+' 条内容解不开，可能是密码和保险箱对不上');
-  }catch(e){toast('读取失败：'+(e.message||e))}
+  }catch(e){toast('读取失败：'+(e.message||e));return true}
+  /* 数据没变就返回 false，调用方就不用整个界面重画 */
+  let sig;try{sig=JSON.stringify([S.cfg,S.mem,S.letters,S.story,S.dates])}catch(e){return true}
+  const ch=sig!==DSIG;DSIG=sig;return ch;
 }
 const saveCfg=()=>Store.put('cfg',Object.assign({},S.cfg,{id:'main'}));
 
@@ -135,8 +139,8 @@ async function enter(key){
   await loadAll();
   UI.enter();
   try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(()=>UI.render())});
-  window.addEventListener('online',()=>{if(KEY){loadAll().then(()=>{UI.render();toast('网络回来了')})}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(ch=>{if(ch)UI.render()})});
+  window.addEventListener('online',()=>{if(KEY){loadAll().then(ch=>{if(ch)UI.render();toast('网络回来了')})}});
   if(Store.offline)setTimeout(()=>toast('离线模式：可以看，暂时不能保存'),900);
 }
 async function boot(){

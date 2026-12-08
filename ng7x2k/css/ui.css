@@ -17,7 +17,7 @@
 }
 html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px}
 html.ios{--f7-page-bg-color:transparent;--f7-bars-bg-color:transparent;--f7-bars-text-color:var(--ink);--f7-bars-link-color:var(--plum);--f7-tabbar-link-active-color:var(--rose);--f7-tabbar-link-inactive-color:#b4909f;--f7-block-title-text-color:var(--rose);--f7-list-bg-color:#fff;--f7-list-strong-bg-color:#fff;--f7-list-item-border-color:var(--line);--f7-list-border-color:var(--line);--f7-text-color:var(--ink);--f7-list-item-text-text-color:var(--mute);--f7-input-text-color:var(--ink);--f7-input-placeholder-color:#b79aa8;--f7-sheet-bg-color:#fff8f4;--f7-popup-bg-color:#fff8f4}
-body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;filter:blur(46px);animation:aur 30s ease-in-out infinite alternate;
+body:before{content:'';position:fixed;inset:-25%;z-index:0;pointer-events:none;
   background:radial-gradient(38% 30% at 14% 10%,rgba(255,165,190,.6),transparent 70%),radial-gradient(42% 36% at 92% 28%,rgba(205,175,255,.5),transparent 70%),radial-gradient(44% 34% at 22% 84%,rgba(255,205,150,.55),transparent 70%),radial-gradient(38% 30% at 88% 94%,rgba(255,150,190,.45),transparent 70%)}
 @keyframes aur{to{transform:translate(5%,3%) rotate(6deg) scale(1.1)}}
 #app{position:relative;z-index:1}

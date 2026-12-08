@@ -51,7 +51,7 @@ body{-webkit-tap-highlight-color:transparent}
 .us-card .txt{white-space:pre-wrap;word-break:break-word}
 .us-card .card-footer{font-size:13px}
 /* photo tiles + mosaics */
-.us-ph{position:relative;overflow:hidden;cursor:pointer;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 70%) 0 0/200% 100%;animation:us-sk 1.4s linear infinite}
+.us-ph{position:relative;overflow:hidden;cursor:pointer;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 70%) 0 0/200% 100%;}
 .us-ph.ld{animation:none;background:rgba(255,255,255,.06)}
 @keyframes us-sk{to{background-position:-200% 0}}
 .us-ph>b{position:absolute;inset:0;background:center/cover;opacity:0;transform:scale(1.06);transition:opacity .6s,transform .7s}
@@ -106,3 +106,7 @@ body{-webkit-tap-highlight-color:transparent}
 .us-storycard:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%) 0 0/250% 100%;animation:us-shine 3.4s infinite}
 @keyframes us-shine{from{background-position:150% 0}to{background-position:-100% 0}}
 .us-storycard .ic{font-size:30px}.us-storycard b{display:block;font:700 17px var(--us-serif)}.us-storycard small{color:#cdbfe6}
+
+/* 性能：长列表里屏幕外的照片格子不参与排版和绘制 */
+.us-grid .us-ph,.us-mos .us-ph{content-visibility:auto;contain-intrinsic-size:auto 110px}
+.er{content-visibility:auto;contain-intrinsic-size:auto 220px}
