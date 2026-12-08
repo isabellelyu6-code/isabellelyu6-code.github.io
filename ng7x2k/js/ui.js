@@ -259,7 +259,7 @@ function openSettings(first){
     first&&foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。'),
     ...grp('我们',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),
     ...grp('生日（那天整个网站会变成生日派对）',rows,h('div',{class:'list inset st-list'},h('ul',{},item('plus_circle','添加生日',null,()=>{sp.push({id:uid(),md:'',year:2000,who:0});openI.v=sp.length-1;draw()})))),
-    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
+    ...grp('内容',h('div',{class:'list inset st-list'},h('ul',{},item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('arrow_right_arrow_left','合并某天的照片','比如 6.9 并到 6.10',()=>{app.popup.close();setTimeout(movePhotos,350)}),item('eye_slash','不想显示的标题','有照片的约会只让照片说话',()=>{app.popup.close();setTimeout(hideTitles,350)}),item('photo_on_rectangle','还没有照片的约会','点进去补照片',()=>{app.popup.close();setTimeout(noPhotoDates,350)}),item('rectangle_stack','合并住在一起以来的照片','不再按天分开',()=>{app.popup.close();setTimeout(mergeLive,350)}),item('music_note','背景音乐',null,openMusicSheet)))),
     ...grp('生日小纸条',list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},notes))))),
     h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,()=>{app.popup.close();logout()},'st-red'))))});
 }
@@ -271,6 +271,29 @@ function hideTitles(){
   const hid=new Set([...cnt.keys()].filter(t=>lowTitle({title:t})));const rows=h('ul');
   const draw=()=>rows.replaceChildren(...[...cnt].map(([t,n])=>{const on=hid.has(t);return h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>{if(on)hid.delete(t);else hid.add(t);S.cfg.hideTitles=[...hid];saveCfg();render();draw()})},h('div',{class:'item-inner'},h('div',{class:'item-title'},t,h('div',{class:'item-footer'},n+' 次')),h('div',{class:'item-after'},on?'已隐藏':'显示'))))}));
   draw();popup({title:'不想显示的标题',body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'有照片的约会，点一下就不再显示这个标题，只让照片说话。再点一下恢复。'),h('div',{class:'list inset st-list'},rows))});
+}
+/* 把某一天的照片并到另一天（该天有约会就并进约会，没有就并进那天的回忆） */
+function movePhotos(){
+  const a=h('input',{type:'date',value:'2026-06-09'}),b=h('input',{type:'date',value:'2026-06-10'});
+  const p=popup({title:'合并某天的照片',right:h('a',{class:'link',href:'#',onclick:tap(async()=>{
+    const from=a.value,to=b.value;if(!from||!to||from===to){toast('选两个不一样的日子');return}
+    const src=S.mem.filter(m=>m.date===from&&(m.photos||[]).length);
+    if(!src.length){toast(from.replace(/-/g,'.')+' 没有单独的照片可以搬');return}
+    const dt=S.dates.find(x=>{const sp=dateSpan(x);return to>=sp.a&&to<=sp.b});
+    let tg=dt||S.mem.find(m=>m.date===to),kind=dt?'date':'mem',made=false;
+    if(!tg){tg={id:uid(),date:to,title:'',text:'',place:'',who:2,photos:[],srcs:[],created:Date.now()};made=true}
+    const ids=[].concat(...src.map(m=>m.photos)),sr=[].concat(...src.map(m=>m.srcs||[]));
+    p.close();const dlg=app.dialog.progress('合并中…');
+    try{
+      tg.photos=(tg.photos||[]).concat(ids);if(sr.length&&(tg.srcs||[]).length===(tg.photos.length-ids.length))tg.srcs=(tg.srcs||[]).concat(sr);
+      tg.pd=tg.pd||{};ids.forEach(id=>{tg.pd[id]=to});
+      await Store.put(kind,tg);if(made)S.mem.push(tg);
+      for(const m of src){m.photos=[];m.srcs=[];m.pd=undefined;if(!m.title&&!m.text&&!m.place){await Store.del('mem',m.id);S.mem=S.mem.filter(x=>x!==m)}else await Store.put('mem',m)}
+      dlg.close();render();toast('已把 '+ids.length+' 张并到 '+to.replace(/-/g,'.'));
+    }catch(e){dlg.close();render();toast('出错：'+(e.message||e))}
+  })},'合并'),body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'把「从」那天单独放着的照片，全部并到「到」那天。那天有约会就进约会里，没有就进那天的回忆。'),h('div',{class:'list inset st-list'},h('ul',{},
+    h('li',{},h('div',{class:'item-content'},h('div',{class:'item-inner'},h('div',{class:'item-title'},'从'),h('div',{class:'item-after'},a)))),
+    h('li',{},h('div',{class:'item-content'},h('div',{class:'item-inner'},h('div',{class:'item-title'},'并到'),h('div',{class:'item-after'},b)))))))});
 }
 /* 约会里还没有照片的，列出来，点一下就能去补 */
 function noPhotoDates(){
