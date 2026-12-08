@@ -304,3 +304,75 @@ html,body{height:var(--appH,100%)}
 /* 合并：首页故事卡带封面；章节里的见面卡 */
 .ar-cov{width:58px;height:58px;flex:none;margin-right:12px;border-radius:12px;background:rgba(255,255,255,.35) center/cover;border:2px solid #fff}
 .arch{justify-content:flex-start!important}.arch .ar-l{flex:1}
+
+/* =====================================================================
+   v4 · 温柔手账：暖纸色、墨褐文字、玫瑰灰粉；同一套圆角/阴影/弹簧动效
+   ===================================================================== */
+:root{
+  --bg:#fbf5ed;--ink:#46342f;--plum:#5a3a36;--mute:#8c766b;--faint:#b3a095;--line:rgba(110,80,60,.14);
+  --rose:#d4587a;--rose2:#e8837f;--peach:#eaa27c;--gold:#b98a3e;--paper:#fffdf9;--tint:#f8e3e3;
+  --f7-theme-color:#d4587a;--f7-theme-color-rgb:212,88,122;--f7-theme-color-shade:#bb4766;--f7-theme-color-tint:#df7894;
+  --spring:cubic-bezier(.34,1.4,.5,1);--ease:cubic-bezier(.22,.9,.3,1);
+  --sh:0 1px 0 rgba(255,255,255,.9) inset,0 8px 22px rgba(110,70,50,.07);
+}
+html,body{background:var(--bg)}
+body:before{opacity:.55;background:radial-gradient(40% 28% at 12% 6%,rgba(244,196,196,.7),transparent 70%),radial-gradient(40% 32% at 94% 24%,rgba(240,214,190,.7),transparent 70%),radial-gradient(44% 30% at 20% 88%,rgba(236,205,214,.6),transparent 70%)}
+.popup,.sheet-modal,.login-screen,.login-screen .page,.popup .page,.popup .page-content{background:var(--bg)}
+.navbar-bg,.toolbar-bg{background:rgba(251,245,237,.9)!important}
+.navbar .title{letter-spacing:.1em;font-weight:700}
+/* 动效：页面进入、逐个浮现、按压 */
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.tab-active #tlTop>*,.tab-active #bd-dates>*,.tab-active #bd-album>*,.tab-active #bd-letters>*{animation:up .7s var(--ease) both;animation-delay:calc(var(--i,0)*70ms)}
+.us-quick .button,.cd-i,.arch,.dl,.us-bdcard,.dd-card,.button,.tabbar .tab-link{transition:transform .28s var(--spring),background .2s,box-shadow .25s}
+.us-quick .button:active,.cd-i:active,.arch:active,.dl:active,.us-bdcard:active,.button:active{transform:scale(.96)}
+/* 首页 */
+.hero{padding-top:28px}
+.petals{opacity:.35}
+.hero-n .hn{background:linear-gradient(180deg,#e0708b 10%,#d4587a 55%,#b04566);-webkit-background-clip:text;background-clip:text}
+.eyebrow{font-weight:600;letter-spacing:.22em}
+.cd{gap:10px}
+.cd-i{background:var(--paper);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px}
+.cd-i b{color:var(--rose)}
+.dl{background:var(--paper);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;box-shadow:var(--sh);transform:rotate(-.6deg)}
+.dl:before{content:'';position:absolute;left:50%;top:-11px;width:84px;height:22px;margin-left:-42px;background:repeating-linear-gradient(135deg,rgba(212,88,122,.28) 0 6px,rgba(255,255,255,.35) 6px 12px);transform:rotate(-2deg);border-radius:2px}
+.dl-k{color:var(--faint);letter-spacing:.2em;font-weight:600}
+.dl-t{font-weight:600;color:var(--plum);font-family:'Songti SC','Noto Serif SC',serif}
+.arch{background:linear-gradient(120deg,#f3cdc9,#efb9a8)!important;border-radius:20px!important;box-shadow:0 10px 26px rgba(190,110,90,.2)!important}
+.ar-cov{transform:rotate(-4deg);border-radius:6px;border:5px solid #fffaf3;border-bottom-width:16px;width:66px;height:66px;box-shadow:0 6px 14px rgba(120,60,40,.25)}
+.ar-go{background:#fffaf3;color:var(--rose)}
+.us-quick .button{background:var(--paper)!important;border:1px solid var(--line)!important;box-shadow:var(--sh);border-radius:18px!important}
+.us-quick .button i{color:var(--rose)}
+.us-bdcard{background:linear-gradient(120deg,#d4587a,#e8837f);border-radius:18px;box-shadow:0 10px 24px rgba(212,88,122,.25)}
+/* 时间线 */
+.er-y b{color:var(--plum);font-weight:700}
+.er-y i{height:1px;background:var(--line)}
+.er-m span{color:var(--rose)}
+.er-d b{color:var(--plum);font-weight:700}
+.er-t{font-family:'Songti SC','Noto Serif SC',var(--ser);font-weight:700}
+.er-x{font-family:'Songti SC','Noto Serif SC',var(--ser);line-height:2}
+.er{transition:transform .3s var(--spring)}.er:active{transform:scale(.985)}
+.us-mos{border-radius:10px}
+.us-mos .us-ph{transition:transform .5s var(--ease)}
+.us-mos .us-ph:active{transform:scale(.98)}
+/* 标签栏：选中项底下一枚小药丸，弹簧弹出 */
+.tabbar .tab-link{position:relative}
+.tabbar .tab-link i,.tabbar .tab-link .tabbar-label{position:relative;z-index:1}
+.tabbar .tab-link:before{content:'';position:absolute;left:50%;top:5px;width:56px;height:30px;margin-left:-28px;border-radius:15px;background:var(--tint);opacity:0;transform:scale(.4);transition:opacity .25s,transform .45s var(--spring)}
+.tabbar .tab-link-active:before{opacity:1;transform:none}
+.tabbar .tab-link-active i{animation:pop .5s var(--spring)}
+/* 登录 */
+.login-screen .page{background:linear-gradient(#fbf5ed,#f7e6e2)}
+.us-lock-heart{animation:us-beat 2.2s var(--ease) infinite,pop .9s var(--spring) both}
+.login-screen .list,.login-screen .block,.login-screen .button{animation:up .8s var(--ease) both}
+.login-screen .list:nth-of-type(2){animation-delay:.1s}.login-screen .button{animation-delay:.25s}
+/* 设置 / 弹窗里的列表沿用同一圆角阴影 */
+.popup .list.inset{box-shadow:var(--sh);border:1px solid var(--line);border-radius:16px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.dl{margin-top:38px!important}
+#lock .page-content,.login-screen .page{background:linear-gradient(180deg,#fbf5ed,#f6e6df)!important}
+.us-lock-heart{filter:drop-shadow(0 8px 20px rgba(212,88,122,.28))}
+#lock .list.inset{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh)}
+#lock .list ul{background:transparent}
+#lock .item-content,#lock .item-inner{background:transparent}
+html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;box-shadow:0 -1px 0 var(--line),0 200px 0 0 #fbf5ed}
