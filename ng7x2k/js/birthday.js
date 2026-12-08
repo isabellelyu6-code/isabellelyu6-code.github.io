@@ -106,7 +106,7 @@ function showBirthday(sp){
         if(!done){p=down?Math.min(1,p+dt/2400):Math.max(0,p-dt/1200);draw();
           if(p>=1){done=true;fl.setAttribute('opacity',0);sm.setAttribute('opacity',1);sm.classList.add('go');el.classList.add('lit');
             const r=box.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.32,70);
-            hint.textContent='愿望收到了。';later(()=>{onTap=memories},1200);later(()=>{if(stageName==='wish')memories()},4200)}}
+            hint.textContent='愿望收到了。';{const an=ndImg('angel',74,'angel');box.append(an)}later(()=>{onTap=memories},1200);later(()=>{if(stageName==='wish')memories()},4200)}}
         bdRaf=requestAnimationFrame(loop)};
       bdRaf=requestAnimationFrame(loop);
     },900);
@@ -160,7 +160,7 @@ function showBirthday(sp){
       act('回忆放映',()=>{closeBirthday();openShow(slides())}),
       act('进入相册',()=>closeBirthday()),
       h('a',{class:'bd-again',href:'#',onclick:tap(()=>showBirthday(sp))},'再看一遍'));
-    setStage('fin',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},who+(age?' · '+age+' 岁':'')),grid,stat.length?h('div',{class:'bd-stats'},stat):null,msg,acts,mascotFoot({w:74}));
+    setStage('fin',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},who+(age?' · '+age+' 岁':'')),grid,stat.length?h('div',{class:'bd-stats'},stat):null,msg,acts,mascotFoot({w:74,nd:'heart'}));
   }
   opening();
 }

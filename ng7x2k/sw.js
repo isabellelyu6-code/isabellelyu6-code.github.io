@@ -13,7 +13,7 @@ async function precache(){
     const u=new URL(m[1],ROOT);
     if(u.origin===location.origin)urls.add(u.href);
   }
-  urls.add(new URL('../vendor/supabase.js',ROOT).href);urls.add(new URL('img/mascot.png',ROOT).href);
+  urls.add(new URL('../vendor/supabase.js',ROOT).href);['mascot','nd-idle','nd-heart','nd-angel'].forEach(n=>urls.add(new URL('img/'+(n==='mascot'?n:n)+'.png',ROOT).href));
   const css=[...urls].filter(u=>/\.css(\?|$)/.test(u));
   for(const u of urls)try{await c.add(u)}catch(e){}
   for(const u of css){

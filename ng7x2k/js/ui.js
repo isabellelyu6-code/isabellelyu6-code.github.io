@@ -152,7 +152,7 @@ function renderTL(){
     if(!hit)return true;
     (fold.get(hit.id)||fold.set(hit.id,[]).get(hit.id)).push(...m.photos);return false});
   ms.sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||(b.x.created||0)-(a.x.created||0));
-  if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'♡'),q?'没有找到相关的回忆':'还没有回忆，点右上角的 ＋ 记下第一笔'));return}
+  if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('idle',84)),q?'没有找到相关的回忆':'还没有回忆，点右上角的 ＋ 记下第一笔'));return}
   const wrap=h('div',{class:'tl'});let cy='',cm='';
   for(const o of ms){
     const[y,m]=(o.x.date||'0000-00-00').split('-');
@@ -165,7 +165,7 @@ function renderTL(){
 function renderAlbum(){
   const m=$('#bd-album'),ids=[],caps=[];
   for(const p of allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c)){ids.push(p.id);caps.push((p.cap?p.cap+' · ':'')+fmtDate(p.day))}
-  if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'📷'),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
+  if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
   m.replaceChildren(
     h('div',{class:'block-title'},ids.length+' 张照片'),
     h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'批量导入')),

@@ -494,3 +494,16 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 .mc-t{margin-top:8px;font:600 20px var(--ser);color:var(--ink)}
 .mc-s{margin-top:6px;font:400 14px/1.6 var(--ser);color:var(--mute)}
 .mc-card small{display:block;margin-top:14px;font:400 12px var(--ser);color:var(--faint)}
+.mc-foot{position:relative;align-items:flex-end;gap:6px}
+.mc-img.nd{filter:drop-shadow(0 5px 7px rgba(190,140,60,.22))}
+.mc-img.rise{position:absolute;bottom:50px;margin-left:-23px;opacity:0;animation:mcRise 1.6s ease-out forwards;pointer-events:none}
+@keyframes mcRise{0%{opacity:0;transform:translateY(10px) scale(.7)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.05)}}
+.mc-nd{display:flex;justify-content:center;gap:8px;margin-top:4px}
+.mc-img.bob{animation:mcBob 1.8s ease-in-out infinite}
+.mc-img.b1{animation-delay:.25s}.mc-img.b2{animation-delay:.5s}
+@keyframes mcBob{50%{transform:translateY(-8px)}}
+.us-empty .e img{display:block;margin:0 auto}
+.bd-candle{position:relative}
+.bd-candle .angel{position:absolute;right:-6%;top:-6%;opacity:0;animation:bdAngel 1.6s .3s ease-out forwards;pointer-events:none}
+@keyframes bdAngel{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.us-lock-heart{font-size:0}.us-lock-heart img{display:inline-block;filter:drop-shadow(0 6px 14px rgba(255,92,147,.35))}
