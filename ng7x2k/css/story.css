@@ -16,7 +16,7 @@
 #story .dots{position:fixed;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;z-index:5}
 #story .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3);transition:.4s}
 #story .dots i.on{background:#fff;height:16px;border-radius:3px}
-#story section{position:relative;z-index:2;min-height:100vh;min-height:100dvh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:84px 30px 70px;max-width:560px;margin:0 auto}
+#story section{position:relative;z-index:2;min-height:100vh;min-height:100dvh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:calc(104px + env(safe-area-inset-top)) 30px 70px;max-width:560px;margin:0 auto}
 #story .kick{font:600 13px sans-serif;letter-spacing:.28em;color:var(--us-gold);text-transform:uppercase}
 #story h2{font-size:34px;line-height:1.3;margin:10px 0 22px;font-weight:800;text-shadow:0 4px 24px rgba(0,0,0,.35)}
 #story h2 .c{display:inline-block;opacity:0;transform:translateY(.7em) scale(.8);filter:blur(6px);transition:opacity .7s,transform .7s cubic-bezier(.2,.9,.3,1),filter .7s;transition-delay:calc(var(--i)*55ms)}
