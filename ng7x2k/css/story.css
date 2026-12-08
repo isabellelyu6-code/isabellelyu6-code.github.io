@@ -104,3 +104,8 @@
 #story .mq-t{gap:24px}@keyframes mq-go{to{transform:translateX(calc(-50% - 12px))}}
 
 #story .mq.held .mc{animation-play-state:paused}
+
+/* 照片只有一两三张：固定居中，不滚动、不左右划 */
+#story .mq.static{overflow:hidden;touch-action:pan-y;-webkit-mask-image:none;mask-image:none}
+#story .mq.static .mq-t{width:auto;justify-content:center;gap:14px;padding:0 16px}
+#story .mq.static .mc{width:min(124px,calc((100vw - 32px - 14px*(var(--n) - 1))/var(--n)))}

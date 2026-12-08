@@ -76,7 +76,8 @@ function openStory(start){
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
       const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
-      mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}
+      if(ids.length<=3){mq=h('div',{class:'mq static rv',style:'--d:.8s;--n:'+ids.length},h('div',{class:'mq-t'},ids.map(card)))}
+      else{mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}}
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
