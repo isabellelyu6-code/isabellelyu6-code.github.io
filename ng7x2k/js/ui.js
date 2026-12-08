@@ -125,13 +125,13 @@ function renderTop(){
   top.replaceChildren(...[hero,bdc,cd,note,story,quick].filter(Boolean));
 }
 /* one entry on the timeline: a memory or a デート */
-function entryRow(x,isDate,no,fut){
-  const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=x.photos||[];
+function entryRow(x,isDate,no,fut,extra){
+  const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=(x.photos||[]).concat(extra||[]);
   const body=h('div',{class:'er-body'},
     h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
     h('div',{class:'er-t'},(isDate?dateTitle(x):x.title)||fmtDate(x.date)),
     x.place&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
-    x.text&&h('div',{class:'er-x'},x.text),mosaic(x));
+    x.text&&h('div',{class:'er-x'},x.text),mosaic(extra&&extra.length?Object.assign({},x,{photos:ph}):x));
   const row=h('div',{class:'er'+(ph.length||x.text||x.place?'':' slim')+(isDate?' isdate':'')+(fut?' fut':''),onclick:()=>isDate?openDate(x):openMem(x)},h('div',{class:'er-d'},h('b',{},p.d),h('small',{},wd)),body);
   rio.observe(row);return row;
 }
@@ -139,6 +139,13 @@ function renderTL(){
   const box=$('#tlList'),q='',dasc=sortDates(),no=new Map(dasc.map((d,i)=>[d.id,i+1])),tdy=todayStr();
   let ms=S.mem.map(x=>({x,d:0})).concat(S.dates.map(x=>({x,d:1})));
   if(q)ms=ms.filter(o=>[o.x.title,o.x.text,o.x.place,o.x.date,o.d?'デート 约会 见面':''].join(' ').toLowerCase().includes(q));
+  /* photo-only memories go under the matching date (出かけ) instead of a block of their own; only unmatched ones stay separate */
+  const fold=new Map(),lv=liveStart(),lr=lv?liveRec():null;
+  if(!q)ms=ms.filter(o=>{
+    const m=o.x;if(o.d||m.title||m.text||m.place||!(m.photos||[]).length)return true;
+    const hit=S.dates.find(x=>{const sp=dateSpan(x);return m.date>=sp.a&&m.date<=sp.b})||(lr&&m.date>=lv&&m.date<=tdy?lr:null);
+    if(!hit)return true;
+    (fold.get(hit.id)||fold.set(hit.id,[]).get(hit.id)).push(...m.photos);return false});
   ms.sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||(b.x.created||0)-(a.x.created||0));
   if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'♡'),q?'没有找到相关的回忆':'还没有回忆，点右上角的 ＋ 记下第一笔'));return}
   const wrap=h('div',{class:'tl'});let cy='',cm='';
@@ -146,7 +153,7 @@ function renderTL(){
     const[y,m]=(o.x.date||'0000-00-00').split('-');
     if(y!==cy){cy=y;cm='';wrap.append(h('div',{class:'er-y'},h('b',{},y),h('i')))}
     if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[+m]),h('span',{},MCN[+m])))}
-    wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy));
+    wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy,o.d?fold.get(o.x.id):null));
   }
   box.replaceChildren(wrap);
 }
