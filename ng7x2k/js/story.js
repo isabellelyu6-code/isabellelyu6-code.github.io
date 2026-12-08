@@ -62,7 +62,7 @@ function openStory(start){
   /* which chapter a photo belongs to: before moving in = by date range; since moving in = the chapter of that exact day if there is one (11.1, 12.1 …), otherwise the home chapter */
   const lv=liveStart(),homeCh=lv?D.chapters.find(x=>x.from&&x.from>lv):null;
   const oneDay=D.chapters.filter(x=>x.from&&(x.to||x.from)===x.from);
-  const rangeCh=day=>D.chapters.find(x=>x.from&&day>=x.from&&day<=(x.to||x.from))||null;
+  const rangeCh=day=>D.chapters.filter(x=>x.from&&day>=x.from&&day<=(x.to||x.from)).sort((a,b)=>b.from.localeCompare(a.from)||((a.to||a.from).localeCompare(b.to||b.from)))[0]||null;
   const chFor=day=>{if(lv&&day>=lv){const o=oneDay.find(x=>x.from===day);if(o)return o;if(homeCh)return homeCh}return rangeCh(day)};
   const dayOf=(m,id)=>(m.pd&&m.pd[id])||m.date;
   for(const c of D.chapters){
