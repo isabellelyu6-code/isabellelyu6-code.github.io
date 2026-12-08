@@ -17,7 +17,10 @@ function dateSpan(x){
   const a=y+'-'+pad(m1)+'-'+pad(d1);let b=(m2<m1?y+1:y)+'-'+pad(m2)+'-'+pad(d2);
   return b>a&&UTC(b)-UTC(a)<=40*DAY?{a,b}:{a:x.date,b:x.date};
 }
-const dateTitle=x=>(x.title||'').replace(SPAN_RE,'').trim();
+/* 标题里夹带的日期（日期已经在左边了）一律不显示：括号里的范围、2025.12.24、12.24-12.29、12月24日…… */
+const DATE_BITS=[/[（(]\s*\d{1,4}[\/.\-]\d{1,2}(?:[\/.\-]\d{1,2})?\s*(?:[–\-—~至到]\s*(?:\d{1,2}[\/.])?\d{1,2})?\s*[）)]/g,/\d{4}\s*[年\/.\-]\s*\d{1,2}\s*(?:[月\/.\-]\s*\d{1,2}\s*[日号]?)?(?:\s*[–\-—~至到]\s*(?:\d{1,2}\s*[月\/.\-]\s*)?\d{1,2}\s*[日号]?)?/g,/\d{1,2}\s*[月\/.\-]\s*\d{1,2}\s*[日号]?(?:\s*[–\-—~至到]\s*(?:\d{1,2}\s*[月\/.\-]\s*)?\d{1,2}\s*[日号]?)?/g];
+const cleanTitle=t=>{let r=(t||'').replace(SPAN_RE,'');for(const re of DATE_BITS)r=r.replace(re,' ');return r.replace(/^[\s·,，、:：\-–—~|]+|[\s·,，、:：\-–—~|]+$/g,'').replace(/\s{2,}/g,' ').trim()};
+const dateTitle=x=>cleanTitle(x.title);
 /* 有照片的约会，不再显示「他家」「我家」这类标题，只让照片说话（只是不显示，原文都还在） */
 const lowTitle=x=>{const t=dateTitle(x);const l=S.cfg&&S.cfg.hideTitles;return !!t&&(Array.isArray(l)?l.includes(t):/^(新华名门|他家|我家)$/.test(t))};
 function liveStart(){
