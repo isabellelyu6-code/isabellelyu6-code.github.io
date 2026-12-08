@@ -97,7 +97,8 @@
 @keyframes mc-sway{from{transform:translateY(var(--y)) rotate(calc(var(--r) - 1.6deg))}to{transform:translateY(var(--y)) rotate(calc(var(--r) + 1.6deg))}}
 #story .mc:before{display:none}
 #story .mc b{background:color-mix(in srgb,var(--fc,#ff8fb1) 35%,#e6d8d2) center/cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 1px 0 rgba(255,255,255,.5);border-radius:2px}
-#story .mc-s{position:absolute;right:-8px;bottom:-11px;font-style:normal;font-size:27px;line-height:1;transform:rotate(14deg);filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+#story .mc-s{position:absolute;right:-7px;bottom:-9px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fffaf4;color:color-mix(in srgb,var(--fc,#d4587a) 80%,#5a3a36);box-shadow:0 0 0 1px color-mix(in srgb,var(--fc,#d4587a) 45%,#fff),0 4px 10px rgba(0,0,0,.28)}
+#story .mc-s svg{width:15px;height:15px}
 #story .mc-n{left:10px;right:26px;text-align:left;color:color-mix(in srgb,var(--fc,#ff8fb1) 25%,#33232a);font-weight:600}
 #story .mc.has{padding-bottom:34px}
 #story .mq{padding:24px 0 46px;margin-bottom:-22px}

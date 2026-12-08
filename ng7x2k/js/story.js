@@ -4,7 +4,7 @@
 /* 制作阶段：STORY_EDIT=true 时，故事页每一页都能编辑文字、换主题、增删章节、插入图片。做完把它改成 false 即可全部关掉。 */
 const STORY_EDIT=true;
 const THEMES={dusk:['#3b1f6b','#0e0b1c','#b98bff'],rose:['#6b1f4d','#170a1a','#ff5c93'],snow:['#1d3b63','#0a1020','#9fd8ff'],night:['#12204f','#05060f','#6f8cff'],spring:['#1f5a46','#0a1612','#9be07a'],sakura:['#7a2a55','#1a0b17','#ffb3d1'],warm:['#6b3a14','#160d08','#ffc470'],sky:['#1b4a78','#081420','#7fd0ff'],london:['#3a2a55','#0f0a18','#ff8fb1'],gold:['#6b4f14','#160f05','#ffd98a'],aurora:['#0b4a45','#04080f','#3dffb0']};
-const PARTS={dusk:['✦','·'],rose:['💗','💕','🌸'],snow:['❄️','❅','✦'],night:['✦','✧','·'],spring:['🍃','🌿','✨'],sakura:['🌸','🌸','✿'],warm:['✨','🧡','·'],sky:['☁️','✨','·'],london:['✨','💗','·'],gold:['✨','✦','🎂'],aurora:['✨','❄️','·']};
+const PARTS={dusk:['✦','·'],rose:['✦','✧','·'],snow:['❅','✦','·'],night:['✦','✧','·'],spring:['✦','✧','·'],sakura:['✿','✦','·'],warm:['✦','✧','·'],sky:['✦','✧','·'],london:['✦','✧','·'],gold:['✦','✧','·'],aurora:['✦','❅','·']};
 const UP={rose:1,warm:1,gold:1,dusk:1};
 function subst(t){return String(t||'').replace(/\{\{ME\}\}/g,nameOf(0)).replace(/\{\{TA\}\}/g,nameOf(1))}
 function daysTo(s){return dayNum(s)-dayNum(todayStr())}
@@ -42,10 +42,11 @@ function openStory(start){
     const ids=[...(c.imgs||[])];
     for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id))ids.push(id)
     let mq=null;
-    const stk=(PARTS[c.theme||'rose']||PARTS.rose).filter(x=>x!=='·').concat(['♥']);
+    const ORN=['<path d="M12 3c.9 5.1 3.9 8.1 9 9-5.1.9-8.1 3.9-9 9-.9-5.1-3.9-8.1-9-9 5.1-.9 8.1-3.9 9-9z"/>','<path d="M12 20.5C6 16 3.5 12.6 3.5 9a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 3.6-2.5 7-8.500 11.5z"/>','<g><path d="M10 8c.5 2.5 1.7 3.7 4.2 4.2-2.5.5-3.7 1.7-4.2 4.2-.5-2.5-1.7-3.7-4.2-4.2 2.5-.5 3.7-1.7 4.2-4.2z"/><path d="M17.5 4.500v4M15.5 6.500h4"/></g>','<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8"/>'];
+    const orn=i=>{const e=h('i',{class:'mc-s'});e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">'+ORN[i%ORN.length]+'</svg>';return e};
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,h('i',{class:'mc-s'},stk[i%stk.length]),note&&h('span',{class:'mc-n'},note))};
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,orn(i),note&&h('span',{class:'mc-n'},note))};
       mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t',style:'animation-duration:'+(run.length*4.5)+'s'},run.map(card),run.map(card)))}
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({ids:ds.map(d=>d.id),pool:ids}))},'回忆'):null;
