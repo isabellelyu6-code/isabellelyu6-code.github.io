@@ -171,28 +171,52 @@ function renderAlbum(){
     h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'批量导入')),
     h('div',{class:'us-grid',style:'margin-top:12px'},ids.map((id,i)=>photoEl(id,()=>openLB(ids,i,caps)))));
 }
+/* ---- 信封：一封一个大信封，左右滑；点开有拆信动画，再进去读 ---- */
+const HEART='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M12 20.8C5.4 15.600 2.600 12 2.600 8.600a4.800 4.800 0 0 1 9.400-1.400 4.800 4.800 0 0 1 9.400 1.400c0 3.400-2.800 7-9.400 12.200z"/></svg>'.replace(/\.600/g,'.6').replace(/\.800/g,'.8').replace(/\.400/g,'.4').replace(/\.200/g,'.2');
+function envEl(l,withPaper){
+  const him=l.from===1,sl=sealed(l);
+  const e=h('div',{class:'lv-env '+(him?'him':'her')+(sl?' locked':'')},
+    h('div',{class:'lv-back'}),
+    h('div',{class:'lv-paper'},h('i'),h('i'),h('i'),h('i')),
+    h('div',{class:'lv-front'}),h('div',{class:'lv-pocket'}),
+    h('div',{class:'lv-to'},h('small',{},'to'),nameOf(l.from===0?1:0)),
+    h('div',{class:'lv-flap'}),
+    h('div',{class:'lv-seal'}));
+  e.querySelector('.lv-seal').innerHTML=sl?'<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="11" width="12" height="9" rx="2" fill="currentColor" stroke="none"/><path d="M8.500 11V8.500a3.500 3.500 0 0 1 7 0V11"/></svg>':HEART;
+  return e;
+}
 function renderLetters(){
   const m=$('#bd-letters'),ls=S.letters.slice().sort((a,b)=>(b.openOn||'')<(a.openOn||'')?-1:1);
   if(!ls.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'💌'),'还没有信。点右上角的 ＋ 写一封，可以设置「到某一天才能打开」'));return}
-  m.replaceChildren(h('div',{class:'list media-list inset list-strong-ios list-outline-ios'},h('ul',{},ls.map(l=>{
-    const s=sealed(l),to=nameOf(l.from===0?1:0);
-    return h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>s?openLetterEditor(l):readLetter(l))},
-      h('div',{class:'item-media'},h('div',{class:'env-mini'+(s?' sealed':'')})),
-      h('div',{class:'item-inner'},h('div',{class:'item-title-row'},h('div',{class:'item-title'},l.title||'一封信'),s&&h('div',{class:'item-after'},h('span',{class:'badge color-pink'},'还有 '+(dayNum(l.openOn)-dayNum(todayStr()))+' 天'))),
-        h('div',{class:'item-subtitle'},nameOf(l.from)+' 写给 '+to),h('div',{class:'item-text'},s?fmtDate(l.openOn)+' 才能打开':l.openOn?fmtDate(l.openOn)+' 开启':''))));
-  }))));
+  const cnt=h('div',{class:'lv-cnt'},'1 / '+ls.length);
+  const track=h('div',{class:'lv-track'},ls.map((l,i)=>{
+    const sl=sealed(l),to=nameOf(l.from===0?1:0),env=envEl(l);
+    const slide=h('div',{class:'lv-slide'},
+      h('div',{class:'lv-card',onclick:tap(()=>{if(sl){env.classList.remove('shake');void env.offsetWidth;env.classList.add('shake');toast('还要 '+(dayNum(l.openOn)-dayNum(todayStr()))+' 天，到 '+fmtDate(l.openOn)+' 才能打开');return}readLetter(l,env)})},env),
+      h('div',{class:'lv-cap'},h('b',{},l.title||'一封信'),h('span',{},nameOf(l.from)+' 写给 '+to+(l.openOn?' · '+fmtDate(l.openOn):'')),sl&&h('a',{href:'#',onclick:tap(()=>openLetterEditor(l))},'编辑')));
+    return slide}));
+  const fit=()=>{const c=track.getBoundingClientRect(),mid=c.top+c.height/2;let best=0,bd=1e9;
+    [...track.children].forEach((s,i)=>{const r=s.getBoundingClientRect(),d=(r.top+r.height/2-mid)/r.height,a=Math.abs(d);if(a<bd){bd=a;best=i}
+      const k=Math.min(1,a);s.firstChild.style.transform='scale('+(1-k*.2)+') translateY('+(d*-18)+'px)';s.style.opacity=1-k*.7});
+    cnt.textContent=(best+1)+' / '+ls.length};
+  let raf=0;track.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(fit)},{passive:true});
+  m.replaceChildren(h('div',{class:'lv-wrap'},track,cnt));
+  requestAnimationFrame(fit);
 }
 function readLetter(l){
-  const paper=h('div',{class:'us-paper',style:'display:none'});let t=0;const full=l.text||'';
-  const env=h('div',{class:'env'},h('div',{class:'env-in'},h('div',{class:'env-sheet'},h('i'),h('i'),h('i'))),h('div',{class:'env-fr'}),h('div',{class:'env-flap'}),h('div',{class:'env-seal'},'♥'),h('div',{class:'env-hint'},'轻点打开'));
-  let done=false;
-  const reveal=()=>{if(done)return;done=true;env.classList.add('gone');setTimeout(()=>{env.style.display='none';paper.style.display='';paper.classList.add('rise');t=typeText(paper,full,32)},420)};
-  const openIt=()=>{if(env.classList.contains('open'))return reveal();env.classList.add('open');setTimeout(reveal,1500)};
-  env.onclick=openIt;
-  paper.onclick=()=>{clearInterval(t);paper.textContent=full};
-  popup({title:l.title||'一封信',cls:'us-letter',left:h('a',{class:'link popup-close',href:'#'},'关闭'),right:h('a',{class:'link',href:'#',onclick:tap(()=>{app.popup.close();setTimeout(()=>openLetterEditor(l),350)})},'编辑'),
-    body:h('div',{class:'block'},h('div',{class:'block-footer',style:'margin:0 0 10px'},nameOf(l.from)+(l.openOn?' · '+fmtDate(l.openOn):'')),env,paper)});
-  setTimeout(openIt,500);
+  const him=l.from===1,env=envEl(l),paras=(l.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const close=()=>{ov.classList.remove('read','on');setTimeout(()=>ov.remove(),450)};
+  const card=h('div',{class:'lv-sheet '+(him?'him':'her')},
+    h('div',{class:'lv-sh-top'},h('span',{},nameOf(l.from)+' → '+nameOf(l.from===0?1:0)+(l.openOn?'　'+fmtDate(l.openOn):'')),h('a',{href:'#',onclick:tap(()=>{close();setTimeout(()=>openLetterEditor(l),480)})},'编辑')),
+    l.title&&h('h2',{},l.title),
+    h('div',{class:'lv-body'},paras.map((t,i)=>h('p',{style:'--d:'+Math.min(i,14)*70+'ms'},t))),
+    h('div',{class:'lv-end'},'♡'));
+  const ov=h('div',{class:'lv-read'},h('div',{class:'lv-stage'},env),card,h('a',{class:'lv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark')));
+  document.body.append(ov);
+  let stage=0;const go=()=>{ov.classList.add('read');stage=9};
+  const T=[setTimeout(()=>{if(!stage)env.classList.add('open')},450),setTimeout(()=>{if(!stage)env.classList.add('lift')},1250),setTimeout(()=>{if(!stage)go()},2250)];
+  ov.addEventListener('click',e=>{if(!stage&&!e.target.closest('.lv-x')){T.forEach(clearTimeout);env.classList.add('open','lift');setTimeout(go,260)}});
+  requestAnimationFrame(()=>ov.classList.add('on'));
 }
 
 /* ---- forms ---- */
