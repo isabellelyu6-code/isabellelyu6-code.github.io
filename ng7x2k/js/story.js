@@ -10,8 +10,8 @@ function autoRoll(mq,n){
   const st={el:mq,n,pos:null,last:0};rolls.add(st);
   const stamp=()=>{st.last=performance.now()};
   ['touchstart','touchmove','touchend','wheel','pointerdown'].forEach(e=>mq.addEventListener(e,stamp,{passive:true}));
-  mq.addEventListener('touchstart',()=>{st.held=true},{passive:true});
-  mq.addEventListener('touchend',()=>{st.held=false;stamp()},{passive:true});
+  mq.addEventListener('touchstart',()=>{st.held=true;mq.classList.add('held')},{passive:true});
+  mq.addEventListener('touchend',()=>{st.held=false;stamp();setTimeout(()=>mq.classList.remove('held'),2600)},{passive:true});
   mq.addEventListener('touchcancel',()=>{st.held=false;stamp()},{passive:true});
   if(!rollOn){rollOn=true;rollT=performance.now();requestAnimationFrame(rollTick)}
 }
@@ -24,10 +24,11 @@ function rollTick(t){
     const c=el.querySelector('.mc:nth-child(1)'),c2=el.querySelector('.mc:nth-child('+(st.n+1)+')');
     if(!c||!c2)continue;
     const per=c2.offsetLeft-c.offsetLeft;if(per<=0)continue;
-    if(st.pos===null){el.scrollLeft=per;st.pos=per}
-    const sl=el.scrollLeft;
-    if(sl<per*.5){el.scrollLeft=sl+per;st.pos=sl+per}
-    else if(sl>=per*1.5){el.scrollLeft=sl-per;st.pos=sl-per}
+    if(st.pos===null){el.scrollLeft=per*2;st.pos=per*2}
+    const idle=!st.held&&t-st.last>=2600;
+    if(idle){const sl=el.scrollLeft;
+      if(sl<per){el.scrollLeft=sl+per;st.pos=sl+per}
+      else if(sl>=per*3){el.scrollLeft=sl-per;st.pos=sl-per}}
     const r=el.getBoundingClientRect();
     if(r.bottom<0||r.top>innerHeight||st.held||t-st.last<2600){st.pos=el.scrollLeft;continue}
     st.pos+=dt*.033;el.scrollLeft=st.pos;
@@ -72,12 +73,10 @@ function openStory(start){
     const ids=[...(c.imgs||[])];
     for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id))ids.push(id)
     let mq=null;
-    const ORN=['<path d="M12 3c.9 5.1 3.9 8.1 9 9-5.1.9-8.1 3.9-9 9-.9-5.1-3.9-8.1-9-9 5.1-.9 8.1-3.9 9-9z"/>','<path d="M12 20.5C6 16 3.5 12.6 3.5 9a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 3.6-2.5 7-8.500 11.5z"/>','<g><path d="M10 8c.5 2.5 1.7 3.7 4.2 4.2-2.5.5-3.7 1.7-4.2 4.2-.5-2.5-1.7-3.7-4.2-4.2 2.5-.5 3.7-1.7 4.2-4.2z"/><path d="M17.5 4.500v4M15.5 6.500h4"/></g>','<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8"/>'];
-    const orn=i=>{const e=h('i',{class:'mc-s'});e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">'+ORN[i%ORN.length]+'</svg>';return e};
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){const pick=ids.length>12?ids.slice().sort(()=>Math.random()-.5).slice(0,12):ids;let run=pick.slice();while(run.length<5)run=run.concat(pick);
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,orn(i),note&&h('span',{class:'mc-n'},note))};
-      mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}
+      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];fetchPhoto('th',id).then(u=>{if(u)b.style.backgroundImage='url('+u+')'}).catch(()=>{});return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
+      mq=h('div',{class:'mq rv',style:'--d:.8s'},h('div',{class:'mq-t'},run.map(card),run.map(card),run.map(card),run.map(card),run.map(card)));autoRoll(mq,run.length)}
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=ds.length?h('a',{class:'mini-mem rv',href:'#',style:'--d:'+(.9+lines.length*.45)+'s',onclick:tap(()=>openDateShow({ids:ds.map(d=>d.id),pool:ids}))},'回忆'):null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
@@ -135,23 +134,31 @@ function pickImages(onDone){
 }
 /* tap a photo in a chapter: full-screen viewer, swipe or arrows between the chapter's photos, a note under each; saves by itself, nothing reloads */
 function openChPhoto(c,ids,at,onNote){
-  let i=Math.max(0,at),dirty=false,x0=null,busy=false;
-  const img=h('img',{class:'cpv-img',alt:''}),cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写点什么…这张照片背后的小事',oninput:()=>{dirty=true}});
+  const N=ids.length,wrap=k=>((k%N)+N)%N;
+  let i=Math.max(0,at),dirty=false,busy=false,x0=null,y0=null,dx=0,drag=false;
+  const cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写点什么…这张照片背后的小事',oninput:()=>{dirty=true}});
   const save=async()=>{if(!dirty)return;dirty=false;const id=ids[i];c.notes=c.notes||{};const t=ta.value.trim();if(t)c.notes[id]=t;else delete c.notes[id];onNote&&onNote(id,t);try{await saveStory()}catch(e){toast('没存上：'+(e.message||e))}};
-  const load=async(dir)=>{
-    const id=ids[i];cnt.textContent=(i+1)+' / '+ids.length;ta.value=(c.notes||{})[id]||'';
-    img.className='cpv-img'+(dir?' in'+dir:'');img.removeAttribute('src');
-    const t=await fetchPhoto('th',id).catch(()=>null);if(ids[i]===id&&t&&!img.src)img.src=t;
-    const u=await fetchPhoto('ph',id).catch(()=>null);if(ids[i]===id&&u)img.src=u;
-    [ids[(i+1)%ids.length],ids[(i-1+ids.length)%ids.length]].forEach(n=>fetchPhoto('ph',n).catch(()=>{}));
-  };
-  const go=async d=>{if(busy||ids.length<2)return;busy=true;await save();i=(i+d+ids.length)%ids.length;await load(d>0?'R':'L');busy=false};
+  /* three panes side by side (prev | current | next); sliding moves them, nothing is reloaded so there is no flash */
+  const mk=()=>{const im=h('img',{class:'cpv-img',alt:''});return{el:h('div',{class:'cpv-p'},im),im,id:null}};
+  const P=[mk(),mk(),mk()],track=h('div',{class:'cpv-tr'},P.map(x=>x.el));
+  const fill=(pn,id)=>{if(pn.id===id)return;pn.id=id;pn.im.removeAttribute('src');
+    fetchPhoto('th',id).then(t=>{if(pn.id===id&&t&&!pn.full)pn.im.src=t}).catch(()=>{});
+    pn.full=false;fetchPhoto('ph',id).then(u=>{if(pn.id===id&&u){pn.full=true;pn.im.src=u}}).catch(()=>{})};
+  const place=(x,anim)=>{track.style.transition=anim?'transform .3s cubic-bezier(.22,.8,.3,1)':'none';track.style.transform='translate3d(calc(-100% + '+x+'px),0,0)'};
+  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=(c.notes||{})[ids[i]]||'';fill(P[1],ids[i]);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
+  const go=d=>{
+    if(busy||N<2)return;busy=true;save();place(d>0?-track.clientWidth:track.clientWidth,true);
+    setTimeout(()=>{
+      if(d>0){const f=P.shift();P.push(f);track.append(f.el)}else{const l=P.pop();P.unshift(l);track.prepend(l.el)}
+      i=wrap(i+d);place(0,false);show();busy=false},310)};
   const close=async()=>{await save();ov.remove()};
-  const ov=h('div',{class:'cpv',ontouchstart:e=>{if(e.target.tagName!=='TEXTAREA')x0=e.touches[0].clientX},ontouchend:e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)go(dx<0?1:-1)}},
-    h('div',{class:'cpv-top'},cnt,h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),
-    h('div',{class:'cpv-st'},img,ids.length>1&&h('a',{class:'cpv-a l',href:'#',onclick:tap(()=>go(-1))},'‹'),ids.length>1&&h('a',{class:'cpv-a r',href:'#',onclick:tap(()=>go(1))},'›')),
-    h('div',{class:'cpv-n'},ta));
-  document.body.append(ov);load(0);
+  const st=h('div',{class:'cpv-st',
+    ontouchstart:e=>{if(busy||N<2)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=false},
+    ontouchmove:e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2)drag=true;if(drag){dx=mx;place(dx,false)}},
+    ontouchend:()=>{if(x0==null)return;const d=dx,was=drag;x0=null;drag=false;if(was&&Math.abs(d)>56){go(d<0?1:-1)}else place(0,true)}},
+    track,N>1&&h('a',{class:'cpv-a l',href:'#',onclick:tap(()=>go(-1))},'‹'),N>1&&h('a',{class:'cpv-a r',href:'#',onclick:tap(()=>go(1))},'›'));
+  const ov=h('div',{class:'cpv'},h('div',{class:'cpv-top'},cnt,h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),st,h('div',{class:'cpv-n'},ta));
+  document.body.append(ov);place(0,false);show();
 }
 function editChapter(i,after){
   const c=S.story.chapters[i];const imgs=(c.imgs||[]).slice();
