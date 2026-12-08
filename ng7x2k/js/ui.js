@@ -164,7 +164,7 @@ function renderTL(){
 }
 function renderAlbum(){
   const m=$('#bd-album'),ids=[],caps=[];
-  for(const x of sortMem())for(const id of x.photos||[]){ids.push(id);caps.push((x.title?x.title+' · ':'')+fmtDate(x.date))}
+  for(const p of allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c)){ids.push(p.id);caps.push((p.cap?p.cap+' · ':'')+fmtDate(p.day))}
   if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'📷'),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
   m.replaceChildren(
     h('div',{class:'block-title'},ids.length+' 张照片'),
