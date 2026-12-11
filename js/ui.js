@@ -35,7 +35,9 @@ $('#cmdForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#cmd')
 $('#cmd').addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1);$('#cmd').value=hist[hi];e.preventDefault()}else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1);$('#cmd').value=hist[hi]||'';e.preventDefault()}});
 
 /* ---------- events ---------- */
-$('#planForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#planIn').value;if(addPlan(v))$('#planIn').value=''});
+const planPv=()=>{const v=$('#planIn').value.trim(),el=$('#planPv');if(!v){el.innerHTML='';return}const {text,due}=parseDue(v);const l=dueLabel(due||dk(new Date())).t||'今天';el.innerHTML=text?`<span class="pvchip"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>${l}</span><span class="pvtx">${esc(text)}</span>`:''};
+$('#planIn').addEventListener('input',planPv);
+$('#planForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#planIn').value;if(addPlan(v))$('#planIn').value='';planPv()});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('#box,#auth'))return;const d=b.dataset;
   if(d.run){run(d.run);return}
