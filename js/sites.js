@@ -175,13 +175,16 @@ function siteModal(x){
 
 /* ---------- plans ---------- */
 function parseDue(text){
-  const n=new Date();let due=null,t=text;
-  const set=d=>{due=dk(d)};
-  const rel={'今天':0,'今晚':0,'明天':1,'后天':2,'大后天':3};
-  for(const [k,v] of Object.entries(rel)){const re=new RegExp('(^|\\s)'+k+'(\\s|$)');if(re.test(t)){const d=new Date(n);d.setDate(d.getDate()+v);set(d);t=t.replace(re,' ');break}}
-  let m;
-  if(!due&&(m=t.match(/(^|\s)(下)?(周|星期)([一二三四五六日天])(\s|$)/))){const target='日一二三四五六'.indexOf(m[4]==='天'?'日':m[4]);const d=new Date(n);let diff=(target-d.getDay()+7)%7;if(m[2])diff+=7;else if(diff===0)diff=7;d.setDate(d.getDate()+diff);set(d);t=t.replace(m[0],' ')}
-  if(!due&&(m=t.match(/(^|\s)(\d{1,2})[\/.月](\d{1,2})日?(\s|$)/))){let d=new Date(n.getFullYear(),+m[2]-1,+m[3]);if(d<new Date(n.getFullYear(),n.getMonth(),n.getDate()-30))d.setFullYear(d.getFullYear()+1);set(d);t=t.replace(m[0],' ')}
+  const n=new Date();let due=null,t=' '+text+' ',m;
+  const add=k=>{const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+k);due=dk(d)};
+  const num=c=>'零一二三四五六七八九十'.indexOf(c);
+  const cn=x=>/^\d+$/.test(x)?+x:x==='十'?10:x.length===2&&x[0]==='十'?10+num(x[1]):x.length===2&&x[1]==='十'?num(x[0])*10:x.length===3?num(x[0])*10+num(x[2]):num(x);
+  const cut=r=>{t=t.replace(r,' ')};
+  if((m=t.match(/(大后天|后天|明天|明早|明晚|今天|今晚|今早|今晨|今日|明日|后日)/))){add({'大后天':3,'后天':2,'后日':2,'明天':1,'明早':1,'明晚':1,'明日':1}[m[1]]||0);cut(m[0])}
+  else if((m=t.match(/([一二两三四五六七八九十\d]{1,3})\s*天[后後]/))){add(cn(m[1]==='两'?'二':m[1]));cut(m[0])}
+  else if((m=t.match(/(下下|下个?|这个?|本)?(周|星期|礼拜)([一二三四五六日天末])/))){const w=m[3]==='末'?6:'日一二三四五六'.indexOf(m[3]==='天'?'日':m[3]);const pre=m[1]||'',dow=n.getDay(),mon=(dow+6)%7,tgt=(w+6)%7;let diff;if(pre.startsWith('下下'))diff=14-mon+tgt;else if(pre.startsWith('下'))diff=7-mon+tgt;else if(pre)diff=tgt-mon;else diff=(w-dow+7)%7;add(diff);cut(m[0])}
+  else if((m=t.match(/(\d{1,2})\s*[\/.月]\s*(\d{1,2})\s*[日号]?/))){let d=new Date(n.getFullYear(),+m[1]-1,+m[2]);if(d<new Date(n.getFullYear(),n.getMonth(),n.getDate()-30))d.setFullYear(d.getFullYear()+1);due=dk(d);cut(m[0])}
+  else if((m=t.match(/(\d{1,2})\s*[日号]/))){let d=new Date(n.getFullYear(),n.getMonth(),+m[1]);if(d<new Date(n.getFullYear(),n.getMonth(),n.getDate()))d.setMonth(d.getMonth()+1);due=dk(d);cut(m[0])}
   return{text:t.replace(/\s+/g,' ').trim(),due}}
 function dueLabel(due){if(!due)return{t:'',c:''};const t0=pd(dk(new Date())),d=pd(due),x=Math.round((d-t0)/864e5);
   return{t:x===0?'今天':x===1?'明天':x===-1?'昨天':x<0?`过期 ${-x} 天`:x<7?`周${WD[d.getDay()]}`:`${d.getMonth()+1}/${d.getDate()}`,c:x<0?'late':x<=1?'soon':''}}
