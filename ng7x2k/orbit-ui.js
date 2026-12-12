@@ -124,7 +124,7 @@ function renderTop(){
   const nd=S.dates.filter(d=>d.date<=tdy).length,cp=coverPhoto();
   const cnt=S.story?(S.story.chapters||[]).length:0;
   const sd=S.cfg.since?S.cfg.since.slice(2).replace(/-/g,'.'):'';
-  const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.backgroundImage='url('+u+')'}}).catch(()=>{});
+  const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.setProperty('--ph','url('+u+')')}}).catch(()=>{});
   const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
   const quick=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机一天'),
