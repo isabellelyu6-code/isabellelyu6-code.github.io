@@ -112,7 +112,7 @@ function showBirthday(sp){
     },900);
   }
   /* 3 一岁一张：照片和小纸条，一张一张翻 */
-  function memories(){
+  function cards(){
     if(stageName==='mem')return;cancelAnimationFrame(bdRaf);const items=buildItems(age,sp.short);
     if(!items.length)return finale();
     let i=0;const deck=h('div',{class:'bd-deck'}),cnt=h('div',{class:'bd-cnt'}),pad=n=>String(n).padStart(2,'0');
@@ -142,30 +142,86 @@ function showBirthday(sp){
     fill();
   }
   /* 4 结尾：一面照片墙、几个数字、最后一句话 */
+const snaps=allPhotos().filter(x=>!x.day||x.day<=occ).sort(()=>Math.random()-.5);
+  const reel=snaps.filter((p,i)=>snaps.findIndex(q=>q.day===p.day)===i).slice(0,3);
+  for(const p of snaps)if(reel.length<3&&!reel.includes(p))reel.push(p);
+  const lines=(S.cfg.notes||[]).filter(x=>x.trim());
+  const line=(lines[Math.floor(Math.random()*lines.length)]||'谢谢你出生，让我遇见了你。').replaceAll('{age}',age);
+  const btn=(text,onclick,cls='party-go')=>h('button',{class:cls,onclick},text);
+  const title=t=>h('div',{class:'bd-h'},t);
+  const kick=t=>h('div',{class:'bd-eyebrow'},t);
+  function picture(p){
+    const tile=h('div',{class:'party-photo'},ndImg('heart',66));
+    if(p)fetchPhoto('th',p.id).then(u=>u||fetchPhoto('ph',p.id)).then(u=>{if(u)tile.replaceChildren(h('img',{src:u,alt:'我们的照片'}))}).catch(()=>{});
+    return tile
+  }
+  function memories(){
+    if(stageName==='scratch')return;
+    const photo=reel[0],cv=h('canvas',{width:600,height:600,class:'party-foil','aria-hidden':'true'});
+    const ctx=cv.getContext('2d'),g=ctx.createLinearGradient(0,0,600,560);
+    ['#db91a4','#ffe0ba','#f4afba','#d4829c'].forEach((c,i)=>g.addColorStop(i/3,c));
+    ctx.fillStyle=g;ctx.fillRect(0,0,600,600);ctx.fillStyle='#fff9';
+    for(let i=0;i<260;i++){ctx.beginPath();ctx.arc(Math.random()*600,Math.random()*600,Math.random()*4,0,7);ctx.fill()}
+    ctx.textAlign='center';ctx.fillStyle='#80364f';ctx.font='80px serif';ctx.fillText('♡',300,284);ctx.font='32px serif';ctx.fillText('刮开这里',300,357);
+    const cap=h('div',{class:'party-cap'},'用手指或鼠标涂一涂，松开揭晓');
+    const frame=h('div',{class:'party-frame'},h('div',{class:'party-square'},picture(photo),cv),cap);
+    let done=false,last=null;
+    const next=btn('直接揭晓',reveal,'party-link');
+    function reveal(){
+      if(done)return;done=true;cv.classList.add('gone');
+      cap.textContent=photo?[photo.day&&fmtDate(photo.day),photo.cap].filter(Boolean).join(' · ')||line:line;
+      next.className='party-go';next.textContent='有东西从照片后面掉出来了 ›';next.onclick=chooseEgg;
+      const r=frame.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top+50,4)
+    }
+    function rub(e){
+      if(done)return;
+      const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width,y=(e.clientY-r.top)*600/r.height;
+      ctx.globalCompositeOperation='destination-out';ctx.lineWidth=104;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...(last||[x,y]));ctx.lineTo(x+.01,y);ctx.stroke();last=[x,y]
+    }
+    cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);rub(e)};
+    cv.onpointermove=e=>{if(last)rub(e)};
+    cv.onlostpointercapture=()=>{
+      last=null;if(done)return;const a=ctx.getImageData(0,0,600,600).data;let erased=0;
+      for(let i=3;i<a.length;i+=404)if(!a[i])erased++;
+      if(erased>800)reveal()
+    };
+    setStage('scratch',2,kick('01  /  生日刮刮乐'),title(photo?'这一天，还记得吗？':'一张藏起来的纸条'),frame,next)
+  }
+  function chooseEgg(){
+    if(stageName==='eggs')return;
+    const tray=h('div',{class:'party-tray'}),out=h('div',{class:'party-prize'},'有一只把纸条藏在了背后。');
+    const prizes=[['heart','抱抱券','凭这张券，兑换一个由你决定时长的拥抱。'],['angel','愿望券','下一次约会，想去哪里由你来定。'],['heart','悄悄话',line]].sort(()=>Math.random()-.5);
+    const actions=h('div',{class:'party-actions'});
+    prizes.forEach(([img,name,text],i)=>{
+      const egg=btn('',()=>{
+        if(egg.disabled)return;egg.disabled=true;egg.classList.add('hatched');
+        egg.replaceChildren(ndImg(img,64),h('small',{},name));
+        out.replaceChildren(h('strong',{},name),h('div',{},text));
+        const r=egg.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top,3);
+        actions.replaceChildren(btn('领取生日礼物',finale),btn('再翻翻这一岁的卡片',cards,'party-link'))
+      },'party-egg');
+      egg.setAttribute('aria-label','拆开第 '+(i+1)+' 只奶蛋');egg.append(h('span',{},['✦','♡','☾'][i]),h('small',{},'0'+(i+1)));tray.append(egg)
+    });
+    setStage('eggs',2,kick('02  /  奶蛋盲盒'),title('挑一只带走吧'),tray,out,actions)
+  }
   function finale(){
     if(stageName==='fin')return;
-    buddyRain(el,14);fx.burst(fx.W()/2,fx.H()*.3,70);later(()=>fx.burst(fx.W()*.25,fx.H()*.4,40),500);later(()=>fx.burst(fx.W()*.75,fx.H()*.4,40),900);
-    const ids=allPhotos().map(p=>p.id).sort(()=>Math.random()-.5),m=ids.length>=9?9:ids.length>=6?6:ids.length>=3?3:0;
-    const grid=m?h('div',{class:'bd-grid'},ids.slice(0,m).map((id,k)=>{const t=h('i',{class:'bd-tile',style:'--k:'+k});fetchPhoto('th',id).then(u=>{if(u)t.style.backgroundImage='url('+u+')'}).catch(()=>{});return t})):null;
-    const n=S.cfg.since?dayNum(occ)-dayNum(S.cfg.since)+1:null,lived=dayNum(occ)-dayNum((sp.year||(+occ.slice(0,4)-age))+'-'+sp.md);
-    const yr=S.dates.filter(d=>d.date<=occ&&dayNum(occ)-dayNum(d.date)<366).length,stat=[],nums=[];
-    const add=(v,l)=>{if(!(v>0))return;const b=h('b',{},'0');nums.push([b,v]);stat.push(h('div',{class:'bd-st'},b,h('span',{},l)))};
-    add(n,'在一起的天数');if(!sp.demo)add(lived,'来到这个世界的天数');add(yr,'这一岁，一起出门');
-    later(()=>nums.forEach(([e,v])=>countUp(e,v,2200)),1600);
-    const msg=sp.gift?h('div',{class:'bd-gift'},h('small',{},'最后的惊喜'),h('span')):null;
-    if(msg){
-      const seal=h('button',{class:'cake-seal',onclick:e=>{e.stopPropagation();seal.remove();msg.firstChild.textContent='给你的惊喜';msg.lastChild.textContent=sp.gift;const r=msg.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top,5)}},'拆开礼物 ♡');
-      msg.firstChild.replaceChildren(seal);msg.classList.add('on')
-    }
-    const ls=S.letters.filter(l=>l.openOn===occ);
-    const act=(t,fn,pri)=>h('a',{class:'bd-act'+(pri?' pri':''),href:'#',onclick:tap(fn)},t);
-    const acts=h('div',{class:'bd-acts'},
-      ls.length&&act('打开给你的信',()=>{if(sp.preview){toast('预览里不会打开信，到那天才会');return}if(ls.length){closeBirthday();UI.goLetters();setTimeout(()=>readLetter(ls[0]),300)}else toast('这天还没有信。去「信」里写一封，开启日期选这一天')},true),
-      S.story&&act('回看一路走来',()=>{closeBirthday();openStory()}),
-      act('回忆放映',()=>{closeBirthday();openShow(slides())}),
-      act('进入相册',()=>closeBirthday()),
-      h('a',{class:'bd-again',href:'#',onclick:tap(()=>showBirthday({...sp,jump:null}))},'再看一遍'));
-    setStage('fin',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},who+(age?' · '+age+' 岁':'')),grid,stat.length?h('div',{class:'bd-stats'},stat):null,msg,acts,mascotFoot({w:74,nd:'heart'}));
+    const gift=h('div',{class:'party-parcel'},h('div',{class:'party-bow'},'∞'),h('span',{},'TO  ·  '+who));
+    const open=btn('拉开丝带',()=>{
+      if(open.disabled)return;open.disabled=true;gift.classList.add('unwrapped');
+      buddyRain(el,12);fx.burst(fx.W()/2,fx.H()*.35,80);
+      later(()=>{
+        if(stageName!=='fin')return;
+        const strip=h('div',{class:'party-strip'},h('div',{class:'party-row'},(reel.length?reel:[null]).map(p=>picture(p))),h('small',{},occ.replaceAll('-','.')+'   ♡   '+age+' 岁'));
+        const letter=S.letters.find(l=>l.openOn===occ);
+        const message=h('div',{class:'party-message'},sp.gift||line);
+        const buttons=h('div',{class:'party-actions'});
+        if(letter)buttons.append(btn(sp.preview?'当天有一封信等你':'拆开生日信',()=>{if(sp.preview)return toast('预览不会提前拆信');closeBirthday();UI.goLetters();setTimeout(()=>readLetter(letter),300)}));
+        buttons.append(btn('再玩一次',()=>showBirthday({...sp,jump:null}),'party-link'),btn('回看照片',()=>{closeBirthday();openShow(slides())},'party-link'));
+        setStage('keepsake',3,kick('HAPPY BIRTHDAY'),title(who+'，生日快乐'),strip,message,buttons)
+      },450)
+    });
+    setStage('fin',3,kick('03  /  最后一个秘密'),gift,open)
   }
-  if(sp.preview&&sp.jump==="fin")finale();else opening();
+  if(sp.preview&&sp.jump==='fin')finale();else if(sp.preview&&sp.jump==='play')memories();else opening();
 }

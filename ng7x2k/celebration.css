@@ -6,3 +6,32 @@
 .cake-seal{background:#a64262;color:white;box-shadow:0 6px 16px #9b34452b}
 #bday .bd-sub,#bday .bd-gift span{white-space:pre-wrap;overflow-wrap:anywhere;max-width:85vw}
 @media(max-width:380px){#tlTop .us-quick .button{font-size:12px;letter-spacing:0}}
+
+#bday .party-go,#bday .party-link,#bday .party-egg{border:none;cursor:pointer;font:600 15px var(--ser);color:#833955;background:none;padding:12px}
+#bday .party-go{border-radius:32px;color:white;background:#9c4562;padding:14px 22px;box-shadow:0 6px 20px #80204225}
+#bday .party-link{text-decoration:underline;text-underline-offset:5px;font-size:13px}
+.party-frame,.party-strip,.party-prize,.party-message{box-sizing:border-box;background:#fffdf7;padding:12px;border-radius:6px;box-shadow:0 12px 36px #79304722;color:#66384a;font:16px/1.65 var(--ser);overflow-wrap:anywhere}
+.party-frame{width:min(68vw,36vh,300px);rotate:-3deg;margin:10px 0}
+.party-square{position:relative;aspect-ratio:1}
+.party-photo,.party-foil{width:100%;height:100%;position:absolute;inset:0;display:grid;place-items:center;background:#fbeae1;overflow:hidden}
+.party-photo img:not(.nd){position:absolute;width:100%;height:100%;object-fit:cover}
+.party-foil{touch-action:none;cursor:crosshair;background:transparent;transition:opacity .6s}
+.party-foil.gone{opacity:0;pointer-events:none}
+.party-cap{font-size:14px;padding:12px 0 3px;max-height:84px;overflow:auto}
+.party-tray,.party-row{display:flex;justify-content:center;align-items:center;gap:8px}
+.party-tray{padding:26px 0}
+#bday .party-egg{width:min(24vw,96px);aspect-ratio:.78;border-radius:56% 56% 46% 46%/65% 65% 38% 38%;background:radial-gradient(circle at 35% 25%,#fffbea,#ffd896 70%,#ebac75);box-shadow:inset -6px -9px 14px #90202410,0 12px 18px #73254220;display:grid;place-items:center;animation:eggRock 2.6s ease-in-out infinite;align-content:center;gap:6px;padding:2px}
+#bday .party-egg:nth-child(2){animation-delay:-1s;background:radial-gradient(circle at 35% 25%,#fff4ea,#ffb3bc 75%)}
+#bday .party-egg:nth-child(3){animation-delay:-2s;background:radial-gradient(circle at 35% 25%,#fff8fa,#cabbeb 75%)}
+.party-egg span{font-size:30px}.party-egg small{font-size:12px;letter-spacing:2px}
+#bday .party-egg.hatched{animation:none;background:transparent;box-shadow:none;opacity:1}
+.party-prize,.party-message{padding:20px;width:95%;white-space:pre-wrap}
+.party-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.party-prize strong{display:block;margin-bottom:8px}
+.party-parcel{position:relative;width:min(62vw,250px);aspect-ratio:1.3;margin:60px 0 20px;background:linear-gradient(90deg,transparent 44%,#ac355e 44% 56%,transparent 56%),linear-gradient(transparent 39%,#ac355e 39% 52%,transparent 52%),repeating-linear-gradient(45deg,#ffd9c4 0 9px,#ffe7ce 9px 18px);border-radius:9px;box-shadow:0 15px 28px #75394225;transition:scale .45s,rotate .45s}
+.party-bow{position:absolute;top:-65px;width:100%;font:96px/1 serif;color:#ac355e}
+.party-parcel span{position:absolute;top:55%;left:32%;rotate:-9deg;background:#fffaf0;padding:10px 18px;font:italic 18px Georgia;color:#653a48}
+.party-parcel.unwrapped{scale:.05;rotate:25deg}
+.party-strip{width:100%;rotate:2deg;margin:8px 0}.party-row .party-photo{position:relative;width:32%;aspect-ratio:.78;height:auto}.party-strip small{display:block;margin-top:10px;letter-spacing:3px}
+@keyframes eggRock{0%,100%{rotate:-5deg}50%{rotate:5deg;translate:0 -8px}}
+@media(prefers-reduced-motion:reduce){#bday .party-egg{animation:none}}
