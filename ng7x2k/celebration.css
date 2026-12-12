@@ -366,3 +366,19 @@
 #story .shoot.s2{left:46%;top:34%;width:110px;animation-duration:19s;animation-delay:9s}
 @keyframes shoot{0%,94%{opacity:0;transform:translate3d(0,0,0) rotate(32deg)}95%{opacity:.9}100%{opacity:0;transform:translate3d(-46vw,29vw,0) rotate(32deg)}}
 @media(prefers-reduced-motion:reduce){#story .orb,#story .tw,#story .shoot{animation:none}#story .tw{opacity:.5}}
+
+/* 生日礼盒：错落摆放，小伙伴透明底，没有文字 */
+#bday .all .bx-mail{left:5cqw;top:3cqw;width:30cqw;--turn:-11deg}
+#bday .all .bx-cam{left:63cqw;top:5cqw;width:30cqw;--turn:9deg}
+#bday .all .bx-pal{left:var(--px,0);top:var(--py,30cqw);width:var(--pw,20cqw);height:auto}
+#bday .all .bx-pal>span{display:none}
+#bday .all .bx-pal .bx-portrait,#bday .all .bx-pal img{height:auto;filter:drop-shadow(0 1.2cqw .9cqw #6d284428)}
+#bday .all .bx-pal:has(.parade-chibi){mix-blend-mode:normal}
+#bday .all .bx-pal img.parade-chibi,#bday .all .bx-pal[aria-label="塔露拉"] img{clip-path:none;mix-blend-mode:normal;filter:drop-shadow(0 1.2cqw .9cqw #6d284428)}
+#bday .all .bx-keys{left:0;top:63cqw;width:100cqw;height:20cqw;padding:0;background:none;border:0;box-shadow:none;display:block;gap:0}
+#bday .all .bx-keys .bx-key{position:absolute;width:14cqw;height:14cqw;min-height:0;aspect-ratio:auto}
+#bday .all .bx-keys .bx-key:nth-child(1){left:7cqw;top:3cqw;rotate:-9deg}
+#bday .all .bx-keys .bx-key:nth-child(2){left:25cqw;top:8cqw;rotate:6deg}
+#bday .all .bx-keys .bx-key:nth-child(3){left:43cqw;top:0;rotate:-5deg;background-blend-mode:normal}
+#bday .all .bx-keys .bx-key:nth-child(4){left:61cqw;top:9cqw;rotate:8deg}
+#bday .all .bx-keys .bx-key:nth-child(5){left:79cqw;top:3cqw;rotate:-7deg}

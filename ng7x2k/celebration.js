@@ -203,7 +203,7 @@ function unbox(read=false,end=false){
       const row=[],cast=[],keys=tag('keys');scene.classList.add('all');
       const msg=hint;hint.setAttribute('aria-live','polite');
       function friend(parent,name,icon,line){
-        const b=action('pal',name,()=>{interacted=true;msg.textContent=name+' · '+line;const r=b.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.45,18)},icon,h('span',{},name));
+        const b=action('pal',name,()=>{interacted=true;msg.textContent=name+' · '+line;const r=b.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.45,18)},icon);
         parent.push(b)
       }
       friend(row,'小鼓手',mouse(true),'咚、咚、咚！十九岁的生日会，开场啦。'.replace('十九',String(age)));
@@ -223,7 +223,9 @@ function unbox(read=false,end=false){
       friend(cast,'奶蛋',ndImg('heart',78),'奶蛋偷偷在礼盒底下藏了张双人票，记得拆！');
       friend(cast,'塔露拉',girl(true),'蜡烛就交给我吧。你只管许愿。');
       const pals=[row[0],cast[0],cast[1],cast[2],row[1]];
-      pals.forEach((b,i)=>b.style.setProperty('--place',i));
+      /* 错落摆放：每个小伙伴一个位置、大小和倾斜，乱中有序（单位 cqw，舞台宽 100） */
+      const lay=[[1,30,21,-7],[21,38,17,5],[40,31,25,3],[38,4,24,3],[73,37,19,6]];
+      pals.forEach((b,i)=>{const [x,y,w,t]=lay[i];b.style.setProperty('--px',x+'cqw');b.style.setProperty('--py',y+'cqw');b.style.setProperty('--pw',w+'cqw');b.style.setProperty('--turn',t+'deg')});
       toys.push(...pals,keys)
     }
 
@@ -246,7 +248,7 @@ function unbox(read=false,end=false){
         }else burst();
         item.classList.add('pop')
       },340+i*gap));
-      later(()=>{if(!interacted)hint.textContent=toys.length>2?'点点小伙伴，按亮五颗键帽。也别忘了拆信和拍照。':'点信封拆信，点相机按快门';extras.hidden=next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},720+toys.length*gap)
+      later(()=>{if(!interacted)hint.textContent=toys.length>2?'':'点信封拆信，点相机按快门';extras.hidden=next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},720+toys.length*gap)
     },tag('back'),tag('front',tag('tag','For '+who)),tag('lid',tag('loop'),tag('knot')));
     const next=action('next','打开隐藏礼物',finale,'盒底还有一张双人票  ✦  拆开');next.hidden=true;
     const again=action('fold','重新拆礼盒',()=>showBirthday({...sp,jump:'play',preview:sp.preview,reopen:true}),'重新拆礼盒');
