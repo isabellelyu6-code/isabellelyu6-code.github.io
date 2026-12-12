@@ -309,14 +309,13 @@
 @media(max-height:520px){#story .leaf:before{display:none}}
 @media(prefers-reduced-motion:reduce){#story .hint,#story .aur i{animation:none!important}}
 /* Per-page overrides live on the section, including the intro, voices and closing. */
-#story .leaf h2{font-family:var(--memo-title,'Diary-xing','Xingkai SC','STXingkai','HanziPen SC',var(--ink))}
-#story .leaf p.ln,#story .leaf .voice,#story .hero .leaf .sub{font-family:var(--memo-body,'Songti SC','STSong','Diary-song',var(--page-type))}
-#story .leaf .q .t{font-family:var(--memo-note,'Kaiti SC','STKaiti','Diary-kai',var(--ink))}
+#story .leaf h2{font-family:'Diary-kai','Kaiti SC','STKaiti','KaiTi','DFKai-SB','Songti SC',serif}
+#story .leaf p.ln,#story .leaf .voice,#story .hero .leaf .sub{font-family:'Diary-song','Songti SC','STSong','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif}
+#story .leaf .q .t{font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif}
 #story .leaf .kick{font-family:var(--memo-date,Georgia,var(--ink))}
 #story .leaf .q .w{font-family:var(--memo-sign,var(--cursive),var(--ink))}
 #story .leaf .story-tools .edbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
 #story .leaf .story-tools .edbar .button{display:flex;align-items:center;justify-content:center;font:14px/1.3 system-ui,sans-serif;padding:8px 3px;height:auto;min-height:42px;white-space:normal;letter-spacing:.01em;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid #ffffff2b;background:#ffffff12;border-radius:12px;color:#fff5ed}
-#story .leaf .story-tools .edbar .choose-font{color:#ffddb9;background:#ffc3971a;border-color:#ffcba448}
 #story .leaf .story-tools summary{min-width:42px;text-align:right}
 #story .leaf .q+.story-tools summary{text-align:left}
 #story .leaf .film .rail{touch-action:pan-x pan-y pinch-zoom}
@@ -329,38 +328,8 @@
 #story [data-kind=ch] .leaf:before{top:3px;right:6%;width:clamp(68px,20vw,97px);height:78px}
 
 #story .leaf:is([data-form=small],[data-form=mini],[data-form=folio]):before{height:58px}
-dialog.memoir-fonts{display:none}
-dialog.memoir-fonts[open]{
- display:block;position:fixed;inset:0;margin:auto;width:min(91vw,412px);max-width:none;height:max-content;
- max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 38px);overflow:auto;
- overscroll-behavior:contain;padding:16px 18px 12px;border-radius:25px;border:1px solid #fff3db35;
- background:#251a2d;color:#ffefe6;font:15px/1.4 system-ui,sans-serif;box-sizing:border-box;box-shadow:0 18px 65px #08041166
-}
-dialog.memoir-fonts::backdrop{background:rgba(8,4,16,.66)}
-.memoir-fonts button{appearance:none;display:block;padding:0;margin:0;background:transparent;border:0;border-radius:0;cursor:pointer;font:inherit;color:inherit;min-width:0;min-height:42px;touch-action:manipulation;box-sizing:border-box;text-transform:none}
-.memoir-fonts button:focus-visible{outline:2px solid #ffdcaf;outline-offset:1px}
-.memoir-fonts .mf-head,.memoir-fonts .mf-foot{display:grid;align-items:center;grid-template-columns:1fr auto 1fr}
-.memoir-fonts .mf-head strong{font-size:16px;letter-spacing:.08em}
-.memoir-fonts .mf-head button:first-child{justify-self:start;color:#d9c5d1;padding:0 6px}
-.memoir-fonts .mf-head .mf-save{font-weight:600;color:#ffe1b9;justify-self:end}
-.memoir-fonts .mf-tabs{display:flex;gap:2px;margin:10px 0 12px;border-bottom:1px solid #fff1}
-.memoir-fonts .mf-tabs button{flex:1;font-size:14px;color:#cdbbc9;box-shadow:0 2px transparent}
-.memoir-fonts .mf-tabs button[aria-pressed=true]{box-shadow:0 2px #ffc69c;color:#ffdfc0}
-.memoir-fonts .mf-sample{border-radius:16px;background:radial-gradient(ellipse at 91% 0,var(--wash),transparent 85%),var(--night);color:#fff3ed;padding:17px;min-height:110px;display:grid;align-items:center;text-align:center;font-size:18px;line-height:1.7;letter-spacing:.045em;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22dvh;overflow:auto;box-sizing:border-box}
-.memoir-fonts .mf-sample[data-role=title]{font-size:clamp(23px,6.7vw,30px);line-height:1.4}
-.memoir-fonts .mf-sample:is([data-role=date],[data-role=sign]){color:#ffdda7;letter-spacing:.12em}
-.memoir-fonts .mf-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0 6px}
-.memoir-fonts .mf-choices button{font-size:19px;letter-spacing:.04em;border-radius:12px;border:1px solid #ffffff1f;min-height:49px;text-align:center;background:#ffffff08}
-.memoir-fonts .mf-choices button[aria-pressed=true]{border-color:#ffc59d;color:#ffe1bf;background:#ffcd9a18}
-.memoir-fonts .mf-foot{color:#c4aebe;grid-template-columns:auto 1fr;gap:10px;font-size:13px}
-.memoir-fonts .mf-foot small{text-align:right;font-size:12px}
-.memoir-fonts .mf-error{color:#ffc1c6;font-size:14px;text-align:center}
-@media(max-width:350px){dialog.memoir-fonts[open]{padding:12px}.memoir-fonts .mf-tabs button{font-size:13px}}
 @font-face{font-family:'Diary-song';src:url('./diary-song.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Diary-kai';src:url('./diary-mashanzheng.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Diary-xing';src:url('./diary-zhimangxing.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Diary-round';src:url('./diary-zcoolkuaile.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Diary-pen';src:url('./diary-longcang.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 
 #story .story-stage{position:absolute;inset:0;overflow:hidden;clip-path:inset(var(--reader-top) 0 0);z-index:2}
 #story .story-stage section{clip-path:none}
@@ -372,6 +341,4 @@ dialog.memoir-fonts::backdrop{background:rgba(8,4,16,.66)}
 #story .prog{transition:width .32s ease-out}
 #story .reading .leaf:before{animation:moonDrift 6.4s ease-in-out infinite alternate;transform-origin:50% 0}
 @keyframes moonDrift{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
-.memoir-fonts .mf-choices button[aria-pressed=true]{position:relative}
-.memoir-fonts .mf-choices button[aria-pressed=true]:after{content:'✓';position:absolute;top:3px;right:6px;font:11px system-ui}
 @media(prefers-reduced-motion:reduce){#story .pt span,#story .reading .leaf:before{animation:none}#story .dots i,#story .prog{transition:none}}

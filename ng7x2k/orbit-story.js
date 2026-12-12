@@ -46,110 +46,6 @@ function watchFilm(page,signal){
 function subst(t){return String(t||'').replace(/\{\{ME\}\}/g,nameOf(0)).replace(/\{\{TA\}\}/g,nameOf(1))}
 function daysTo(s){return dayNum(s)-dayNum(todayStr())}
 
-// Bundled fonts fall back to installed faces for uncommon characters.
-const memoirFaces=new Map([
- ['song',['宋体',"'Diary-song','Songti SC','STSong','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif"]],
- ['kai',['楷体',"'Diary-kai','Kaiti SC','STKaiti','KaiTi','DFKai-SB','Songti SC',serif"]],
- ['xing',['行楷',"'Diary-xing','Xingkai SC','STXingkai','HanziPen SC','Kaiti SC','STKaiti','KaiTi',cursive"]],
- ['round',['趣圆',"'Diary-round','Yuanti SC','YouYuan','Hiragino Maru Gothic ProN','PingFang SC',ui-rounded,sans-serif"]],
- ['sans',['黑体',"'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif"]],
- ['pen',['手写',"'Diary-pen','Snell Roundhand','Segoe Script','Bradley Hand','HanziPen SC','Hannotate SC','STXingkai','Kaiti SC','KaiTi',cursive"]]
-]);
-const memoirParts=[
- ['title','标题','h2','xing'],['body','正文','.ln, .voice, .sub','song'],
- ['note','引言','.q .t','kai'],['date','日期','.kick','kai'],['sign','落款','.q .w','pen']
-];
-/* 字体是全局设置：存在 S.story.fonts，所有页面一起变。旧版本按页保存的字体只在全局没设置那一项时才用 */
-function storyFonts(D,sec){const legacy=(sec&&sec.c?sec.c.fonts:D.pageFonts?.[sec&&sec.kind])||{};return {...legacy,...(S.story&&S.story.fonts||D.fonts||{})}}
-function setStoryFonts(page,fonts){
-  for(const [role] of memoirParts){
-    const face=memoirFaces.get(fonts[role]),key='--memo-'+role;
-    if(face)page.style.setProperty(key,face[1]);else page.style.removeProperty(key)
-  }
-}
-function fontPanel(D,sec,done){
-  if(document.querySelector('dialog.memoir-fonts'))return;
-  const saved=(S.story&&S.story.fonts)||{},draft={};
-  let previewId=0;
-  const parts=memoirParts.slice();
-  if(!parts.length)return;
-  for(const [role] of memoirParts)if(memoirFaces.has(saved[role]))draft[role]=saved[role];
-  const dlg=h('dialog',{class:'memoir-fonts','aria-label':'全部页面的字体'});
-  const palette=THEMES[sec.theme]||THEMES.rose;
-  dlg.style.setProperty('--wash',palette[0]);dlg.style.setProperty('--night',palette[1]);
-  const button=(label,fn,cls='')=>h('button',{type:'button',class:cls,onclick:fn},label);
-  let part=parts[0],saving=false;
-  const tabs=h('div',{class:'mf-tabs',role:'group','aria-label':'选择文字位置'});
-  const sample=h('div',{class:'mf-sample','aria-live':'polite'});
-  const choices=h('div',{class:'mf-choices',role:'group','aria-label':'选择字体'});
-  const error=h('div',{class:'mf-error',role:'alert'});
-  function draw(){
-    const [role,,selector,defaultFace]=part;
-    const selected=draft[role]||defaultFace;
-    const content=sec.el.querySelector(selector);
-    const phrase=content?(content.classList.contains('voice')?content.lastChild?.textContent:content.textContent):'';
-    sample.dataset.role=role;
-    sample.textContent=phrase?.trim()||'与你一起，慢慢走过四季';
-    sample.style.fontFamily=memoirFaces.get(selected)[1];
-    const id=++previewId;
-    const status=dlg.querySelector('.mf-status');
-    if(status){
-      status.textContent='修改会应用到全部页面';
-      if(selected!=='sans'&&document.fonts){
-        const spec="18px 'Diary-"+selected+"'";
-        status.textContent='正在载入字体…';
-        document.fonts.load(spec,'你').then(faces=>{
-          if(id===previewId)status.textContent=faces.length?'修改会应用到全部页面':'字体未载入，暂用系统字体'
-        }).catch(()=>{if(id===previewId)status.textContent='字体未载入，暂用系统字体'})
-      }
-    }
-    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.role===role));
-    for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.face===selected))
-  }
-  for(const entry of parts){
-    const b=button(entry[0]==='date'&&!sec.c?'小标题':entry[1],()=>{part=entry;draw()});
-    b.dataset.role=entry[0];tabs.append(b)
-  }
-  for(const [id,[label,font]] of memoirFaces){
-    const b=button(label,()=>{draft[part[0]]=id;draw()});
-    b.dataset.face=id;choices.append(b)
-  }
-  const cancel=button('取消',()=>dlg.close());
-  const reset=button('恢复默认',()=>{for(const k of Object.keys(draft))delete draft[k];draw()},'mf-reset');
-  const save=button('保存全部',async()=>{
-    if(saving)return;
-    saving=true;error.textContent='';
-    const controls=dlg.querySelectorAll('button');
-    for(const el of controls)el.disabled=true;
-
-    const value={...draft};
-    const current=S.story;
-    if(!current){
-      error.textContent='回忆录还没有准备好，请稍后再试';
-      for(const el of controls)el.disabled=false;
-      saving=false;return
-    }
-    /* 全局保存，同时清掉旧的按页字体，让所有页面保持一致 */
-    const prev={fonts:current.fonts,pageFonts:current.pageFonts,per:(current.chapters||[]).map(c=>c.fonts)};
-    current.fonts=value;delete current.pageFonts;(current.chapters||[]).forEach(c=>{delete c.fonts});
-    try{await saveStory()}catch(e){
-      current.fonts=prev.fonts;if(prev.pageFonts)current.pageFonts=prev.pageFonts;
-      (current.chapters||[]).forEach((c,i)=>{if(prev.per[i])c.fonts=prev.per[i]});
-      error.textContent=/只读|登录/.test(e.message)?e.message:'字体没有保存成功，请重试';
-      for(const el of controls)el.disabled=false;
-      saving=false;return
-    }
-    D.fonts=value;delete D.pageFonts;
-    saving=false;dlg.close();
-    document.querySelectorAll('#story section').forEach(el=>setStoryFonts(el,value));
-    setStoryFonts(sec.el,value);done();toast('字体已应用到所有页面')
-  },'mf-save');
-  dlg.append(h('div',{class:'mf-head'},cancel,h('strong',{},'全部页面字体'),save),tabs,sample,choices,
-    h('div',{class:'mf-foot'},reset,h('small',{class:'mf-status'},'修改会应用到全部页面')),error);
-  dlg.addEventListener('cancel',ev=>{if(saving)ev.preventDefault()});
-  dlg.addEventListener('close',()=>dlg.remove(),{once:true});
-  document.body.append(dlg);draw();dlg.showModal()
-}
 function openStory(start){
   if(!S.story&&STORY_EDIT){S.story={id:'main',v:1,intro:{kicker:'',title:'一路走来',sub:''},chapters:[{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']}],voices:[],ending:{kicker:'下一章',title:'未完待续',trip:'2026-12-23',lines:[]}}}
   const D=S.story;
@@ -263,13 +159,6 @@ function openStory(start){
     const cur=()=>sec;
     const menu=h('details',{class:'story-tools'},h('summary',{},'编辑'),h('div',{class:'edbar'},
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?editChapter(c.ci,reopen):editMeta(reopen)})},'✎ 编辑本页'),
-      h('a',{class:'button button-small button-round choose-font',href:'#',onclick:tap(()=>{
-        fontPanel(D,sec,()=>{
-          menu.open=false;
-          const leaf=sec.el.querySelector('.leaf');delete leaf.dataset.measured;
-          compose(sec.el);sec.el.scrollTop=0
-        })
-      })},'Aa 字体'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);
 
@@ -281,7 +170,7 @@ function openStory(start){
   }
 
   for(const section of secs){
-    const {el,kind}=section;setStoryFonts(el,storyFonts(D,section));
+    const {el,kind}=section;
     el.dataset.kind=kind;
     const content=[...el.children].filter(e=>!e.classList.contains('aur'));
     const leaf=h('div',{class:'leaf'});leaf.append(...content);el.append(leaf);
@@ -307,7 +196,7 @@ function openStory(start){
     const {old,next,animations}=pair;pair=null;
     for(const anim of animations)anim.cancel();
     for(const el of [old,next]){
-      el.style.transform='';el.classList.remove('moving');
+      el.style.transform='';el.style.opacity='';el.style.zIndex='';el.classList.remove('moving');
       el.inert=!el.classList.contains('reading')
     }
   }
@@ -322,7 +211,7 @@ function openStory(start){
     clearEntrance();
     const h=old.clientHeight-parseFloat(getComputedStyle(old).paddingTop);
     next.inert=true;next.classList.add('moving','in');
-    next.style.transform=move(dir*h);
+    next.style.transform=move(dir*h)+' scale(.97)';next.style.opacity='.5';next.style.zIndex='2';old.style.zIndex='1';
     compose(next);next.scrollTop=dir>0?0:next.scrollHeight;
     pair={old,next,dir,h,y:0,committed:false,animations:[]};
     return pair
@@ -332,17 +221,20 @@ function openStory(start){
     if(!gesture||gesture.horizontal||!gesture.dir||gesture.page!==pageNow())return;
     const s=prepare(gesture.dir);if(!s)return;
     s.y=-s.dir*Math.min(s.h*.94,Math.abs(gesture.dy));
-    s.old.style.transform=move(s.y);s.next.style.transform=move(s.y+s.dir*s.h)
+    const p=Math.min(1,Math.abs(s.y)/s.h);
+    s.old.style.transform=move(s.y)+' scale('+(1-.055*p).toFixed(4)+')';s.old.style.opacity=(1-.75*p).toFixed(3);
+    s.next.style.transform=move(s.y+s.dir*s.h)+' scale('+(.97+.03*p).toFixed(4)+')';s.next.style.opacity=(.5+.5*p).toFixed(3)
   }
   function settle(commit){
     const s=pair;if(!s)return;
-    const dy=commit?-s.dir*s.h:0;
-    const duration=commit?Math.round(235+165*Math.abs(dy-s.y)/s.h):210;
-    const opt={duration,easing:'cubic-bezier(.21,.73,.24,1)',fill:'both'};
+    const dy=commit?-s.dir*s.h:0,p0=Math.min(1,Math.abs(s.y)/s.h),p1=commit?1:0;
+    const duration=commit?Math.round(430+250*Math.abs(dy-s.y)/s.h):300;
+    const opt={duration,easing:'cubic-bezier(.22,.8,.18,1)',fill:'both'};
+    const st=(y,k)=>'translate3d(0,'+y+'px,0) scale('+k.toFixed(4)+')';
     s.committed=commit;
-    for(const [page,add] of [[s.old,0],[s.next,s.dir*s.h]]){
-      s.animations.push(page.animate([{transform:move(s.y+add)},{transform:move(dy+add)}],opt))
-    }
+    /* 走的那一页慢慢缩小、变淡，来的那一页从略小、略淡里舒展开，像翻过一张相纸 */
+    s.animations.push(s.old.animate([{transform:st(s.y,1-.055*p0),opacity:1-.75*p0},{transform:st(dy,1-.055*p1),opacity:1-.75*p1}],opt));
+    s.animations.push(s.next.animate([{transform:st(s.y+s.dir*s.h,.97+.03*p0),opacity:.5+.5*p0},{transform:st(dy+s.dir*s.h,.97+.03*p1),opacity:.5+.5*p1}],opt));
     s.animations[0].onfinish=()=>{if(pair===s)releasePair()}
   }
   function reveal(page,first,dragged=false){
@@ -352,19 +244,24 @@ function openStory(start){
     const items=[...page.querySelectorAll('.leaf > :is(.rv,h2)')];
     if(backwards)items.reverse();
     let line=0;
+    const ease='cubic-bezier(.16,.8,.2,1)';
     for(const item of items){
-      const film=item.matches('.film'),heading=item.matches('h2');
-      const delay=(first||dragged?0:155)+Math.min(line++,10)*(first?88:52);
-      const distance=(backwards?-1:1)*(film?12:heading?17:9);
+      const film=item.matches('.film'),heading=item.matches('h2'),quote=item.matches('.q');
+      const base=first?240:dragged?60:200;
+      const delay=base+Math.min(line++,10)*(first?150:105)+(quote?160:0);
+      const distance=(backwards?-1:1)*(film?18:heading?12:14);
       if(heading&&!dragged&&item.children.length){
+        /* 标题一个字一个字浮出来，从模糊到清楚 */
         [...item.children].forEach((glyph,j)=>entrances.push(glyph.animate([
-          {opacity:0,transform:'translateY(.4em) rotate(-3deg)'},{opacity:1,transform:'none'}
-        ],{duration:460,delay:delay+Math.min(j,11)*35,easing:'cubic-bezier(.19,.75,.19,1)',fill:'backwards'})));
+          {opacity:0,filter:'blur(7px)',transform:'translateY(.45em) scale(.92)'},{opacity:1,filter:'blur(0)',transform:'none'}
+        ],{duration:900,delay:delay+Math.min(j,11)*62,easing:ease,fill:'backwards'})));
         continue
       }
-      const from={opacity:first?0:dragged?.77:.16,transform:move(distance)+(film?' scale(.96)':'')};
-      entrances.push(item.animate([from,{opacity:1,transform:'none'}],
-        {delay,duration:film?560:445,easing:'cubic-bezier(.17,.67,.26,1)',fill:'backwards'}))
+      const from=film
+        ?{opacity:0,transform:move(distance)+' translateX('+(backwards?-26:26)+'px) scale(.95)'}
+        :{opacity:dragged?.4:0,filter:'blur(5px)',transform:move(distance)};
+      entrances.push(item.animate([from,film?{opacity:1,transform:'none'}:{opacity:1,filter:'blur(0)',transform:'none'}],
+        {delay,duration:film?980:quote?1150:820,easing:ease,fill:'backwards'}))
     }
   }
   function turn(i,instant=false){
