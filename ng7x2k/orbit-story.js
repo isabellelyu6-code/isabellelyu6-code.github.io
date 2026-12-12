@@ -48,7 +48,7 @@ function openStory(start){
   const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
   const bg=h('div',{class:'bgfx'}),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
-  const close=()=>{Music.chapter=0;rolls.clear();ob.disconnect();root.onscroll=null;alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
+  const close=()=>{Music.chapter=0;rolls.clear();resizePages.disconnect();cancelAnimationFrame(resizeJob);ob.disconnect();root.onscroll=null;alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
   const secs=[];
   const titleEl=(t)=>h('h2',{},[...subst(t)].map((c,i)=>h('span',{class:'c',style:'--i:'+i},c===' '?' ':c)));
@@ -83,12 +83,12 @@ function openStory(start){
         return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       const tr=h('div',{class:'mq-t'});
       let n=0;
-      const more=h('button',{class:'morepics',type:'button',onclick:()=>fill(6)});
+      const more=h('button',{class:'morepics',type:'button',onclick:()=>openChPhoto(c,ids,0,setCap)});
       function fill(count){
         const end=Math.min(ids.length,n+count);
         while(n<end){tr.append(card(ids[n],n));n++}
         more.hidden=n===ids.length;
-        more.textContent='再看几张 · 还剩 '+(ids.length-n)+' 张';
+        more.textContent='查看全部 '+ids.length+' 张照片  ›';
       }
       mq=h('div',{class:'mq static rv',style:'--n:'+Math.min(3,ids.length)+';--d:.2s'},tr,more);
       fill(3)
@@ -150,7 +150,71 @@ function openStory(start){
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);});
   }
-  requestAnimationFrame(()=>{if(!alive)return;root.style.scrollSnapType='none';root.scrollTop=secs[start]?.el.offsetTop||0;activate(secs[start]?start:0);setTimeout(()=>{if(alive)root.style.scrollSnapType=''},60)})
+  const books=secs.map(s=>({el:s.el,nodes:[...s.el.children].filter(n=>!n.classList.contains('aur'))}));
+  let resizeJob=0;
+  function paginate(initial){
+    if(!alive||!root.clientHeight)return;
+    const height=root.clientHeight;
+    const book=books[initial?start:curIdx]||books[0];
+    const pageNo=initial?0:Math.max(0,Math.round((root.scrollTop-book.el.offsetTop)/height));
+    root.style.setProperty('--sheet-h',height+'px');
+    root.classList.add('measuring');
+    for(const {el,nodes} of books){
+      el.querySelectorAll('.leaf').forEach(n=>n.remove());
+      const leaf=()=>{const n=h('div',{class:'leaf'});el.append(n);return n};
+      const first=leaf();first.append(...nodes);
+      const fits=n=>n.offsetHeight<=height;
+      if(fits(first))continue;
+      first.classList.add('trim');
+      if(fits(first))continue;
+      first.classList.add('tight');
+      if(fits(first))continue;
+      let part=first;part.replaceChildren();
+      const pieces=[first];
+      function advance(){
+        part=leaf();part.classList.add('trim','tight');pieces.push(part);
+      }
+      for(const node of nodes){
+        part.append(node);
+        if(!fits(part)&&part.childElementCount>1){
+          node.remove();
+          const prev=part.lastElementChild;
+          const pair=prev&&((node.matches('.q')&&prev.matches('.mq'))||node.matches('.story-tools'))&&part.childElementCount>1;
+          advance();
+          if(pair)part.append(prev);
+          part.append(node);
+          if(pair&&!fits(part)){pieces.at(-2).append(prev)}
+        }
+        if(!fits(part)&&node.matches('.ln,.q,.voice')){
+          const content=node.querySelector('.t')||node;
+          const body=node.matches('.voice')?node.lastChild:content;
+          const fullText=body.textContent;let chars=Array.from(fullText);
+          const orig=node;let current=node;
+          while(chars.length>1&&!fits(part)){
+            const test=current.matches('.voice')?current.lastChild:current.querySelector('.t')||current;
+            let a=1,b=chars.length-1;
+            while(a<b){const mid=Math.ceil((a+b)/2);test.textContent=chars.slice(0,mid).join('');if(fits(part))a=mid;else b=mid-1}
+            const copy=current.cloneNode(true);
+            (copy.matches('.voice')?copy.lastChild:copy.querySelector('.t')||copy).textContent=chars.splice(0,a).join('');
+            copy.querySelector('.w')?.remove();current.replaceWith(copy);
+            advance();current=orig.cloneNode(true);part.append(current);
+            (current.matches('.voice')?current.lastChild:current.querySelector('.t')||current).textContent=chars.join('');
+          }
+          body.textContent=fullText;
+        }
+      }
+      pieces.forEach((p,i)=>{
+        p.dataset.page=(i+1)+' / '+pieces.length;
+        p.classList.remove('tight');if(!fits(p))p.classList.add('tight');
+      })
+    }
+    root.scrollTop=book.el.offsetTop+Math.min(pageNo,book.el.querySelectorAll('.leaf').length-1)*height;
+    root.classList.remove('measuring');
+    root.onscroll()
+  }
+  const resizePages=new ResizeObserver(()=>{cancelAnimationFrame(resizeJob);resizeJob=requestAnimationFrame(()=>paginate(false))});
+  requestAnimationFrame(()=>{if(!alive)return;paginate(true);resizePages.observe(root);document.fonts?.ready.then(()=>{if(alive)paginate(false)})});
+
 }
 async function saveStory(){S.story.id='main';await Store.put('story',S.story)}
 function pickImages(onDone){

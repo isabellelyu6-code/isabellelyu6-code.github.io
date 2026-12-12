@@ -163,9 +163,9 @@ function unbox(read=false,end=false){
     const camera=action('cam','按下 Action 5 Pro 快门',()=>{
       burst();const flash=tag('flash');el.append(flash);later(()=>flash.remove(),550);
       screen.classList.add('record');screen.lastChild.textContent='♥';
-      snap();hint.textContent='咔嚓！从我们的日子里，抽出一帧。';later(()=>{screen.classList.remove('record');screen.lastChild.textContent=age+'!'},1700)
+      interacted=true;snap();hint.textContent='咔嚓！从我们的日子里，抽出一帧。';later(()=>{screen.classList.remove('record');screen.lastChild.textContent=age+'!'},1700)
     },tag('body',tag('shutter'),screen,tag('brand','ACTION ',h('b',{},'5'), ' PRO'),tag('lens',tag('glass'))));
-    const extras=tag('extras');
+    const extras=tag('extras'),toys=[mail,camera];let interacted=false;
     for(const card of sp.cards||[]){
       if(!card.title&&!card.text)continue;
       const d=h('details',{class:'bx-extra'},h('summary',{},'✦  '+(card.title||'一张小纸条')),tag('paper',card.text||''));
@@ -200,20 +200,20 @@ function unbox(read=false,end=false){
         <path d="M34 62h6M80 62h6" stroke="#f4aba0" stroke-width="4"/>
         ${drum?`<g transform="rotate(-8 60 29)"><rect x="39" y="4" width="42" height="30" rx="9" fill="#558554"/><path d="M39 22H81V33H39Z" fill="#edb94c"/><ellipse cx="60" cy="34" rx="23" ry="4" fill="#352933"/><circle cx="60" cy="14" r="5" fill="#ffd76a"/></g>`:''}</g>`);
       const girl=fire=>h('img',{class:'parade-chibi',alt:'',src:fire?'talulah.png':'mashiro.png'});
-      const shelf=tag('parade'),row=tag('friends'),cast=tag('friends'),keys=tag('keys');
-      const msg=h('div',{class:'bx-reply','aria-live':'polite'},'点点我们，收下五句生日祝福。');
+      const row=[],cast=[],keys=tag('keys');scene.classList.add('all');
+      const msg=hint;hint.setAttribute('aria-live','polite');
       function friend(parent,name,icon,line){
-        const b=action('pal',name,()=>{msg.textContent=line;const r=b.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.45,18)},icon,h('span',{},name));
-        parent.append(b)
+        const b=action('pal',name,()=>{interacted=true;msg.textContent=name+' · '+line;const r=b.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.45,18)},icon,h('span',{},name));
+        parent.push(b)
       }
       friend(row,'小鼓手',mouse(true),'咚、咚、咚！十九岁的生日会，开场啦。'.replace('十九',String(age)));
       friend(row,'小绅士',mouse(false),'为了见你，我连领带都打好了。生日快乐！');
-      const typed=tag('typed','按下键帽，收一条消息');
+      const typed=hint;
       let count=0;
       const phrase=Array.from('生日快乐♥');
       ['H','A','P','P','Y'].forEach((k,i)=>{
         const b=action('key','真白键帽 '+(i+1),()=>{
-          if(count===5){count=0;for(const el of keys.children)el.classList.remove('pressed')}
+          interacted=true;if(count===5){count=0;for(const el of keys.children)el.classList.remove('pressed')}
           if(b.classList.contains('pressed'))return;
           b.classList.add('pressed');typed.textContent=phrase.slice(0,++count).join('  ');
           if(count===5){burst();msg.textContent='五颗键帽都亮了！生日快乐，'+who+' ♥'}
@@ -222,18 +222,31 @@ function unbox(read=false,end=false){
       friend(cast,'仓田真白',girl(false),'今天的第一首歌，唱给过生日的你。♪');
       friend(cast,'奶蛋',ndImg('heart',78),'奶蛋偷偷在礼盒底下藏了张双人票，记得拆！');
       friend(cast,'塔露拉',girl(true),'蜡烛就交给我吧。你只管许愿。');
-      shelf.append(tag('line','✦　生日小分队　✦'),row,msg,cast,tag('line','仓田真白 · 生日键帽'),keys,typed);
-      extras.append(shelf)
+      const pals=[row[0],cast[0],cast[1],cast[2],row[1]];
+      pals.forEach((b,i)=>b.style.setProperty('--place',i));
+      toys.push(...pals,keys)
     }
 
     extras.hidden=true;
-    const toys=[mail,camera];
+
     const box=action('box','打开生日礼盒',()=>{
       if(box.disabled)return;
       box.disabled=true;scene.classList.add('open');burst();mark(3);
       heading.textContent=sp.greeting||who+'，生日快乐！';hint.textContent='';
-      toys.forEach((item,i)=>later(()=>{item.hidden=false;item.classList.add('pop');burst()},380+i*660));
-      later(()=>{hint.textContent='点信封拆信，点相机按快门';if(!sp.demo&&Number(sp.who)===1)hint.textContent='点信封、相机，往下还有五位小客人 ↓';extras.hidden=next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},420+toys.length*660)
+      const gap=toys.length>2?255:550;
+      hint.textContent='礼物正在出盒…';
+      toys.forEach((item,i)=>later(()=>{
+        item.hidden=false;
+        if(toys.length>2){
+          const b=scene.getBoundingClientRect(),a=item.getBoundingClientRect();
+          item.style.setProperty('--x0',(b.left+b.width/2-a.left-a.width/2)+'px');
+          item.style.setProperty('--y0',(b.top+b.width*.925-a.top-a.height/2)+'px');
+          if(scene.isConnected)fx.burst(b.left+b.width/2,b.top+b.width*.925,14);
+          later(()=>{item.classList.remove('pop');item.classList.add('settled')},720)
+        }else burst();
+        item.classList.add('pop')
+      },340+i*gap));
+      later(()=>{if(!interacted)hint.textContent=toys.length>2?'点点小伙伴，按亮五颗键帽。也别忘了拆信和拍照。':'点信封拆信，点相机按快门';extras.hidden=next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},720+toys.length*gap)
     },tag('back'),tag('front',tag('tag','For '+who)),tag('lid',tag('loop'),tag('knot')));
     const next=action('next','打开隐藏礼物',finale,'盒底还有一张双人票  ✦  拆开');next.hidden=true;
     const again=action('fold','重新拆礼盒',()=>showBirthday({...sp,jump:'play',preview:sp.preview,reopen:true}),'重新拆礼盒');
