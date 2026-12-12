@@ -151,13 +151,13 @@ function openStory(start){
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);});
   }
   const books=secs.map(s=>({el:s.el,nodes:[...s.el.children].filter(n=>!n.classList.contains('aur'))}));
-  let resizeJob=0;
+  let resizeJob=0,layoutSize="",lastHeight=0;
   function paginate(initial){
     if(!alive||!root.clientHeight)return;
     const height=root.clientHeight;
-    const book=books[initial?start:curIdx]||books[0];
-    const pageNo=initial?0:Math.max(0,Math.round((root.scrollTop-book.el.offsetTop)/height));
-    root.style.setProperty('--sheet-h',height+'px');
+    const key=root.clientWidth+"x"+height;if(!initial&&key===layoutSize)return;layoutSize=key;const book=books[initial?start:curIdx]||books[0];
+    const pageNo=initial?0:Math.max(0,Math.round((root.scrollTop-book.el.offsetTop)/(lastHeight||height)));
+    lastHeight=height;root.style.setProperty('--sheet-h',height+'px');
     root.classList.add('measuring');
     for(const {el,nodes} of books){
       el.querySelectorAll('.leaf').forEach(n=>n.remove());
@@ -208,12 +208,12 @@ function openStory(start){
         p.classList.remove('tight');if(!fits(p))p.classList.add('tight');
       })
     }
-    root.scrollTop=book.el.offsetTop+Math.min(pageNo,book.el.querySelectorAll('.leaf').length-1)*height;
-    root.classList.remove('measuring');
+    const target=book.el.offsetTop+Math.min(pageNo,book.el.querySelectorAll('.leaf').length-1)*height;root.scrollTo({top:target,behavior:'instant'});
+    root.classList.remove('measuring');root.scrollTo({top:target,behavior:'instant'});
     root.onscroll()
   }
   const resizePages=new ResizeObserver(()=>{cancelAnimationFrame(resizeJob);resizeJob=requestAnimationFrame(()=>paginate(false))});
-  requestAnimationFrame(()=>{if(!alive)return;paginate(true);resizePages.observe(root);document.fonts?.ready.then(()=>{if(alive)paginate(false)})});
+  requestAnimationFrame(()=>{if(!alive)return;paginate(true);resizePages.observe(root);if(document.fonts?.status==="loading")document.fonts.ready.then(()=>{if(alive){layoutSize="";paginate(false)}})});
 
 }
 async function saveStory(){S.story.id='main';await Store.put('story',S.story)}

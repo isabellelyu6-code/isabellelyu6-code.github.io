@@ -209,3 +209,9 @@
 #bday .st-presents .bx-extras:empty{display:none}
 #bday .st-presents .bx-next{margin:4px auto}
 @media(prefers-reduced-motion:reduce){#bday .all .pop{animation:none}}
+#bday .all .bx-pal:has(.parade-chibi){mix-blend-mode:multiply}
+#bday .all .bx-pal img.parade-chibi{filter:none;clip-path:polygon(21% 9%,64% 7%,79% 16%,92% 36%,92% 52%,80% 54%,94% 61%,89% 68%,79% 67%,80% 79%,65% 98%,35% 98%,35% 85%,44% 73%,33% 72%,29% 62%,22% 52%,17% 32%)}
+#bday .all .bx-pal[aria-label="塔露拉"] img{clip-path:polygon(29% 8%,51% 16%,79% 8%,74% 24%,80% 35%,79% 47%,87% 46%,82% 61%,100% 75%,100% 88%,78% 75%,74% 99%,38% 99%,40% 81%,15% 91%,28% 71%,3% 69%,5% 58%,26% 48%,5% 39%,5% 35%,37% 43%,29% 34%,38% 24%)}
+#bday .all .bx-pal .parade-chibi{background:transparent}
+#bday .bx-scene.all{isolation:auto}
+#story .leaf .story-tools summary{min-height:24px;box-sizing:border-box}
