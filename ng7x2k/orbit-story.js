@@ -70,7 +70,7 @@ function openStory(start){
   for(const c of D.chapters){
     const lines=(c.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.28+Math.min(i,6)*.23)+'s'},subst(t)));
     let qEl=null,qt=null;
-    if(c.quote){qt=h('div',{class:'t'});qEl=h('div',{class:'q rv',style:'--d:'+(.6+Math.min(lines.length,6)*.23)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
+    if(c.quote){qt=h('div',{class:'t'},subst(c.quote.text));qEl=h('div',{class:'q rv',style:'--d:'+(.6+Math.min(lines.length,6)*.23)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
     const ids=[...(c.imgs||[])],dayBy={};
     for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
     /* 手动插入的图放最前，其余这段时间的照片全部放进来，按拍的那天从早到晚 */
@@ -81,23 +81,23 @@ function openStory(start){
       const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];
         fetchPhoto('th',id).then(u=>{if(u&&b.isConnected!==false)b.style.backgroundImage='url('+u+')'}).catch(()=>{});
         return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
-      if(ids.length<=3){mq=h('div',{class:'mq static rv',style:'--d:.8s;--n:'+ids.length},h('div',{class:'mq-t'},ids.map(card)))}
-      else{
-        /* 窗口化：一章里不管多少张，页面里同时只有屏幕附近那二十来张卡片 */
-        const N=ids.length,W=148,tr=h('div',{class:'mq-t'});let wa=-1,wb=-1;
-        mq=h('div',{class:'mq rv many',style:'--d:.8s'},tr);
-        const win=(force)=>{const vw=mq.clientWidth||390,vis=Math.ceil(vw/W)+1,fv=Math.max(0,Math.floor((mq.scrollLeft-16)/W));
-          if(!force&&wa>=0&&!((wa>0&&fv<wa+2)||(wb<N-1&&fv+vis>wb-2)))return;
-          const a=Math.max(0,fv-6),b=Math.min(N-1,fv+vis+8);if(a===wa&&b===wb)return;wa=a;wb=b;
-          const kids=[];for(let i=a;i<=b;i++)kids.push(card(ids[i],i));
-          tr.replaceChildren(...kids);tr.style.paddingLeft=(16+a*W)+'px';tr.style.paddingRight=(16+(N-1-b)*W)+'px'};
-        let raf=0;mq.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;win(false)})},{passive:true});
-        win(true);autoRoll(mq)}}
+      const tr=h('div',{class:'mq-t'});
+      let n=0;
+      const more=h('button',{class:'morepics',type:'button',onclick:()=>fill(6)});
+      function fill(count){
+        const end=Math.min(ids.length,n+count);
+        while(n<end){tr.append(card(ids[n],n));n++}
+        more.hidden=n===ids.length;
+        more.textContent='再看几张 · 还剩 '+(ids.length-n)+' 张';
+      }
+      mq=h('div',{class:'mq static rv',style:'--n:'+Math.min(3,ids.length)+';--d:.2s'},tr,more);
+      fill(3)
+    }
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
-      if(qt&&!qt.dataset.done){qt.dataset.done=1;timers.push(setTimeout(()=>{if(alive)typeText(qt,subst(c.quote.text),55)},(1.2+lines.length*.45)*1000))}
+      
     }});
   }
   /* voices */
@@ -130,12 +130,11 @@ function openStory(start){
   }
   const bookmark='orbit-bookmark';
   if(start===undefined){try{const b=JSON.parse(localStorage.getItem(bookmark)||'null');if(b)start=Math.max(0,Number(b.index)||0)}catch{}}
-  const jump=h('select',{class:'story-index','aria-label':'切换故事章节',onchange:()=>{const s=secs[+jump.value];if(s)root.scrollTo({top:s.el.offsetTop,behavior:'instant'})}},secs.map((s,i)=>h('option',{value:i},s.c?i+' · '+(s.c.title||'这一章'):!i?'从头看':s.kind==='voices'?'写给彼此':'尾声')));
-  root.append(jump);
+
   let last=-1;
   const activate=i=>{
     if(!alive||!secs[i]||i===last)return;
-    last=i;curIdx=i;jump.value=String(i);secs[i].el.classList.add('in');
+    last=i;curIdx=i;secs[i].el.classList.add('in');
     try{const c=secs[i].c;if(c)localStorage.setItem(bookmark,JSON.stringify({index:i}));else if(i===0||i===secs.length-1)localStorage.removeItem(bookmark)}catch{}
     Music.chapter=Number(secs[i].c?.score)||0;setTheme(secs[i].theme);[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));if(secs[i].on&&!secs[i].done){secs[i].done=1;secs[i].on()}};
   const ob=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)e.target.classList.add('in')},{root,threshold:0});
@@ -144,11 +143,12 @@ function openStory(start){
   setTheme('rose');
   const reopen=()=>{const k=curIdx;close();openStory(k)};
   if(STORY_EDIT){
-    const cur=()=>secs[curIdx];
-    root.append(h('div',{class:'edbar'},
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{const c=cur();c.kind==='ch'?editChapter(c.ci,reopen):editMeta(reopen)})},'✎ 编辑本页'),
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));
+    secs.forEach((sec,index)=>{
+    const cur=()=>sec;
+    const menu=h('details',{class:'story-tools'},h('summary',{},'编辑'),h('div',{class:'edbar'},
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?editChapter(c.ci,reopen):editMeta(reopen)})},'✎ 编辑本页'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);});
   }
   requestAnimationFrame(()=>{if(!alive)return;root.style.scrollSnapType='none';root.scrollTop=secs[start]?.el.offsetTop||0;activate(secs[start]?start:0);setTimeout(()=>{if(alive)root.style.scrollSnapType=''},60)})
 }
@@ -247,3 +247,4 @@ function importStory(){
   };
   f.click();
 }
+
