@@ -297,7 +297,10 @@ function openSettings(first){
       h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',ndImg('heart',30,'inl'),n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
       ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
       ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
-      ...group('这台设备',box(item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
+      ...group('这台设备',box(item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
+        show('加密备份',[archivePanel()],true);
+        leftEl.replaceChildren(h('a',{class:'link',href:'#',onclick:tap(hub)},'‹ 设置'));
+      }),item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
       h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,go(logout),'st-red'))),mascotFoot({faint:1,w:46})]);
   }
   if(first){hub();pgWe();pc.querySelector('.st-body').prepend(foot('先填上名字和日子，点左上角「设置」返回，再点「完成」。'))}else hub();
@@ -485,3 +488,150 @@ const UI={
   goLetters(){app.tab.show('#tab-letters');S.view='letters'},
   enter(){UI.render();checkSpecial(true);if(!S.cfg._seen&&!S.mem.length&&!(S.cfg.specials||[]).length&&!S.cfg.since)setTimeout(()=>openSettings(true),600)}
 };
+
+/* Read-only archive. One encrypted row per line keeps large albums manageable. */
+const ArchiveKit=(()=>{
+  const kinds=['sys','cfg','mem','date','story','letter','ph','th','au'];
+  const header='{"format":"orbit-archive","version":1}';
+  const fail=msg=>{throw new Error(msg)};
+  const digest=async s=>b64(await crypto.subtle.digest('SHA-256',TE.encode(s)));
+  function scanner(password){
+    let key=KEY,n=0;
+    const keys=new Set(),refs=new Set(),sums=[],counts={};
+    async function accept(line){
+      const r=JSON.parse(line),k=r.kind,id=k+'|'+r.id;
+      if(!kinds.includes(k)||typeof r.id!=='string'||keys.has(id)||!r.ct)fail('记录重复或格式异常');
+      keys.add(id);counts[k]=(counts[k]||0)+1;
+      if(!n&&id!=='sys|account')fail('找不到加密账号信息');
+      if(id==='sys|account'){
+        const w=JSON.parse(r.ct);
+        if(!w.s||!w.iv||!w.ct||!Number.isInteger(w.i)||w.i<1||w.i>2000000)fail('账号信息异常');
+        if(password)key=await importKey(await open_(await deriveKek(password,ub64(w.s),w.i),w));
+      }else if(k!=='sys'){
+        const bytes=await open_(key,r);
+        if(!bytes.length)fail('发现空记录');
+        if(!['ph','th','au'].includes(k)){
+          const obj=JSON.parse(TD.decode(bytes));
+          const photo=id=>{refs.add('ph|'+id);refs.add('th|'+id)};
+          if(k==='mem'||k==='date')(obj.photos||[]).forEach(photo);
+          if(k==='story')for(const c of obj.chapters||[])(c.imgs||[]).forEach(photo);
+          if(k==='cfg'&&obj.musicChunks)for(let j=0;j<obj.musicChunks;j++)refs.add('au|m'+j);
+        }
+      }
+      sums.push(await digest(line));n++;
+    }
+    async function finish(){
+      if(!keys.has('cfg|main')||!keys.has('sys|account'))fail('缺少配置或账号信息');
+      const missing=[...refs].filter(x=>!keys.has(x)).length;
+      const summary=['大图','缩略图','回忆','约会','信件','故事','音乐分片','设置'].map((t,i)=>t+' '+(counts[['ph','th','mem','date','letter','story','au','cfg'][i]]||0)).join(' · ');
+      return {n,hash:await digest(sums.join('')),summary,missing};
+    }
+    return {accept,finish};
+  }
+  async function pack(progress){
+    if(!KEY||!sb||isOff())fail('请联网并登录后再试');
+    const who=(await sb.auth.getUser()).data?.user;
+    if(!who?.id||who.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())fail('登录账号不匹配，请重新登录小宇宙');
+    const meta='kind,id,updated_at';
+    async function read(full,consume){
+      let offset=0,total;
+      const size=full?5:400,marks=[];
+      do{
+        const r=await T().select(meta+(full?',iv,ct':''),{count:'exact'}).eq('user_id',who.id).in('kind',kinds)
+          .order('kind',{ascending:false}).order('id').range(offset,offset+size-1);
+        if(r.error||!Number.isInteger(r.count)||!r.data?.length)fail('云端读取不完整，请检查网络');
+        if(total!==undefined&&total!==r.count)fail('数据发生变化，请暂停编辑再试');
+        total=r.count;
+        for(const row of r.data){
+          marks.push([row.kind,row.id,row.updated_at]);
+          if(consume)await consume(row);
+        }
+        offset+=r.data.length;
+        if(full)progress('正在核对 '+offset+' / '+total);
+      }while(offset<total);
+      if(offset!==total)fail('数量不一致');
+      return JSON.stringify(marks);
+    }
+    const before=await read(false),parts=[header+'\n'],scan=scanner();
+    
+    async function add(row){
+      const s=JSON.stringify(row);
+      await scan.accept(s);parts.push(new Blob([s+'\n']));
+    }
+    const account=await T().select(meta+',iv,ct').eq('user_id',who.id).eq('kind','sys').eq('id','account').single();
+    if(account.error||!account.data)fail('未读取到账号信息');
+    await add(account.data);
+    let found=false;
+    const actual=await read(true,async row=>{
+      if(row.kind==='sys'&&row.id==='account'){
+        if(row.ct!==account.data.ct)fail('账号信息发生变化');
+        found=true;
+      }else await add(row);
+    });
+    if(!found||actual!==before||before!==await read(false))fail('数据发生变化或不完整，请暂停编辑再试');
+    const report=await scan.finish();
+    parts.push(JSON.stringify({end:report.n,sha256:report.hash})+'\n');
+    return {...report,blob:new Blob(parts,{type:'application/octet-stream'})};
+  }
+  async function check(file,password,progress){
+    const scan=scanner(password),decoder=new TextDecoder('utf-8',{fatal:true});
+    let tail='',lineNo=0,end=null;
+    for(let pos=0;pos<file.size;pos+=524288){
+      const data=await file.slice(pos,pos+524288).arrayBuffer();
+      const lines=(tail+decoder.decode(data,{stream:true})).split('\n');
+      tail=lines.pop();
+      if(tail.length>64000000)fail('文件格式不符');
+      for(const line of lines){
+        if(end)fail('文件末尾异常');
+        if(!lineNo++){if(line!==header)fail('请选择网站导出的 .orbit 文件');continue}
+        if(line.startsWith('{"end":'))end=JSON.parse(line);
+        else await scan.accept(line);
+      }
+      progress('正在验证 '+Math.min(100,Math.round((pos+data.byteLength)*100/file.size))+'%');
+    }
+    if(tail||decoder.decode()||!end)fail('文件被截断');
+    const report=await scan.finish();
+    if(end.end!==report.n||end.sha256!==report.hash)fail('文件校验不一致');
+    return report;
+  }
+  return {pack,check};
+})();
+
+function archivePanel(){
+  const state=h('div',{role:'status',style:'line-height:1.8;white-space:pre-wrap;margin:16px 0;overflow-wrap:anywhere'});
+  const btn=(label,fn)=>h('button',{type:'button',class:'button button-fill',style:'margin:12px 0;height:44px',onclick:fn},label);
+  const actions=h('div',{}),progress=t=>state.textContent=t;
+  const file=h('input',{type:'file',style:'display:none'});
+  const verify=btn('验证已保存的副本',()=>file.click());
+  const create=btn('生成加密备份',()=>run());
+  let url,busy=false;
+  const clean=()=>{if(url)URL.revokeObjectURL(url);url=null;actions.replaceChildren()};
+  file.onchange=()=>{const f=file.files[0];file.value='';if(f)run(f)};
+  async function run(f){
+    if(busy)return;
+    busy=true;verify.disabled=create.disabled=true;
+    try{
+      if(!f)clean();
+      progress(f?'正在检查文件…':'正在核对云端账号…');
+      const r=f?await ArchiveKit.check(f,null,progress):await ArchiveKit.pack(progress);
+      if(!state.isConnected)return;
+      const warn=r.missing?'\n缺少 '+r.missing+' 个引用文件，副本不完整，请保留旧备份。':'\n缺失引用 0';
+      progress((f?'文件校验和解密通过':'已生成，尚未保存')+' · '+r.n+' 条\n'+r.summary+warn);
+      if(!f){
+        url=URL.createObjectURL(r.blob);
+        const name='archive-'+Date.now()+'.orbit';
+        actions.append(h('a',{class:'button button-fill external',href:url,download:name,style:'height:44px;line-height:44px'},'保存副本 · '+(r.blob.size/1048576).toFixed(1)+' MB'));
+        if(typeof File==='function'&&navigator.canShare){
+          const files=[new File([r.blob],name,{type:r.blob.type})];
+          if(navigator.canShare({files}))actions.append(btn('分享菜单 · 存储到文件',()=>navigator.share({files}).catch(()=>{})));
+        }
+      }
+    }catch(e){progress('未完成。'+(e.name==='Error'?e.message:'请检查网络、文件或当前登录账号。')+'\n云端内容没有改动。')}
+    finally{busy=false;verify.disabled=create.disabled=false}
+  }
+  const panel=h('div',{class:'block'},h('p',{},'联网读取当前账号已同步的回忆、约会、照片、信件、故事、音乐和设置。备份期间请保持页面打开，暂停编辑。'),create,state,actions,verify,file,h('p',{},'保存后重新选取 .orbit 文件，用本机当前密钥核对。验证不会写回云端。请保管好备份时的网站密码和文件。'),btn('返回网站（不保存设置）',()=>{if(!busy)app.popup.close()}));
+  const watcher=new MutationObserver(()=>{if(!panel.isConnected){watcher.disconnect();clean()}});
+  watcher.observe(document.body,{childList:true,subtree:true});
+  return panel;
+}
+
