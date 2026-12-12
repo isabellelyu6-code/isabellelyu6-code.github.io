@@ -309,7 +309,8 @@
 @media(max-height:520px){#story .leaf:before{display:none}}
 @media(prefers-reduced-motion:reduce){#story .hint,#story .aur i{animation:none!important}}
 /* Per-page overrides live on the section, including the intro, voices and closing. */
-#story .leaf h2{font-family:'Diary-kai','Kaiti SC','STKaiti','KaiTi','DFKai-SB','Songti SC',serif}
+/* 标题：宋体加粗 + 宽字距，干净、有书卷气，不用毛笔字 */
+#story .leaf h2{font-family:'Songti SC','STSong','Diary-song','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif;font-weight:600;letter-spacing:.12em}
 #story .leaf p.ln,#story .leaf .voice,#story .hero .leaf .sub{font-family:'Diary-song','Songti SC','STSong','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif}
 /* 引言：宋体加粗一档，颜色更暖更亮，清楚又和正文一个调子 */
 #story .leaf .q .t{font-family:'Songti SC','STSong','Diary-song','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif;font-weight:600;color:#ffefd9}
@@ -331,7 +332,6 @@
 
 #story .leaf:is([data-form=small],[data-form=mini],[data-form=folio]):before{height:58px}
 @font-face{font-family:'Diary-song';src:url('./diary-song.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'Diary-kai';src:url('./diary-mashanzheng.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 
 #story .story-stage{position:absolute;inset:0;overflow:hidden;clip-path:inset(var(--reader-top) 0 0);z-index:2}
 #story .story-stage section{clip-path:none}
