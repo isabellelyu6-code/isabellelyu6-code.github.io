@@ -167,8 +167,13 @@ function renderTL(){
     if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[+m]),h('span',{},MCN[+m])))}
     wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy,o.d?fold.get(o.x.id):null));
   }
-  const jumps=h('div',{class:'jump-years'},[...wrap.querySelectorAll('.er-y')].map(y=>h('button',{onclick:()=>y.scrollIntoView({block:'center'})},y.textContent)));
-  box.replaceChildren(jumps,wrap,mascotFoot());
+
+  for(const y of wrap.querySelectorAll('.er-y')){
+    y.setAttribute('role','button');y.tabIndex=0;y.title='跳转年份';
+    const jump=()=>sheet(h('div',{class:'block'},h('div',{class:'jump-years'},[...wrap.querySelectorAll('.er-y')].map(t=>h('button',{onclick:()=>{app.sheet.close();t.scrollIntoView({block:'center'})}},t.textContent)))));
+    y.onclick=jump;y.onkeydown=e=>{if(e.key==='Enter')jump()}
+  }
+  box.replaceChildren(wrap,mascotFoot());
 }
 function renderAlbum(){
   const m=$('#bd-album'),ids=[],caps=[];
@@ -317,7 +322,7 @@ function openSettings(first){
       h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',ndImg('heart',30,'inl'),n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
       ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
       ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
-      ...group('这台设备',box(item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
+      ...group('这台设备',box(item('square_grid_2x2','更多功能','互动、旅行护照、愿望和礼物准备室',()=>{p.close();setTimeout(()=>Nest.open(),380)}),item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
         show('加密备份',[archivePanel()],true);
         leftEl.replaceChildren(h('a',{class:'link',href:'#',onclick:tap(hub)},'‹ 设置'));
       }),item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),

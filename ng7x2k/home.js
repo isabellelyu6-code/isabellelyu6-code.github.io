@@ -12,8 +12,14 @@ const Nest=(()=>{
  const memo=(hint,v='')=>h('textarea',{'aria-label':hint,placeholder:hint,rows:4},v);
  const select=(values,v)=>h('select',{},values.map(([key,t])=>h('option',{value:key,selected:String(key)===String(v)},t)));
  const root=()=>$('#nest');
+ let panel=null;
+ function open(dest='main'){
+   if(!root())panel=popup({title:'更多功能',left:h('a',{class:'link popup-close',href:'#'},'关闭'),body:h('div',{id:'nest',class:'nest'})});
+   go(dest);
+ }
+ function leave(fn){if(panel){panel.close();panel=null;setTimeout(fn,380)}else fn()}
  let page='main',arg=null;
- const go=(dest,data)=>{page=dest;arg=data;draw();$('#tab-home').scrollTop=0};
+ const go=(dest,data)=>{page=dest;arg=data;draw();const sc=root()?.closest?.('.page-content');if(sc)sc.scrollTop=0};
  const today=()=>todayStr(),shift=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
  async function put(type,values,id=uid()){
   const row={type,at:Date.now(),who:me(),...values,id};
@@ -50,7 +56,7 @@ const Nest=(()=>{
    !Store.ready||Store.offline?paper('当前只读 · 暂停编辑，保留本机内容'):null,
    studio.dual?paper('正在以 '+nameOf(me())+' 的身份查看',btn('切换身份',()=>{localStorage.setItem('orbit-seat',String(1-me()));draw()})):null,
    note?paper(small(nameOf(note.who)+' 留下的纸条'),p(note.text)):null,
-   x?paper(picture(x.id),small(same.includes(x)?'去年今日':'偶然翻到这一页'),title(x.cap||x.day),btn('换一张',()=>go('main','shuffle')),btn('翻开故事',()=>S.story?openStory():openSettings())):null,
+   x?paper(picture(x.id),small(same.includes(x)?'去年今日':'偶然翻到这一页'),title(x.cap||x.day),btn('换一张',()=>go('main','shuffle')),btn('翻开故事',()=>leave(()=>S.story?openStory():openSettings()))):null,
    h('div',{class:'navgrid'},menu.map(([k,t,d])=>btn([t,small(d)],()=>go(k)))),
    small(studio.dual?'双人模式 · 共用一个账号':'准备中 · 双人入口尚未开启')];
  }
@@ -65,7 +71,7 @@ const Nest=(()=>{
  }
  function reveal(){
   const c=arg||get('studio')||{};
-  return [h('div',{class:'reveal'},small('写给你的一页'),pair(),el('h1',c.text||'有件事，想慢慢讲给你听。'),c.photo?picture(c.photo):null,p(c.end||'接下来的每一页，想和你一起写。'),btn('打开我们的故事',()=>{if(!c.preview)localStorage.setItem('orbit-intro','seen');Music.start();go('main');if(S.story)openStory()},true))];
+  return [h('div',{class:'reveal'},small('写给你的一页'),pair(),el('h1',c.text||'有件事，想慢慢讲给你听。'),c.photo?picture(c.photo):null,p(c.end||'接下来的每一页，想和你一起写。'),btn('打开我们的故事',()=>{if(!c.preview)localStorage.setItem('orbit-intro','seen');Music.start();leave(()=>{if(S.story)openStory()})},true))];
  }
  function room(){
   const text=memo('想留下一句什么？'),board=h('div',{class:'board'}),m=me();
@@ -119,7 +125,7 @@ const Nest=(()=>{
   const trips=all('trip').filter(x=>matches(x.day)&&!x.plan);
   const start=[y+'-01-01',S.cfg.since||''].sort().pop(),end=[today(),y+'-12-31'].sort()[0];
   return [years.map(k=>btn(k,()=>go('year',k),k===y)),el('h1',y+' · 我们的这一年'),paper(small('从日历里数出来的'),title(S.cfg.since?Math.max(0,dayNum(end)-dayNum(start)+1)+' 天在一起':'我们的记录'),p(dates.length+' 次约会 · '+pics.length+' 张照片'),p('约会最常去的地方　'+peak(dates.map(d=>d.place))),p('拍照最多的一天　'+peak(pics.map(a=>a.day))),p('旅行护照　'+new Set(trips.map(x=>x.country)).size+' 个国家或地区 · '+new Set(trips.map(x=>x.city)).size+' 座城市'),p(S.letters.filter(l=>l.created&&matches(ymd(new Date(l.created)))).length+' 封信 · '+all('wish').filter(x=>matches(x.done)).length+' 个愿望成真')),
-  h('div',{class:'strip'},pics.slice(0,9).map(x=>picture(x.id,'tile'))),pics.length?btn('放映这一年',()=>openShow(slides().filter(s=>pics.some(x=>x.id===s.id))),true):null,pair()]
+  h('div',{class:'strip'},pics.slice(0,9).map(x=>picture(x.id,'tile'))),pics.length?btn('放映这一年',()=>leave(()=>openShow(slides().filter(s=>pics.some(x=>x.id===s.id)))),true):null,pair()]
  }
 
 
@@ -146,14 +152,14 @@ const Nest=(()=>{
   const x=arg,within=d=>d>=x.day&&d<=x.end,photos=allPhotos().filter(a=>within(a.day)),events=[...S.mem,...S.dates].filter(a=>within(a.date));
   return [small(x.country+' · '+x.day+' — '+x.end),title(x.city),p(x.text),x.plan?btn('已经到访',async()=>{await put('trip',{...x,plan:false},x.id);go('atlas')}):null,
    p('按拍摄与记录日期收录 · '+photos.length+' 张照片'),h('div',{class:'strip'},photos.slice(0,24).map(a=>picture(a.id,'tile'))),photos.length?btn('翻看全部',()=>openLB(photos.map(a=>a.id),0,photos.map(a=>a.day))):null,
-   ...events.map(a=>paper(small(a.date),title(a.title||a.place||'这一天'),p(a.text))),...(S.story?.chapters||[]).map((c,i)=>c.from<=x.end&&(c.to||c.from)>=x.day?btn(c.title||'查看故事',()=>openStory(i+1)):null),btn('移除邮戳',async()=>{await put('trip',{...x,removed:true},x.id);go('atlas')})]
+   ...events.map(a=>paper(small(a.date),title(a.title||a.place||'这一天'),p(a.text))),...(S.story?.chapters||[]).map((c,i)=>c.from<=x.end&&(c.to||c.from)>=x.day?btn(c.title||'查看故事',()=>leave(()=>openStory(i+1))):null),btn('移除邮戳',async()=>{await put('trip',{...x,removed:true},x.id);go('atlas')})]
  }
  function toolsPage(){
   const status=p('按照片编号检查本机缓存…');
   const ids=new Set(allPhotos().map(a=>a.id));for(const x of [...S.letters,...S.home])if(x.photo)ids.add(x.photo);for(const c of S.story?.chapters||[])for(const i of c.imgs||[])ids.add(i);
   Promise.all([Cache.keys('th'),Cache.keys('ph')]).then(([sm,big])=>{status.textContent='照片 '+ids.size+' 张 · 缺大图 '+[...ids].filter(i=>!big.has(i)).length+' · 缺缩略图 '+[...ids].filter(i=>!sm.has(i)).length});
   const verify=async()=>{let missing=0,i=0;for(const id of ids){for(const k of ['ph','th']){try{const row=await Cache.get(k,id);if(!row||!(await open_(KEY,row)).length)missing++}catch{missing++}}status.textContent='本机核对 '+(++i)+' / '+ids.size+' · 缺失或无法解密 '+missing;if(!status.isConnected)break}};
-  return [title('保管箱'),small('建议定期导出加密副本。回收站中的照片仍占用云端空间。'),paper(small(Store.ready&&!Store.offline&&!isOff()?'已连接 · 独立账号':'当前只读'),status,btn('核验离线照片',verify),btn('为离线做准备',prepOffline),btn('设置与加密备份',()=>openSettings())),
+  return [title('保管箱'),small('建议定期导出加密副本。回收站中的照片仍占用云端空间。'),paper(small(Store.ready&&!Store.offline&&!isOff()?'已连接 · 独立账号':'当前只读'),status,btn('核验离线照片',verify),btn('为离线做准备',prepOffline),btn('设置与加密备份',()=>leave(()=>openSettings()))),
    title('最近删除'),p('保留新版删除的回忆、约会和信件。恢复时会生成新条目。'),
    ...all('trash').map(x=>paper(small(ymd(new Date(x.at))),p(x.record.title||'未命名'),btn('恢复',async()=>{
      const record={...x.record,id:'restored-'+x.id};
@@ -167,11 +173,11 @@ const Nest=(()=>{
    const content=screens[page]();
    r.replaceChildren(...[page==='main'?null:btn('‹ 返回',()=>go(parent,parent==='studio'?arg:null)),...content.flat(3)].filter(x=>x&&x.nodeType));
  }
- function refresh(){
+ function refresh(){if(!root())return;
   if(page==='main'||!root()?.childNodes.length)draw();
   else if(['room','ask','caps','wish','atlas','year','tools'].includes(page)&&!root().querySelector('textarea:focus,input:focus')&&![...root().querySelectorAll('input,textarea')].some(n=>n.value!==n.defaultValue))draw()
  }
- function begin(){if(get('studio')?.dual&&!localStorage.getItem('orbit-intro'))go('reveal');else go('main');localStorage.setItem('orbit-last',Date.now())}
- return {refresh,begin,go,draw}
+ function begin(){if(get('studio')?.dual&&!localStorage.getItem('orbit-intro'))open('reveal');localStorage.setItem('orbit-last',Date.now())}
+ return {refresh,begin,go,draw,open}
 })();
 

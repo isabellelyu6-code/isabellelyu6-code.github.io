@@ -119,7 +119,7 @@ const Store={ready:false,
 /* ---------- state ---------- */
 const DEFAULT_SPECIALS=[];
 const DEFAULT_CFG=()=>({names:['我','你'],since:'',specials:DEFAULT_SPECIALS.map(x=>({...x}))});
-const S={cfg:DEFAULT_CFG(),mem:[],letters:[],dates:[],story:null,home:[],view:'home',q:'',bday:null};
+const S={cfg:DEFAULT_CFG(),mem:[],letters:[],dates:[],story:null,home:[],view:'tl',q:'',bday:null};
 const photoCache=new Map();
 const nameOf=i=>i===2?'我们':(S.cfg.names[i]||(i===0?'我':'你'));
 
@@ -152,7 +152,7 @@ function loadAll(){
 }
 async function readSnapshot(){
   try{
-    Store.bad=0;Store.offline=false; if(!isOff()&&sb){const sess=(await sb.auth.getSession()).data.session;if(sess?.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙')} if(!isOff()&&sb){const sess=(await sb.auth.getSession()).data.session;if(sess?.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙')}
+    Store.bad=0;Store.offline=false; if(!isOff()&&sb){const sess=(await sb.auth.getSession()).data.session;if(sess?.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙')}
     const[c,m,l,st,dt,home]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter'),Store.list('story'),Store.list('date'),Store.list('home')]);
     const cfg=c.find(x=>x.id==='main');if(!cfg)throw Error('无法读取原设置，保留旧副本');S.home=home;Store.ready=true;if(cfg){S.cfg=Object.assign(DEFAULT_CFG(),cfg)}
     if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
@@ -172,8 +172,8 @@ async function enter(key){
   try{await loadAll()}catch(e){KEY=null;throw e}app.loginScreen.close('#lock');
   UI.enter();
   try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(ch=>{if(ch)UI.render()}).catch(()=>toast("同步中断，已保留当前内容")).catch(()=>toast("同步中断，已保留当前内容"))});
-  window.addEventListener('online',()=>{if(KEY){loadAll().then(ch=>{if(ch)UI.render();toast('网络回来了')}).catch(()=>toast('请重新登录后同步')).catch(()=>toast('请重新登录后同步'))}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(ch=>{if(ch)UI.render()}).catch(()=>toast("同步中断，已保留当前内容"))});
+  window.addEventListener('online',()=>{if(KEY){loadAll().then(ch=>{if(ch)UI.render();toast('网络回来了')}).catch(()=>toast('请重新登录后同步'))}});
   if(Store.offline)setTimeout(()=>toast('离线模式：可以看，暂时不能保存'),900);
 }
 async function boot(){

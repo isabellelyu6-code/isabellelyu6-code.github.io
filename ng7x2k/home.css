@@ -1,4 +1,4 @@
-#tab-home,.nest{background:#faf6ee;color:#533d36;font:15px/1.7 system-ui;--ink:#67423b;--rose:#994c3d}
+.nest{background:transparent;color:inherit;font:15px/1.7 system-ui;--ink:#67423b;--rose:#994c3d}
 .nest{max-width:760px;margin:auto;padding:20px 18px 115px;box-sizing:border-box}
 .nest *{box-sizing:border-box}
 .nest h1,.nest h2,.nest h3{font-family:Georgia,"Songti SC",serif;font-weight:500;line-height:1.4;margin:12px 0}
@@ -31,7 +31,7 @@
 @keyframes arrive{from{opacity:0;transform:translateY(14px)}}
 @media(min-width:680px){.nest .navgrid{grid-template-columns:repeat(3,1fr)}}
 @media(prefers-reduced-motion:reduce){.nest *{animation:none!important}}
-#tab-home{padding-top:calc(var(--f7-navbar-height,44px) + var(--f7-safe-area-top,0px));padding-bottom:80px}
+
 .nest .navgrid button{font-family:Georgia,"Songti SC",serif;line-height:1.45}
 .nest .navgrid button:before{content:'✦';font:11px Georgia;color:#bd7d5c;margin-right:7px}
 .nest .navgrid small{margin-left:16px}
@@ -41,9 +41,9 @@
 .nest .nap{position:relative;width:max-content;margin:auto}
 .nest .nap:after{position:absolute;content:'z ᶻ';top:0;right:-8px;font:italic 22px Georgia;animation:floatPair 3s infinite}
 .nest .navgrid button:focus-visible,.nest button:focus-visible{outline:2px solid #983d29}
-#story section{scroll-snap-stop:normal}
-#story p.ln{max-width:32em;overflow-wrap:anywhere;line-height:1.75;font-size:clamp(15px,3.8vw,19px)}
-#story section:has(p.ln:nth-of-type(7)){padding-block:88px;height:auto;justify-content:flex-start}
+
+
+
 .origin-open{position:absolute;z-index:20;top:calc(18px + env(safe-area-inset-top));left:18px;padding:9px 13px;background:#221a1990;border:none;color:white;border-radius:7px}
 .jump-years{display:flex;gap:12px;overflow:auto;margin:14px 16px}
 .jump-years button{border:none;background:none;color:#9b5043;font:italic 20px Georgia;padding:9px}
@@ -58,5 +58,5 @@
 .nest .buddy.rain:before{content:'';position:absolute;top:-21px;left:-9px;width:160px;height:32px;border-radius:95px 95px 2px 2px;background:repeating-linear-gradient(72deg,#b8d2df 0 22px,#fef5df 22px 40px);clip-path:none;transform:none;border-bottom:2px solid #718998}
 .nest .buddy.rain{margin-top:40px}
 .nest button:disabled{opacity:.6}
-#tab-home .nest input,#tab-home .nest textarea,#tab-home .nest select{font-size:16px}
+
 
