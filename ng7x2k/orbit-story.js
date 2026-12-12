@@ -59,7 +59,8 @@ const memoirParts=[
  ['title','标题','h2','xing'],['body','正文','.ln, .voice, .sub','song'],
  ['note','引言','.q .t','kai'],['date','日期','.kick','kai'],['sign','落款','.q .w','pen']
 ];
-function storyFonts(D,sec){return (sec.c?sec.c.fonts:D.pageFonts?.[sec.kind])||{}}
+/* 字体是全局设置：存在 S.story.fonts，所有页面一起变。旧版本按页保存的字体只在全局没设置那一项时才用 */
+function storyFonts(D,sec){const legacy=(sec&&sec.c?sec.c.fonts:D.pageFonts?.[sec&&sec.kind])||{};return {...legacy,...(S.story&&S.story.fonts||D.fonts||{})}}
 function setStoryFonts(page,fonts){
   for(const [role] of memoirParts){
     const face=memoirFaces.get(fonts[role]),key='--memo-'+role;
@@ -68,12 +69,12 @@ function setStoryFonts(page,fonts){
 }
 function fontPanel(D,sec,done){
   if(document.querySelector('dialog.memoir-fonts'))return;
-  const saved=storyFonts(D,sec),draft={};
+  const saved=(S.story&&S.story.fonts)||{},draft={};
   let previewId=0;
-  const parts=memoirParts.filter(([role,,selector])=>sec.el.querySelector(selector));
+  const parts=memoirParts.slice();
   if(!parts.length)return;
   for(const [role] of memoirParts)if(memoirFaces.has(saved[role]))draft[role]=saved[role];
-  const dlg=h('dialog',{class:'memoir-fonts','aria-label':'本页字体'});
+  const dlg=h('dialog',{class:'memoir-fonts','aria-label':'全部页面的字体'});
   const palette=THEMES[sec.theme]||THEMES.rose;
   dlg.style.setProperty('--wash',palette[0]);dlg.style.setProperty('--night',palette[1]);
   const button=(label,fn,cls='')=>h('button',{type:'button',class:cls,onclick:fn},label);
@@ -86,19 +87,19 @@ function fontPanel(D,sec,done){
     const [role,,selector,defaultFace]=part;
     const selected=draft[role]||defaultFace;
     const content=sec.el.querySelector(selector);
-    const phrase=content.classList.contains('voice')?content.lastChild?.textContent:content.textContent;
+    const phrase=content?(content.classList.contains('voice')?content.lastChild?.textContent:content.textContent):'';
     sample.dataset.role=role;
     sample.textContent=phrase?.trim()||'与你一起，慢慢走过四季';
     sample.style.fontFamily=memoirFaces.get(selected)[1];
     const id=++previewId;
     const status=dlg.querySelector('.mf-status');
     if(status){
-      status.textContent='仅修改这一页';
+      status.textContent='修改会应用到全部页面';
       if(selected!=='sans'&&document.fonts){
         const spec="18px 'Diary-"+selected+"'";
         status.textContent='正在载入字体…';
         document.fonts.load(spec,'你').then(faces=>{
-          if(id===previewId)status.textContent=faces.length?'仅修改这一页':'字体未载入，暂用系统字体'
+          if(id===previewId)status.textContent=faces.length?'修改会应用到全部页面':'字体未载入，暂用系统字体'
         }).catch(()=>{if(id===previewId)status.textContent='字体未载入，暂用系统字体'})
       }
     }
@@ -114,8 +115,8 @@ function fontPanel(D,sec,done){
     b.dataset.face=id;choices.append(b)
   }
   const cancel=button('取消',()=>dlg.close());
-  const reset=button('恢复本页默认',()=>{for(const k of Object.keys(draft))delete draft[k];draw()},'mf-reset');
-  const save=button('保存本页',async()=>{
+  const reset=button('恢复默认',()=>{for(const k of Object.keys(draft))delete draft[k];draw()},'mf-reset');
+  const save=button('保存全部',async()=>{
     if(saving)return;
     saving=true;error.textContent='';
     const controls=dlg.querySelectorAll('button');
@@ -123,25 +124,28 @@ function fontPanel(D,sec,done){
 
     const value={...draft};
     const current=S.story;
-    const live=sec.c&&current?.chapters?.[sec.ci];
-    if(!current||(sec.c&&(!live||(live!==sec.c&&(live.title!==sec.c.title||live.date!==sec.c.date||live.from!==sec.c.from))))){
-      error.textContent='章节刚刚变动了，请重新打开回忆录再试';
+    if(!current){
+      error.textContent='回忆录还没有准备好，请稍后再试';
       for(const el of controls)el.disabled=false;
       saving=false;return
     }
-    const previous=live?live.fonts:current.pageFonts;
-    if(live)live.fonts=value;else current.pageFonts={...current.pageFonts,[sec.kind]:value};
+    /* 全局保存，同时清掉旧的按页字体，让所有页面保持一致 */
+    const prev={fonts:current.fonts,pageFonts:current.pageFonts,per:(current.chapters||[]).map(c=>c.fonts)};
+    current.fonts=value;delete current.pageFonts;(current.chapters||[]).forEach(c=>{delete c.fonts});
     try{await saveStory()}catch(e){
-      if(live)live.fonts=previous;else current.pageFonts=previous;
+      current.fonts=prev.fonts;if(prev.pageFonts)current.pageFonts=prev.pageFonts;
+      (current.chapters||[]).forEach((c,i)=>{if(prev.per[i])c.fonts=prev.per[i]});
       error.textContent=/只读|登录/.test(e.message)?e.message:'字体没有保存成功，请重试';
       for(const el of controls)el.disabled=false;
       saving=false;return
     }
-    if(sec.c)sec.c.fonts=value;else D.pageFonts=current.pageFonts;
-    saving=false;dlg.close();setStoryFonts(sec.el,value);done();toast('本页字体已保存')
+    D.fonts=value;delete D.pageFonts;
+    saving=false;dlg.close();
+    document.querySelectorAll('#story section').forEach(el=>setStoryFonts(el,value));
+    setStoryFonts(sec.el,value);done();toast('字体已应用到所有页面')
   },'mf-save');
-  dlg.append(h('div',{class:'mf-head'},cancel,h('strong',{},'本页字体'),save),tabs,sample,choices,
-    h('div',{class:'mf-foot'},reset,h('small',{class:'mf-status'},'仅修改这一页')),error);
+  dlg.append(h('div',{class:'mf-head'},cancel,h('strong',{},'全部页面字体'),save),tabs,sample,choices,
+    h('div',{class:'mf-foot'},reset,h('small',{class:'mf-status'},'修改会应用到全部页面')),error);
   dlg.addEventListener('cancel',ev=>{if(saving)ev.preventDefault()});
   dlg.addEventListener('close',()=>dlg.remove(),{once:true});
   document.body.append(dlg);draw();dlg.showModal()
