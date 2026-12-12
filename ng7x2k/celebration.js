@@ -139,7 +139,7 @@ function unbox(read=false,end=false){
       }
       const x=last=bag.shift();
       detail.hidden=false;mail.classList.remove('read');
-      detail.replaceChildren(tag('polaroid',roll.length?printPhoto(x.id):tag('quote',x?.text||'留一张空白，给今天的合照。'),tag('stamp',fmtDate(x?.day||x?.date||occ)),tag('caption',x?.cap||x?.title||x?.place||'我们俩')),
+      detail.replaceChildren(tag('polaroid',roll.length?printPhoto(x.id):tag('quote',x?.text||'留一张空白，给今天的合照。'),tag('stamp',fmtDate(x?.day||x?.date||occ))),
         pool.length>1?action('fold','再洗一张',snap,'再洗一张 ↻'):action('fold','收好照片',()=>detail.hidden=true,'收好照片'));
       detail.scrollIntoView({block:'nearest',behavior:'smooth'})
     }
