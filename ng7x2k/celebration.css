@@ -311,7 +311,9 @@
 /* Per-page overrides live on the section, including the intro, voices and closing. */
 #story .leaf h2{font-family:'Diary-kai','Kaiti SC','STKaiti','KaiTi','DFKai-SB','Songti SC',serif}
 #story .leaf p.ln,#story .leaf .voice,#story .hero .leaf .sub{font-family:'Diary-song','Songti SC','STSong','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif}
-#story .leaf .q .t{font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif}
+/* 引言：宋体加粗一档，颜色更暖更亮，清楚又和正文一个调子 */
+#story .leaf .q .t{font-family:'Songti SC','STSong','Diary-song','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif;font-weight:600;color:#ffefd9}
+#story .leaf p.ln,#story .leaf .voice,#story .hero .leaf .sub{color:#fffaf4}
 #story .leaf .kick{font-family:var(--memo-date,Georgia,var(--ink))}
 #story .leaf .q .w{font-family:var(--memo-sign,var(--cursive),var(--ink))}
 #story .leaf .story-tools .edbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
