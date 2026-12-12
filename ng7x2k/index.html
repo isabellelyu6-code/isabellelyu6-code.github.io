@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-starting>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,21 +11,67 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>·</title>
-<meta name="build" content="202612121656">
-<script>try{fetch("index.html?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=/name="build" content="(\d+)"/.exec(t);if(m&&m[1]!=="202612121656"&&!sessionStorage.getItem("rl"+m[1])){sessionStorage.setItem("rl"+m[1],1);location.reload()}}).catch(function(){})}catch(e){}</script>
+<meta name="build" content="202612122312">
+<script>try{fetch("index.html?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=/name="build" content="(\d+)"/.exec(t);if(m&&m[1]!=="202612122312"&&!sessionStorage.getItem("rl"+m[1])){sessionStorage.setItem("rl"+m[1],1);location.reload()}}).catch(function(){})}catch(e){}</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <!-- UI framework: Framework7 (MIT), vendored under /vendor/f7. See DESIGN.md -->
 <link rel="stylesheet" href="../vendor/f7/css/framework7-bundle.min.css">
 <link rel="stylesheet" href="../vendor/f7/css/framework7-icons.css">
-<link rel="stylesheet" href="css/app.css?v=202612121656">
-<link rel="stylesheet" href="css/birthday.css?v=202612121656">
-<link rel="stylesheet" href="css/story.css?v=202612121656">
-<link rel="stylesheet" href="css/dates.css?v=202612121656">
-<link rel="stylesheet" href="css/ui.css?v=202612121656">
+<link rel="stylesheet" href="css/app.css?v=202612122312">
+<link rel="stylesheet" href="css/birthday.css?v=202612122312">
+<link rel="stylesheet" href="css/story.css?v=202612122312">
+<link rel="stylesheet" href="css/dates.css?v=202612122312">
+<link rel="stylesheet" href="css/ui.css?v=202612122312">
 <link rel="stylesheet" href="home.css?v=202612122115">
 <link rel="stylesheet" href="celebration.css?v=202612122252">
+<style>
+html[data-starting],html[data-starting] body{background:#fbf5ed!important}
+html[data-starting] #app{visibility:hidden!important;pointer-events:none}
+html[data-starting] #lock,html:not(.needs-login) #lock:not(.modal-in){display:none!important}
+#launch{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#fbf5ed;color:#95636d;z-index:50000;font:15px/1.7 var(--ser,serif)}
+#launch span{opacity:0;animation:launch-show .22s 1s forwards}
+#launch a{color:#954563;padding:12px}
+@keyframes launch-show{to{opacity:1}}
+html:not([data-starting]) #launch{display:none}
+#story{padding-bottom:0!important}
+@media(max-width:600px){
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#app .view-main .tabs>.page-content{overflow-x:hidden;overscroll-behavior-x:none}
+#app .navbar-inner>.left .link,#app .navbar-inner>.right .link{min-width:42px;min-height:44px;justify-content:center}
+#navTitle{max-width:calc(100% - 155px);font-size:clamp(15px,4.2vw,18px);text-overflow:ellipsis;letter-spacing:.04em}
+#tlTop{--g:clamp(12px,4vw,20px)}
+#tlTop :is(.cd,.arch,.dl,.us-quick,.us-bdcard){margin-inline:var(--g);box-sizing:border-box;max-width:calc(100% - 2 * var(--g))}
+#tlTop .hero{padding:clamp(15px,3svh,27px) var(--g) 2px}
+#tlTop .hero .hn{font-size:clamp(58px,min(19vw,10svh),86px)}
+#tlTop .hero-w,#tlTop .dl-t,#tlTop .ar-t{overflow-wrap:anywhere}
+#tlTop .cd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(28%,94px),1fr));gap:7px}
+#tlTop .cd-i{display:grid;grid-template-columns:auto minmax(0,auto);justify-content:center;align-content:center;gap:3px 4px;min-height:59px;padding:7px 3px;border-radius:16px;white-space:normal;box-sizing:border-box}
+#tlTop .cd-i .cd-t{display:block;white-space:normal;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#tlTop .cd-i .cd-e{font-size:13px}
+#tlTop .cd-i b{grid-column:1/-1;text-align:center;font-size:17px;line-height:1.2}
+#tlTop .arch{padding:10px 13px!important;min-height:100px}
+#tlTop .ar-cov{margin:4px 12px 4px 1px;width:clamp(55px,16vw,73px);height:auto;aspect-ratio:5/6}
+#tlTop .ar-t{font-size:clamp(19px,5.5vw,25px);line-height:1.35}
+#tlTop .ar-k{font-size:10px;letter-spacing:.12em}
+#tlTop .us-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.8vw,9px)}
+#tlTop .us-quick .button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%;min-height:66px;height:auto;gap:6px;padding:9px 1px;font-size:clamp(12px,3.35vw,14px);line-height:1.3;letter-spacing:0;white-space:normal}
+#tlTop .us-quick .button i{margin:0;font-size:21px}
+#app .tabbar .tab-link{min-height:44px}
+#lock .login-screen-content{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+#lock .list.inset,#lock .block{margin-inline:clamp(18px,7vw,34px)}
+.bde textarea,.bde input,.bde select,.nest input,.nest textarea{font-size:16px!important}
+.bde .sugar-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px}
+.bde .sugar-bar button{min-height:44px;padding:9px 2px;font-size:13px}
+#bday .bx-scene.all{overflow:hidden}
+#bday .sc{touch-action:pan-y pinch-zoom;overflow-x:clip!important}
+#bday .bdclose{min-height:38px;top:calc(17px + env(safe-area-inset-top))}
+}
+@media(max-width:365px){#tlTop .ar-go{width:32px;height:32px}#tlTop .dl{padding:14px 16px}#tlTop .ar-k{letter-spacing:.05em}}
+</style>
 </head>
 <body>
+<div id="launch" role="status"><span>正在打开小宇宙…</span><a href="" hidden>重新加载</a></div>
+<script>setTimeout(function(){if(document.documentElement.hasAttribute('data-starting'))document.querySelector('#launch a').hidden=false},12000)</script>
 <div id="app">
   <!-- main view: navbar + 3 tabs + tabbar -->
   <div class="view view-main safe-areas">
@@ -85,17 +131,17 @@
 
 <script>try{if("serviceWorker"in navigator){var b=(/name="build" content="(\d+)"/.exec(document.head.innerHTML)||[])[1]||"0";navigator.serviceWorker.register("sw.js?v="+b).catch(function(){})}if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}</script>
 <script src="../vendor/f7/framework7-bundle.min.js"></script>
-<script src="orbit-core.js?v=202612121656"></script>
-<script src="orbit-photos.js?v=202612121656"></script>
-<script src="orbit-music.js?v=202612121656"></script>
-<script src="js/dates.js?v=202612121656"></script>
+<script src="orbit-core.js?v=202612122312"></script>
+<script src="orbit-photos.js?v=202612122312"></script>
+<script src="orbit-music.js?v=202612122312"></script>
+<script src="js/dates.js?v=202612122312"></script>
 <script src="orbit-story.js?v=202612122252"></script>
-<script src="orbit-ui.js?v=202612121656"></script>
-<script src="js/mascot.js?v=202612121656"></script>
+<script src="orbit-ui.js?v=202612122312"></script>
+<script src="js/mascot.js?v=202612122312"></script>
 <script src="celebration.js?v=202612122252"></script>
 <script src="birthday-edit.js?v=202612122115"></script>
 <script src="home.js?v=202612122115"></script>
-<script src="js/main.js?v=202612121656"></script>
+<script src="js/main.js?v=202612122312"></script>
 </body>
 </html>
 

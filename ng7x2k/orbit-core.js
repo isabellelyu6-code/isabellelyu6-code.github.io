@@ -169,7 +169,10 @@ const saveCfg=()=>Store.put('cfg',Object.assign({},S.cfg,{id:'main'}));
 /* ---------- login ---------- */
 async function enter(key){
   KEY=key;
-  try{await loadAll()}catch(e){KEY=null;throw e}app.loginScreen.close('#lock');
+  try{await loadAll()}catch(e){KEY=null;throw e}if(document.documentElement.classList.contains('needs-login')){
+    app.loginScreen.close('#lock',false);
+    document.documentElement.classList.remove('needs-login');
+  }
   UI.enter();
   try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(ch=>{if(ch)UI.render()}).catch(()=>toast("同步中断，已保留当前内容"))});
@@ -177,11 +180,27 @@ async function enter(key){
   if(Store.offline)setTimeout(()=>toast('离线模式：可以看，暂时不能保存'),900);
 }
 async function boot(){
+  const html=document.documentElement;
+  try{
+    await restoreDevice();
+    if(!KEY){
+      html.classList.add('needs-login');
+      html.removeAttribute('data-starting');
+      app.loginScreen.open('#lock',false);
+    }
+    html.removeAttribute('data-starting');
+  }catch(e){
+    const launch=document.querySelector('#launch');
+    launch.querySelector('span').textContent='暂时没能打开，请检查网络后重试';
+    launch.querySelector('a').hidden=false;
+  }
+}
+async function restoreDevice(){
   const msg=$('#lockMsg');
   try{sb=await loadSupabase()}catch(e){if(!isOff()){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}}
   const sess=(!isOff()&&sb)?(await sb.auth.getSession()).data.session:null;
   if((sess&&sess.user.email?.toLowerCase()===ACCOUNT_EMAIL.toLowerCase())||isOff()){const k=await Dev.load();if(k){try{await enter(k);return}catch(e){KEY=null}}}
-  $('#pw').focus();
+
 }
 function bindLogin(){
   $('#lockForm').addEventListener('submit',async ev=>{

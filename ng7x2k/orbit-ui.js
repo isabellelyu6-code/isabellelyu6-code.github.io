@@ -513,7 +513,7 @@ const UI={
     document.querySelectorAll('.tabbar .tab-link').forEach(a=>a.addEventListener('click',()=>{S.view=a.dataset.t}));
     $('#tab-tl').append(h('div',{id:'tlTop'}),h('div',{id:'tlList'}));
     $('#tab-dates').addEventListener('tab:show',()=>{const sc=document.querySelector('.dm-sc');if(sc)sc.scrollLeft=sc.scrollWidth});
-    app.loginScreen.open('#lock',false);
+
   },
   async refresh(manual){const b=$('#btnRefresh i');b&&b.classList.add('spin');try{await loadAll();UI.render();if(manual)toast('已刷新')}catch(e){if(manual)toast('刷新失败，稍后再试')}b&&b.classList.remove('spin')},
   render(){Nest.refresh();renderTop();renderTL();renderDates();renderAlbum();renderLetters()},
