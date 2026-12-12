@@ -8,24 +8,29 @@ const THEMES={dusk:['#3b1f6b','#0e0b1c','#b98bff'],rose:['#6b1f4d','#170a1a','#f
 function watchFilm(page,signal){
   const rail=page.querySelector('.film:not(.pair) .rail');
   if(!rail||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  let last=0,x=0,end=0,dir=1,frame=0,resume=0,held=false,inView=false;
+  const track=rail.firstElementChild;
+  /* 自动滑动用 transform（可以走亚像素、交给 GPU），不再每帧改 scrollLeft（只能整像素，会一顿一顿）。
+     手指一碰就把当前位置还给原生滚动。 */
+  let last=0,x=0,base=0,end=0,dir=1,frame=0,resume=0,held=false,inView=false,moving=false;
+  function commit(){
+    if(moving){moving=false;rail.scrollLeft=Math.round(x);track.style.transform='';track.style.willChange=''}
+  }
   function pause(){
-    clearTimeout(resume);cancelAnimationFrame(frame);last=0;
+    clearTimeout(resume);cancelAnimationFrame(frame);last=0;commit()
   }
   function schedule(wait=1800){
     pause();
     if(signal.aborted||document.hidden||held||!inView)return;
     resume=setTimeout(()=>{
-      end=rail.scrollWidth-rail.clientWidth;x=rail.scrollLeft;
-      if(end>1)frame=requestAnimationFrame(step)
+      end=rail.scrollWidth-rail.clientWidth;base=x=rail.scrollLeft;
+      if(end>1){moving=true;track.style.willChange='transform';frame=requestAnimationFrame(step)}
     },wait);
   }
   function step(now){
     const dt=last?Math.min(50,now-last):0;
     last=now;
-    const before=Math.round(x);
-    x=Math.max(0,Math.min(end,x+dir*dt*.022));
-    if(Math.round(x)!==before)rail.scrollLeft=Math.round(x);
+    x=Math.max(0,Math.min(end,x+dir*dt*.026));
+    track.style.transform='translate3d('+(base-x).toFixed(2)+'px,0,0)';
     if(dt&&(x===0||x===end)){dir*=-1;schedule(900);return}
     frame=requestAnimationFrame(step)
   }
