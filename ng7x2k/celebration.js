@@ -171,6 +171,61 @@ function unbox(read=false,end=false){
       const d=h('details',{class:'bx-extra'},h('summary',{},'✦  '+(card.title||'一张小纸条')),tag('paper',card.text||''));
       d.ontoggle=()=>{if(d.open)burst()};extras.append(d)
     }
+    if(!sp.demo&&Number(sp.who)===1){
+      const art=html=>{
+        const e=tag('portrait');
+        e.innerHTML='<svg viewBox="0 0 120 146" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round">'+html+'</svg>';
+        return e
+      };
+      const mouse=drum=>art(`
+        <ellipse cx="61" cy="137" rx="37" ry="5" fill="#93534a21"/>
+        <g stroke="#845647" stroke-width="1.6">
+        <path d="M69 110Q109 146 111 102" fill="none" stroke="#d8a082" stroke-width="4"/>
+        <path d="M45 112v18m29-18v18" stroke="#302936" stroke-width="12"/>
+        <ellipse cx="43" cy="132" rx="8" ry="5" fill="#fff0d4"/><ellipse cx="76" cy="132" rx="8" ry="5" fill="#fff0d4"/>
+        <path d="M37 74Q15 87 24 108L31 104L30 120Q58 126 90 120L89 104L98 108Q106 87 83 74Z" fill="${drum?'#c72939':'#242335'}"/>
+        ${drum?`<path d="M40 81L79 112M80 81L44 112" stroke="#f6bd65" stroke-width="4"/>
+        <path d="M49 90H71M49 97H71" stroke="#ffda72" stroke-width="3"/>
+        <path d="M40 110v19q20 9 40 0v-19" fill="#cd3444" stroke="#e39e36" stroke-width="4"/>
+        <ellipse cx="60" cy="110" rx="20" ry="6" fill="#fff2d8" stroke="#efb94e" stroke-width="3"/>
+        <path d="M28 109L15 79M92 109L81 94" stroke="#a76b33" stroke-width="4"/><circle cx="15" cy="79" r="4" fill="#ffdb79"/>`:
+        `<path fill="white" d="M38 76L60 112L82 76Z"/><path d="M54 83H66L63 89L66 101L60 110L54 101L57 89Z" fill="#e63748"/>
+        <path d="M37 82L44 91L39 96L60 113L81 96L76 91L83 82" fill="none" stroke="#666073" stroke-width="2"/><circle cx="60" cy="117" r="2" fill="#dac9b1"/>`}
+        <g fill="#fff1d8"><ellipse cx="28" cy="106" rx="6" ry="5"/><ellipse cx="92" cy="106" rx="6" ry="5"/>
+        <circle cx="24" cy="43" r="20"/><circle cx="96" cy="43" r="20"/>
+        <g fill="#efbfae" stroke="none"><circle cx="24" cy="43" r="13"/><circle cx="96" cy="43" r="13"/></g>
+        <path d="M25 57C24 16 96 16 95 57C95 92 25 92 25 57Z"/></g>
+        <g fill="#392932" stroke="none"><circle cx="44" cy="54" r="3.6"/><circle cx="76" cy="54" r="3.6"/><ellipse cx="60" cy="62" rx="5" ry="3.7"/></g>
+        <path d="M60 64V68M54 68Q57 72 60 68Q63 72 66 68" fill="none"/>
+        <path d="M34 62h6M80 62h6" stroke="#f4aba0" stroke-width="4"/>
+        ${drum?`<g transform="rotate(-8 60 29)"><rect x="39" y="4" width="42" height="30" rx="9" fill="#558554"/><path d="M39 22H81V33H39Z" fill="#edb94c"/><ellipse cx="60" cy="34" rx="23" ry="4" fill="#352933"/><circle cx="60" cy="14" r="5" fill="#ffd76a"/></g>`:''}</g>`);
+      const girl=fire=>h('img',{class:'parade-chibi',alt:'',src:fire?'talulah.png':'mashiro.png'});
+      const shelf=tag('parade'),row=tag('friends'),cast=tag('friends'),keys=tag('keys');
+      const msg=h('div',{class:'bx-reply','aria-live':'polite'},'点点我们，收下五句生日祝福。');
+      function friend(parent,name,icon,line){
+        const b=action('pal',name,()=>{msg.textContent=line;const r=b.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.45,18)},icon,h('span',{},name));
+        parent.append(b)
+      }
+      friend(row,'小鼓手',mouse(true),'咚、咚、咚！十九岁的生日会，开场啦。'.replace('十九',String(age)));
+      friend(row,'小绅士',mouse(false),'为了见你，我连领带都打好了。生日快乐！');
+      const typed=tag('typed','按下键帽，收一条消息');
+      let count=0;
+      const phrase=Array.from('生日快乐♥');
+      ['H','A','P','P','Y'].forEach((k,i)=>{
+        const b=action('key','真白键帽 '+(i+1),()=>{
+          if(count===5){count=0;for(const el of keys.children)el.classList.remove('pressed')}
+          if(b.classList.contains('pressed'))return;
+          b.classList.add('pressed');typed.textContent=phrase.slice(0,++count).join('  ');
+          if(count===5){burst();msg.textContent='五颗键帽都亮了！生日快乐，'+who+' ♥'}
+        },k);keys.append(b)
+      });
+      friend(cast,'仓田真白',girl(false),'今天的第一首歌，唱给过生日的你。♪');
+      friend(cast,'奶蛋',ndImg('heart',78),'奶蛋偷偷在礼盒底下藏了张双人票，记得拆！');
+      friend(cast,'塔露拉',girl(true),'蜡烛就交给我吧。你只管许愿。');
+      shelf.append(tag('line','✦　生日小分队　✦'),row,msg,cast,tag('line','仓田真白 · 生日键帽'),keys,typed);
+      extras.append(shelf)
+    }
+
     extras.hidden=true;
     const toys=[mail,camera];
     const box=action('box','打开生日礼盒',()=>{
@@ -178,7 +233,7 @@ function unbox(read=false,end=false){
       box.disabled=true;scene.classList.add('open');burst();mark(3);
       heading.textContent=sp.greeting||who+'，生日快乐！';hint.textContent='';
       toys.forEach((item,i)=>later(()=>{item.hidden=false;item.classList.add('pop');burst()},380+i*660));
-      later(()=>{hint.textContent='点信封拆信，点相机按快门';extras.hidden=next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},420+toys.length*660)
+      later(()=>{hint.textContent='点信封拆信，点相机按快门';if(!sp.demo&&Number(sp.who)===1)hint.textContent='点信封、相机，往下还有五位小客人 ↓';extras.hidden=next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},420+toys.length*660)
     },tag('back'),tag('front',tag('tag','For '+who)),tag('lid',tag('loop'),tag('knot')));
     const next=action('next','打开隐藏礼物',finale,'盒底还有一张双人票  ✦  拆开');next.hidden=true;
     const again=action('fold','重新拆礼盒',()=>showBirthday({...sp,jump:'play',preview:sp.preview,reopen:true}),'重新拆礼盒');
