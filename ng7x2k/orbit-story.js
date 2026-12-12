@@ -52,7 +52,7 @@ function openStory(start){
   if(!D||!(D.chapters||[]).length){toast('还没有故事。到「设置」里导入故事文件');return}
   const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
-  const bg=h('div',{class:'bgfx'}),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
+  const bg=h('div',{class:'bgfx'},h('i',{class:'orb o1'}),h('i',{class:'orb o2'}),h('i',{class:'orb o3'}),h('i',{class:'tw t1'}),h('i',{class:'tw t2'}),h('i',{class:'shoot s1'}),h('i',{class:'shoot s2'})),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
   const close=()=>{Music.chapter=0;thumbs.disconnect();film?.abort();stopMotion();cancelAnimationFrame(fitFrame);resizePages.disconnect();controls.abort();alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
   const thumbs=new IntersectionObserver(entries=>{

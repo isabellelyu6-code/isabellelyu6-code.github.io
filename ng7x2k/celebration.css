@@ -344,3 +344,25 @@
 #story .reading .leaf:before{animation:moonDrift 6.4s ease-in-out infinite alternate;transform-origin:50% 0}
 @keyframes moonDrift{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){#story .pt span,#story .reading .leaf:before{animation:none}#story .dots i,#story .prog{transition:none}}
+
+/* 背景动效：大光团缓慢漂移、星点交替闪烁、偶尔一颗流星。全部只用 transform 和 opacity，不用模糊滤镜，手机上很轻 */
+#story .bgfx{overflow:hidden}
+#story .bgfx>i{position:absolute;display:block;pointer-events:none}
+#story .orb{width:86vmax;height:86vmax;border-radius:50%;left:-30vmax;top:-20vmax;opacity:.42;will-change:transform;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--c3) 55%,transparent),transparent 72%);animation:orbA 26s ease-in-out infinite alternate}
+#story .orb.o2{left:auto;right:-38vmax;top:18vh;width:74vmax;height:74vmax;opacity:.34;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--c1) 80%,#fff 8%),transparent 72%);animation:orbB 33s ease-in-out infinite alternate}
+#story .orb.o3{left:-20vmax;top:auto;bottom:-34vmax;width:80vmax;height:80vmax;opacity:.3;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--c3) 42%,#ffd9a8),transparent 72%);animation:orbC 29s ease-in-out infinite alternate}
+@keyframes orbA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(26vw,16vh,0) scale(1.18)}}
+@keyframes orbB{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-30vw,-12vh,0) scale(.9)}}
+@keyframes orbC{from{transform:translate3d(0,0,0) scale(.95)}to{transform:translate3d(22vw,-18vh,0) scale(1.15)}}
+#story .tw{inset:0;opacity:.0;background-repeat:no-repeat}
+#story .tw.t1{background-image:radial-gradient(circle at 12% 18%,#fff 0 1.4px,transparent 2.4px),radial-gradient(circle at 64% 9%,#ffe9c7 0 1.2px,transparent 2.2px),radial-gradient(circle at 83% 31%,#fff 0 1.6px,transparent 2.6px),radial-gradient(circle at 28% 52%,#ffd9ee 0 1.2px,transparent 2.2px),radial-gradient(circle at 91% 66%,#fff 0 1.3px,transparent 2.3px),radial-gradient(circle at 47% 83%,#ffe9c7 0 1.5px,transparent 2.5px),radial-gradient(circle at 7% 90%,#fff 0 1.2px,transparent 2.2px);animation:twk 5.4s ease-in-out infinite}
+#story .tw.t2{background-image:radial-gradient(circle at 36% 12%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 76% 20%,#ffd9ee 0 1.2px,transparent 2.2px),radial-gradient(circle at 18% 38%,#ffe9c7 0 1.4px,transparent 2.4px),radial-gradient(circle at 58% 47%,#fff 0 1.3px,transparent 2.3px),radial-gradient(circle at 88% 82%,#fff 0 1.6px,transparent 2.6px),radial-gradient(circle at 33% 74%,#ffe9c7 0 1.2px,transparent 2.2px),radial-gradient(circle at 70% 92%,#fff 0 1.3px,transparent 2.3px);animation:twk 7.2s 2.6s ease-in-out infinite}
+@keyframes twk{0%,100%{opacity:.1}50%{opacity:.95}}
+#story .shoot{width:140px;height:2px;left:78%;top:12%;opacity:0;border-radius:2px;transform:rotate(32deg);transform-origin:100% 50%;
+  background:linear-gradient(90deg,transparent,#fff);animation:shoot 13s 3s linear infinite}
+#story .shoot.s2{left:46%;top:34%;width:110px;animation-duration:19s;animation-delay:9s}
+@keyframes shoot{0%,94%{opacity:0;transform:translate3d(0,0,0) rotate(32deg)}95%{opacity:.9}100%{opacity:0;transform:translate3d(-46vw,29vw,0) rotate(32deg)}}
+@media(prefers-reduced-motion:reduce){#story .orb,#story .tw,#story .shoot{animation:none}#story .tw{opacity:.5}}
