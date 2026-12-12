@@ -521,3 +521,4 @@ html.ios .toolbar,html.ios .toolbar.toolbar-bottom{background:#fbf5ed!important;
 .mc-party .mc-card{padding-top:20px}
 .ar-ph{position:relative;overflow:hidden}.ar-ph::before{content:"";position:absolute;inset:-5px;background:var(--ph) center/cover;filter:brightness(1.8) contrast(.88) saturate(1.1) blur(1.4px)}
 .bd-candle .angel{right:-30%;top:22%;z-index:5}
+.bd-candle .angel{right:-8%;top:-4%}
