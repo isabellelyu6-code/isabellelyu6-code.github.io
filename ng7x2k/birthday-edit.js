@@ -12,7 +12,6 @@ function openBirthdayEditor(start,fromSettings){
   p.on('closed',()=>{flush();checkSpecial(true)});
   const CAND=['#ff8fb1','#ffd166','#7fd8ff','#b8f2a0'];
   const info=s=>{if(!okMd(s)||!s.year)return null;const pr=prep(s,true);return{age:pr.age,days:dayNum(pr.occ)-dayNum(todayStr()),occ:pr.occ}};
-  const noteList=()=>(S.cfg.notes&&S.cfg.notes.length)?S.cfg.notes:null;
 
   /* 画一次整页 */
   function draw(){
@@ -26,20 +25,16 @@ function openBirthdayEditor(start,fromSettings){
     body.append(tabs);
     if(!arr.length){
       const demo={demo:true,age:20,occ:todayStr(),md:todayStr().slice(5),short:true,gift:'下一份礼物，来找我领一个拥抱。'};
-      body.append(h('div',{class:'bde-card cake-demo'},h('small',{},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},'留给你的一天'),h('p',{},'许个愿，刮开照片，再选一只奶蛋。'),h('button',{class:'cake-seal',onclick:()=>preview(demo)},'试看 · 20 岁示例'),h('p',{},'示例不会保存。点上方「＋ 添加」设置生日。')),birthdayRestore(draw));return
+      body.append(h('div',{class:'bde-card cake-demo'},h('small',{},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},'留给你的一天'),h('p',{},'吹灭蜡烛，拆开你的生日礼盒。'),h('button',{class:'cake-seal',onclick:()=>preview(demo)},'试看 · 20 岁示例'),h('p',{},'示例不会保存。点上方「＋ 添加」设置生日。')),birthdayRestore(draw));return
     }
     const s=arr[sel];
     /* 预览卡片：和生日页开头长得一样 */
-    const card=h('div',{class:'bde-card'}),days=h('div',{class:'bde-pill'}),bal=h('div',{class:'bde-bal'}),balTxt=h('div',{class:'bde-cap'});
+    const card=h('div',{class:'bde-card'}),days=h('div',{class:'bde-pill'});
     const gmsg=h('div',{class:'bde-gift'});
     const refresh=()=>{
       const i=info(s),age=i?i.age:null;
       card.replaceChildren(h('div',{class:'bde-t1'},okMd(s)?(+s.md.slice(0,2))+' 月 '+(+s.md.slice(3))+' 日':'生日'),h('div',{class:'bde-num'},age?String(age):'—'),h('div',{class:'bde-t2'},nameOf(s.who)+'，生日快乐'));
       days.textContent=i?(i.days===0?'就是今天':'还有 '+i.days+' 天 · '+i.occ.replace(/-/g,'.')):'填好生日，这里会显示倒计时';
-      /* 这一岁的小卡片：一岁一张，偶数位优先放照片，其余是小纸条 */
-      const n=s.short?Math.min(6,age||0):age||0,np=Math.min(allPhotos().length,Math.ceil(n/2)),nn=Math.max(0,n-np),pool=(noteList()||DEFAULT_NOTES).length;
-      bal.replaceChildren(...Array.from({length:n},(_,k)=>h('i',{class:(k%2===0&&Math.floor(k/2)<np)?'ph':'nt'})));
-      balTxt.textContent=n?n+' 张卡片：'+np+' 张照片 + '+nn+' 条小纸条'+(nn>pool?'（纸条不够，会重复出现）':''):'';
       gmsg.replaceChildren(h('small',{},'最后的惊喜'),h('span',{},s.gift||'（还没写，结尾就不会出现这一块）'));
       gmsg.classList.toggle('empty',!s.gift);
     };
@@ -52,31 +47,13 @@ function openBirthdayEditor(start,fromSettings){
 
 
     const intro=h('textarea',{maxlength:48,placeholder:'这一页，是为你留的。',oninput:e=>{s.intro=e.target.value;later()}},s.intro||'');
-    const mode=h('button',{class:'cake-mode',onclick:()=>{s.short=!s.short;later();refresh();label()}});
-    function label(){mode.textContent=(s.short?'精简 · 最多 6 张':'完整 · 一岁一张')+'　⇄ 切换'}
-    label();
-    body.append(h('div',{class:'st-h'},'开场想对你说'),h('div',{class:'cake-box'},intro,mode),h('button',{class:'cake-mode',onclick:()=>{if(!info(s))return toast('先填好生日日期');preview(prep(s,true),'play')}},'跳到刮刮乐 · 试玩后半段'));
+    const note=h('textarea',{maxlength:5000,rows:6,placeholder:'在这里写给这个人的生日信…',oninput:e=>{s.birthdayNote=e.target.value;later()}},s.birthdayNote||'');
+    body.append(h('div',{class:'st-h'},'开场想对你说'),h('div',{class:'cake-box'},intro),h('button',{class:'cake-mode',onclick:()=>{if(!info(s))return toast('先填好生日日期');preview(prep(s,true),'play')}},'直接试玩礼盒'),h('div',{class:'st-h'},'信封里的生日信'),h('div',{class:'cake-box'},note),foot('这里写的信会放进礼盒。留空时优先用「信」里生日当天解锁、写给这个人的信，没有就显示一句祝福。'));
     /* 惊喜 */
     const gift=h('textarea',{maxlength:120,placeholder:'比如：礼物藏在背包夹层里',oninput:e=>{s.gift=e.target.value;later();refresh()}},s.gift||'');
-    body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),gmsg,foot('拉开丝带后，这段话会和照片一起出现。'));
+    body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),gmsg,foot('这段短留言会在礼物弹出后显示。'));
 
-    /* 气球 */
-    body.append(h('div',{class:'st-h'},'这一岁的小卡片'),h('div',{class:'bde-box'},bal,balTxt,h('div',{class:'bde-lg'},h('span',{class:'ph'},'照片'),h('span',{class:'nt'},'小纸条'))),foot('刮照片、拆奶蛋后可以选看这些卡片。'));
-
-    /* 小纸条（两个人的生日共用） */
-    const ns=noteList(),cur=ns||[],nbox=h('div',{class:'bde-notes'});
-    const redrawNotes=()=>{
-      const list2=S.cfg.notes||[];
-      nbox.replaceChildren(...list2.map((tx,k)=>h('div',{class:'bde-note c'+(k%4)},
-        h('input',{type:'text',value:tx,maxlength:60,oninput:e=>{S.cfg.notes[k]=e.target.value;later()},onchange:e=>{if(!e.target.value.trim()){S.cfg.notes.splice(k,1);later();redrawNotes();refresh()}}}),
-        h('a',{href:'#',class:'x',onclick:tap(()=>{S.cfg.notes.splice(k,1);later();redrawNotes();refresh()})},'×'))));
-      if(!list2.length)nbox.append(h('div',{class:'bde-empty'},'现在用的是默认祝福。'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{S.cfg.notes=DEFAULT_NOTES.slice();later();redrawNotes();refresh()})},'改成我自己写的（先复制一份默认的）'));
-      else nbox.append(h('a',{class:'button button-tonal button-round bde-addn',href:'#',onclick:tap(()=>{S.cfg.notes.push('');later();redrawNotes();refresh();const ins=nbox.querySelectorAll('input');ins[ins.length-1].focus()})},'＋ 写一条新的'));
-    };
-    redrawNotes();
-    body.append(h('div',{class:'st-h'},'小纸条（两个人的生日共用）'),nbox,foot('可以用 {age} 代表岁数，比如「愿你 {age} 岁，每天都开心」。清空一条的内容再点别处，就会删掉它。'));
-
-    body.append(h('div',{class:'list inset st-list st-out'},h('ul',{},h('li',{},h('a',{class:'item-link item-content st-item st-red',href:'#',onclick:tap(()=>confirmDel('确定删除这个生日吗？',async()=>{arr.splice(sel,1);sel=Math.max(0,sel-1);await flush();draw()}))},h('div',{class:'item-media'},h('i',{class:'f7-icons'},'trash')),h('div',{class:'item-inner'},h('div',{class:'item-title'},'删除这个生日')))))));
+    body.append(h('div',{class:'list inset st-list st-out'},h('ul',{},h('li',{},h('a',{class:'item-link item-content st-item st-red',href:'#',onclick:tap(()=>confirmDel('确定删除这个生日吗？',async()=>{arr.splice(sel,1);later();sel=Math.max(0,sel-1);await flush();draw()}))},h('div',{class:'item-media'},h('i',{class:'f7-icons'},'trash')),h('div',{class:'item-inner'},h('div',{class:'item-title'},'删除这个生日')))))));
     body.append(birthdayRestore(draw));refresh();
   }
   draw();
