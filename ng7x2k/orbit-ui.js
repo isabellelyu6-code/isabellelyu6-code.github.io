@@ -38,7 +38,8 @@ function openLB(ids,start,caps){
     if(!record)return toast('没有关联记录');
     p.close();setTimeout(()=>S.dates.includes(record)?openDate(record):openMem(record),420)
   }},'查看原记录');el.append(origin);
-  const load=i=>{activeIndex=i;for(const j of [i-3,i+3])if(imgs[j]){imgs[j].removeAttribute('src');delete imgs[j].dataset.l;delete imgs[j].dataset.f}
+  const flip=h('button',{class:'back-switch',onclick:()=>CardBack.open(ids[activeIndex])},'翻面');el.append(flip);
+  const load=i=>{activeIndex=i;flip.textContent=CardBack.find(ids[i])?.star?'★ 翻面':'翻面';for(const j of [i-3,i+3])if(imgs[j]){imgs[j].removeAttribute('src');delete imgs[j].dataset.l;delete imgs[j].dataset.f}
   for(const k of [i-1,i,i+1]){if(k<0||k>=ids.length||imgs[k].dataset.l)continue;imgs[k].dataset.l='1';fetchPhoto('th',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2&&!imgs[k].dataset.f)imgs[k].src=u}).catch(()=>{});fetchPhoto('ph',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2){imgs[k].dataset.f='1';imgs[k].src=u}}).catch(()=>{})}};
   let sw;
   const p=app.popup.create({el,swipeToClose:'to-bottom',on:{opened(){sw=app.swiper.create(el.querySelector('.swiper'),{zoom:{maxRatio:4},pagination:{el:pg,type:'fraction'},initialSlide:start,spaceBetween:12,on:{slideChange(s){cap.textContent=caps&&caps[s.activeIndex]||'';load(s.activeIndex)}}});cap.textContent=caps&&caps[start]||'';load(start)},closed(){try{sw&&sw.destroy();p.destroy()}catch(e){}el.remove()}}});
@@ -175,14 +176,18 @@ function renderTL(){
   }
   box.replaceChildren(wrap,mascotFoot());
 }
+let albumMode='all';
 function renderAlbum(){
   const m=$('#bd-album'),ids=[],caps=[];
   for(const p of allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c)){ids.push(p.id);caps.push((p.cap?p.cap+' · ':'')+fmtDate(p.day))}
   if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
   m.replaceChildren(
-    h('div',{class:'block-title'},ids.length+' 张照片'),
+    h('div',{class:'block-title'},ids.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum()}},albumMode==='all'?'☆ 收藏':'全部')),
     h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'批量导入')),
-    h('div',{class:'us-grid',style:'margin-top:12px'},ids.map((id,i)=>photoEl(id,()=>openLB(ids,i,caps)))),
+    (()=>{const shown=ids.map((id,i)=>i).filter(i=>albumMode==='all'||CardBack.find(ids[i])?.star);
+        if(!shown.length)return h('div',{class:'block'},'打开照片 → 翻面 → 收藏并保存');
+        const filtered=shown.map(i=>ids[i]),labels=shown.map(i=>caps[i]);
+        return h('div',{class:'us-grid',style:'margin-top:12px'},filtered.map((id,i)=>photoEl(id,()=>openLB(filtered,i,labels))))})(),
     mascotFoot());
 }
 /* ---- 信封：一封一个大信封，左右滑；点开有拆信动画，再进去读 ---- */
@@ -322,7 +327,7 @@ function openSettings(first){
       h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',ndImg('heart',30,'inl'),n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
       ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
       ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
-      ...group('这台设备',box(item('square_grid_2x2','更多功能','互动、旅行护照、愿望和礼物准备室',()=>{p.close();setTimeout(()=>Nest.open(),380)}),item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
+      ...group('这台设备',box(item('square_grid_2x2','更多功能','互动、愿望和礼物准备室',()=>{p.close();setTimeout(()=>Nest.open(),380)}),item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
         show('加密备份',[archivePanel()],true);
         leftEl.replaceChildren(h('a',{class:'link',href:'#',onclick:tap(hub)},'‹ 设置'));
       }),item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
@@ -661,3 +666,60 @@ function archivePanel(){
   return panel;
 }
 
+
+const CardBack=(()=>{
+ const find=id=>S.home.find(x=>x.id==='back-'+id);
+ function open(id,chapter){
+   if(!id||document.querySelector('.photo-reverse'))return;
+   const prev=find(id)||{},fallback=chapter?.notes?.[id]||S.story?.chapters?.find(c=>c.notes?.[id])?.notes[id]||'';
+   const meta=allPhotos().find(x=>x.id===id);
+   let starred=!!prev.star,voice=prev.voice||'',ink=prev.ink||'',rec,stream,timer,active=true,busy=false,waiting=false;
+   const button=(text,fn)=>h('button',{type:'button',onclick:fn},text);
+   const state=h('small',{role:'status'}),sound=h('div',{}),star=button(starred?'★ 已收藏':'☆ 收藏',()=>{starred=!starred;star.textContent=starred?'★ 已收藏':'☆ 收藏'});
+   const note=h('textarea',{placeholder:'那天没说出口的话…',maxlength:1500,'aria-label':'照片背面的留言'},prev.text??fallback);
+   const canvas=h('canvas',{width:800,height:220,'aria-label':'手写留言'}),ctx=canvas.getContext('2d');
+   if(ink.startsWith('data:image/png;base64,')){const im=new Image();im.onload=()=>{if(ink===prev.ink)ctx.drawImage(im,0,0)};im.src=ink}
+   const point=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*220/r.height]};
+   let pen=false;
+   canvas.onpointerdown=e=>{pen=true;canvas.setPointerCapture(e.pointerId);ctx.lineCap='round';ctx.strokeStyle='#733e52';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(...point(e))};
+   canvas.onpointermove=e=>{if(pen){ctx.lineTo(...point(e));ctx.stroke()}};
+   canvas.onpointerup=canvas.onpointercancel=()=>{if(pen)ink=canvas.toDataURL();pen=false};
+   function audio(){sound.replaceChildren();if(/^data:audio\//.test(voice))sound.append(h('audio',{controls:true,src:voice}),button('移除语音',()=>{voice='';audio()}))}
+   audio();
+   const stop=()=>{clearTimeout(timer);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop())};
+   const mic=button('录音 · 15 秒',async()=>{
+     if(rec?.state==='recording'){stop();return}
+     if(waiting||busy)return;
+     if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia){state.textContent='此浏览器不支持录音';return}
+     waiting=true;
+     try{
+       stream=await navigator.mediaDevices.getUserMedia({audio:true});
+       if(!active){stop();return}
+       const chunks=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+       rec.ondataavailable=e=>chunks.push(e.data);
+       rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());mic.textContent='录音 · 15 秒';
+         try{const blob=new Blob(chunks,{type:rec.mimeType});if(!blob.size||blob.size>450000)throw Error();
+           voice='data:'+blob.type+';base64,'+b64(await blob.arrayBuffer());audio();state.textContent='保存后可在其他设备播放'
+         }catch{state.textContent='录音未保存，请缩短重试'}finally{waiting=false}};
+       rec.start();mic.textContent='停止录音';state.textContent='正在录音，15 秒后自动停止';timer=setTimeout(stop,15000)
+     }catch{stop();waiting=false;state.textContent='录音不可用，请检查麦克风授权'}
+   });
+   const close=()=>{active=false;stop();sound.querySelector('audio')?.pause();box.remove();document.removeEventListener('keydown',key,true)};
+   const cancel=()=>{if(busy)return;if((waiting||starred!==!!prev.star||voice!==(prev.voice||'')||ink!==(prev.ink||'')||note.value!==(prev.text??fallback))&&!confirm('放弃这次修改？'))return;close()};
+   const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();cancel()}};
+   const save=button('保存',async()=>{
+     if(waiting||busy){state.textContent='请先结束录音';return}
+     const row={id:'back-'+id,type:'photoBack',photo:id,text:note.value,voice,ink,star:starred,at:Date.now()};
+     busy=true;save.disabled=true;
+     try{
+       if(find(id)!==undefined&&find(id).at!==prev.at)throw Error('这张照片刚刚有更新，请重新打开');
+       await Store.put('home',row);S.home=[row,...S.home.filter(x=>x.id!==row.id)];close();renderAlbum();toast('已保存到照片背面')
+     }catch{state.textContent='未保存，请检查网络或重新打开后重试'}finally{busy=false;save.disabled=false}
+   });
+   const box=h('div',{class:'photo-reverse',role:'dialog','aria-modal':'true','aria-label':'照片背面'},
+    h('div',{class:'back-paper'},h('header',{},h('small',{},meta?.day||'这一刻'),star),note,canvas,
+    h('footer',{},button('清除笔迹',()=>{ink='';ctx.clearRect(0,0,800,220)}),mic),sound,state,h('footer',{},button('翻回正面',cancel),save)));
+   box.addEventListener('click',e=>e.stopPropagation());document.addEventListener('keydown',key,true);document.body.append(box)
+ }
+ return {open,find}
+})();

@@ -48,7 +48,7 @@ function openStory(start){
   const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
   const bg=h('div',{class:'bgfx'}),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
-  const close=()=>{Music.chapter=0;rolls.clear();ob.disconnect();alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
+  const close=()=>{Music.chapter=0;rolls.clear();ob.disconnect();root.onscroll=null;alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
   const secs=[];
   const titleEl=(t)=>h('h2',{},[...subst(t)].map((c,i)=>h('span',{class:'c',style:'--i:'+i},c===' '?' ':c)));
@@ -128,9 +128,19 @@ function openStory(start){
     pt.className='pt'+(UP[t]?' up':'');const em=PARTS[t]||PARTS.rose;
     pt.replaceChildren(...[...Array(16)].map((_,i)=>h('span',{style:`left:${Math.random()*100}%;font-size:${11+Math.random()*16}px;--dx:${Math.random()*80-40}px;--r:${Math.random()*360}deg;animation-duration:${9+Math.random()*9}s;animation-delay:${-Math.random()*14}s`},em[i%em.length])));
   }
-  const ob=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){const i=secs.findIndex(s=>s.el===en.target);if(i<0)continue;en.target.classList.add('in');curIdx=i;Music.chapter=Number(secs[i].c?.score)||0;setTheme(secs[i].theme);[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));if(secs[i].on&&!secs[i].done){secs[i].done=1;secs[i].on()}}},{root,threshold:.15});
+  const bookmark='orbit-bookmark';
+  if(start===undefined){try{const b=JSON.parse(localStorage.getItem(bookmark)||'null');if(b)start=Math.max(0,Number(b.index)||0)}catch{}}
+  const jump=h('select',{class:'story-index','aria-label':'切换故事章节',onchange:()=>{const s=secs[+jump.value];if(s)root.scrollTo({top:s.el.offsetTop,behavior:'instant'})}},secs.map((s,i)=>h('option',{value:i},s.c?i+' · '+(s.c.title||'这一章'):!i?'从头看':s.kind==='voices'?'写给彼此':'尾声')));
+  root.append(jump);
+  let last=-1;
+  const activate=i=>{
+    if(!alive||!secs[i]||i===last)return;
+    last=i;curIdx=i;jump.value=String(i);secs[i].el.classList.add('in');
+    try{const c=secs[i].c;if(c)localStorage.setItem(bookmark,JSON.stringify({index:i}));else if(i===0||i===secs.length-1)localStorage.removeItem(bookmark)}catch{}
+    Music.chapter=Number(secs[i].c?.score)||0;setTheme(secs[i].theme);[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));if(secs[i].on&&!secs[i].done){secs[i].done=1;secs[i].on()}};
+  const ob=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)e.target.classList.add('in')},{root,threshold:0});
   secs.forEach(s=>ob.observe(s.el));
-  root.onscroll=()=>{prog.style.width=(root.scrollTop/Math.max(1,root.scrollHeight-root.clientHeight)*100)+'%'};
+  root.onscroll=()=>{if(!alive)return;const midpoint=root.scrollTop+root.clientHeight*.5;let index=0;for(let j=1;j<secs.length;j++){if(secs[j].el.offsetTop>midpoint)break;index=j}activate(index);prog.style.width=(root.scrollTop/Math.max(1,root.scrollHeight-root.clientHeight)*100)+'%'};
   setTheme('rose');
   const reopen=()=>{const k=curIdx;close();openStory(k)};
   if(STORY_EDIT){
@@ -140,7 +150,7 @@ function openStory(start){
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));
   }
-  if(start){requestAnimationFrame(()=>{root.style.scrollSnapType='none';root.scrollTop=secs[start]?.el.offsetTop||0;setTimeout(()=>{root.style.scrollSnapType=''},60)})}
+  requestAnimationFrame(()=>{if(!alive)return;root.style.scrollSnapType='none';root.scrollTop=secs[start]?.el.offsetTop||0;activate(secs[start]?start:0);setTimeout(()=>{if(alive)root.style.scrollSnapType=''},60)})
 }
 async function saveStory(){S.story.id='main';await Store.put('story',S.story)}
 function pickImages(onDone){
@@ -173,7 +183,7 @@ function openChPhoto(c,ids,at,onNote){
     ontouchmove:e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2)drag=true;if(drag){dx=mx;place(dx,false)}},
     ontouchend:()=>{if(x0==null)return;const d=dx,was=drag;x0=null;drag=false;if(was&&Math.abs(d)>56){go(d<0?1:-1)}else place(0,true)}},
     track,N>1&&h('a',{class:'cpv-a l',href:'#',onclick:tap(()=>go(-1))},'‹'),N>1&&h('a',{class:'cpv-a r',href:'#',onclick:tap(()=>go(1))},'›'));
-  const ov=h('div',{class:'cpv'},h('div',{class:'cpv-top'},cnt,h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),st,h('div',{class:'cpv-n'},ta));
+  const ov=h('div',{class:'cpv'},h('div',{class:'cpv-top'},cnt,h('button',{class:'back-switch',onclick:async()=>{if(busy)return;await save();CardBack.open(ids[i],c)}},'翻面'),h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),st,h('div',{class:'cpv-n'},ta));
   document.body.append(ov);place(0,false);show();
 }
 function editChapter(i,after){
