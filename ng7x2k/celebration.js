@@ -97,7 +97,7 @@ function showBirthday(sp){
       bdRaf=requestAnimationFrame(loop);
     },900);
   }
-function unbox(){
+function unbox(read=false){
     if(stageName==='presents')return;
     const tag=(cls,...kids)=>h('div',{class:'bx-'+cls},...kids);
     const action=(cls,name,fn,...kids)=>h('button',{class:'bx-'+cls,'aria-label':name,onclick:fn},...kids);
@@ -110,18 +110,62 @@ function unbox(){
     const burst=()=>{const r=scene.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.58,75)};
     const mail=action('mail','拆开信封',()=>{
       mail.classList.add('read');detail.hidden=false;
-      detail.replaceChildren(tag('paper',sp.birthdayNote?.trim()||(!letter?note:'这封信要等到生日当天拆开。')));
-      if(letter&&!sp.birthdayNote?.trim()&&!sp.preview&&!sealed(letter)){
-        closeBirthday();UI.goLetters();setTimeout(()=>readLetter(letter),300);return
+      const l=letter&&(sp.preview||!sealed(letter))?letter:null;
+      const paper=tag('paper');
+      if(sp.birthdayNote?.trim()||!l)paper.append(tag('bodytext',note));
+      if(l){
+        if(l.title)paper.append(h('strong',{},l.title));
+        if(l.text?.trim()!==sp.birthdayNote?.trim())paper.append(tag('bodytext',l.text||''));
+        if(l.photo)paper.append(printPhoto(l.photo));
+        if(l.ink?.startsWith('data:image/png;base64,'))paper.append(h('img',{src:l.ink,alt:'手写签名',style:'width:65%;display:block;margin-left:auto'}));
+        if(l.sign)paper.append(tag('signature',l.sign))
       }
+      detail.replaceChildren(paper,action('next','翻到下一页',finale,'信读完了，还有一份礼物  →'));
       detail.append(action('fold','收起信纸',()=>{detail.hidden=true;mail.classList.remove('read')},'收起信纸'));
-      detail.scrollIntoView({block:'nearest',behavior:'smooth'})
+      detail.scrollIntoView({block:'start',behavior:'smooth'})
     },tag('env',tag('seal','♥')));
+    function printPhoto(id){
+      const img=h('img',{class:'bx-print',alt:'我们的照片'});
+      fetchPhoto('th',id).catch(()=>null).then(u=>u||fetchPhoto('ph',id)).then(u=>{if(u)img.src=u;else img.hidden=true}).catch(()=>img.hidden=true);
+      return img
+    }
+    const roll=allPhotos().filter(p=>!p.day||p.day<=occ);
+    const pages=S.mem.concat(S.dates).filter(x=>x.date<=occ&&(x.title||x.text||x.place));
+    let bag=[],last;
+    function snap(){
+      const pool=roll.length?roll:pages;
+      if(!bag.length){
+        bag=pool.slice();
+        for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+        if(bag.length>1&&bag[0]===last)bag.push(bag.shift())
+      }
+      const x=last=bag.shift();
+      detail.hidden=false;mail.classList.remove('read');
+      detail.replaceChildren(tag('polaroid',roll.length?printPhoto(x.id):tag('quote',x?.text||'留一张空白，给今天的合照。'),tag('stamp',fmtDate(x?.day||x?.date||occ)),tag('caption',x?.cap||x?.title||x?.place||'我们俩')),
+        pool.length>1?action('fold','再洗一张',snap,'再洗一张 ↻'):action('fold','收好照片',()=>detail.hidden=true,'收好照片'));
+      detail.scrollIntoView({block:'nearest',behavior:'smooth'})
+    }
+    function finale(){
+      if(stageName==='encore')return;
+      burst();
+      const story=S.story?.chapters?.length;
+      function leave(fn){window.bdBack=null;closeBirthday();fn()}
+      function tab(key){leave(()=>{app.tab.show('#tab-'+key);S.view=key;UI.render()})}
+      const days=S.cfg.since?dayNum(occ)-dayNum(S.cfg.since)+1:0;
+      const ticket=action('ticket','翻开我们的回忆录',()=>story?leave(()=>openStory(0)):tab('tl'),
+        tag('serial','ADMIT TWO   ✦   '+fmtDate(occ)),
+        tag('book','我们的回忆录'),tag('pair',nameOf(0)+'  ♥  '+nameOf(1)),
+        tag('stub',story?'从序章开始读  →':'从时间线开始读  →'));
+      setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},'礼物，其实是这里。'),
+        tag('message',days>0?'从我们在一起的第一天，到第 '+days+' 天。':'从第一次见面，到今天。','\n我把我们一起过的日子，装进了这个小宇宙。'),
+        ticket,tag('paths',action('path','打开相册',()=>tab('album'),'翻相册 · '+roll.length+' 张'),action('path','年度回忆',()=>leave(()=>Nest.open('year')),'这一年'),action('path','一起许愿',()=>leave(()=>Nest.open('wish')),'下一岁想一起做的事 ↗')),
+        action('fold','回去读信',()=>{unbox(true)},'回去读信'))
+    }
     const screen=tag('screen',h('small',{},'● REC'),tag('digits',age+'!'));
     const camera=action('cam','按下 Action 5 Pro 快门',()=>{
       burst();const flash=tag('flash');el.append(flash);later(()=>flash.remove(),550);
       screen.classList.add('record');screen.lastChild.textContent='♥';
-      hint.textContent='咔嚓！'+age+' 岁的第一帧。';later(()=>{screen.classList.remove('record');screen.lastChild.textContent=age+'!'},1700)
+      snap();hint.textContent='咔嚓！从我们的日子里，抽出一帧。';later(()=>{screen.classList.remove('record');screen.lastChild.textContent=age+'!'},1700)
     },tag('body',tag('shutter'),screen,tag('brand','ACTION ',h('b',{},'5'), ' PRO'),tag('lens',tag('glass'))));
     const toys=[mail,camera];
     const box=action('box','打开生日礼盒',()=>{
@@ -129,12 +173,14 @@ function unbox(){
       box.disabled=true;scene.classList.add('open');burst();mark(3);
       heading.textContent=who+'，生日快乐！';hint.textContent='';
       toys.forEach((item,i)=>later(()=>{item.hidden=false;item.classList.add('pop');burst()},380+i*660));
-      later(()=>{hint.textContent='点信封拆信，点相机按快门';again.hidden=false;if(sp.gift)message.hidden=false},420+toys.length*660)
+      later(()=>{hint.textContent='点信封拆信，点相机按快门';next.hidden=again.hidden=false;if(sp.gift)message.hidden=false},420+toys.length*660)
     },tag('back'),tag('front',tag('tag','For '+who)),tag('lid',tag('loop'),tag('knot')));
+    const next=action('next','打开隐藏礼物',finale,'盒底还有一张双人票  ✦  拆开');next.hidden=true;
     const again=action('fold','重新拆礼盒',()=>showBirthday({...sp,jump:'play',preview:sp.preview,reopen:true}),'重新拆礼盒');
     const message=tag('message',sp.gift||'');again.hidden=message.hidden=true;
     toys.forEach(item=>item.hidden=true);scene.append(box,...toys);
-    setStage('presents',2,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),heading,scene,hint,message,detail,again)
+    setStage('presents',2,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),heading,scene,hint,message,detail,next,again);if(read)later(()=>{box.onclick();mail.onclick()},380)
   }
   if(sp.reopen||(sp.preview&&sp.jump==='play'))unbox();else opening();
 }
+
