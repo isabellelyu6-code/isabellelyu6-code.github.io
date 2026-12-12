@@ -1,0 +1,8 @@
+.cake-box,.bde .cake-demo{margin:18px 16px;padding:18px;border-radius:20px;background:var(--paper,#fffaf8);color:var(--plum,#63374c);line-height:1.6;overflow-wrap:anywhere}
+.bde .cake-demo{height:auto;text-align:center;background:radial-gradient(circle at 80% 12%,#fff6d4,transparent 42%),linear-gradient(145deg,#fff9f4,#ffe1eb);color:#6f364b;padding:40px 14px}
+.cake-demo small{letter-spacing:.24em}.cake-demo .bd-h{font:700 28px var(--ser);margin:14px auto;color:inherit}
+.cake-box input,.cake-box textarea{width:100%;display:block;padding:10px;color:inherit;font:inherit;box-sizing:border-box}
+.cake-seal,.cake-mode{display:block;margin:14px auto;padding:12px 20px;color:#873652;background:#ffebef;border-radius:30px;border:0;font-size:14px;cursor:pointer;letter-spacing:1px}
+.cake-seal{background:#a64262;color:white;box-shadow:0 6px 16px #9b34452b}
+#bday .bd-sub,#bday .bd-gift span{white-space:pre-wrap;overflow-wrap:anywhere;max-width:85vw}
+@media(max-width:380px){#tlTop .us-quick .button{font-size:12px;letter-spacing:0}}

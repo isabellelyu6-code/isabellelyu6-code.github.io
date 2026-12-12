@@ -130,6 +130,7 @@ function renderTop(){
     h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机一天'),
     h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_rectangle'),'点点回忆'),
     h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
+  quick.prepend(h("a",{class:"button cake-entry",href:"#",onclick:tap(()=>openBirthdayEditor(0,false))},h("i",{class:"f7-icons"},"gift"),"生日"));
   top.replaceChildren(...[hero,bdc,cd,note,story,quick].filter(Boolean));
 }
 /* save in the background: the screen updates at once; if the cloud write fails twice, roll back and say so */
