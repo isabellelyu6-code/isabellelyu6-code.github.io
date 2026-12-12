@@ -130,8 +130,8 @@
 #bday .bx-parade .bx-friends:nth-child(2) .bx-pal{width:38%}
 #bday .bx-pal img.parade-chibi{width:100%;height:auto;mix-blend-mode:multiply;clip-path:inset(0 0 0 4%)}
 #bday .bx-keys:after{content:"Kurata Mashiro  ♫";grid-column:1/-1;background:linear-gradient(100deg,#fefeff,#dfe5ff);border:1px solid #a7afe3;border-radius:6px;padding:7px 0;box-shadow:0 3px #969cca;color:#6776b6;font:italic 600 14px Georgia;margin:5px 4% 0}
-#bday .bx-keys .bx-key:nth-child(3){background-image:url(mashiro.png),linear-gradient(135deg,#fff,#c9d2fc);background-size:75% auto,cover;background-position:100% center;background-repeat:no-repeat;background-blend-mode:multiply;text-align:left;padding-left:5%;font-size:13px}
-#bday .bx-keys .bx-key.pressed:nth-child(3){background-image:url(mashiro.png),linear-gradient(#fff1bd,#ffe695)}
+#bday .bx-keys .bx-key:nth-child(3){background-image:url(mashiro-t.png),linear-gradient(135deg,#fff,#c9d2fc);background-size:75% auto,cover;background-position:100% center;background-repeat:no-repeat;background-blend-mode:multiply;text-align:left;padding-left:5%;font-size:13px}
+#bday .bx-keys .bx-key.pressed:nth-child(3){background-image:url(mashiro-t.png),linear-gradient(#fff1bd,#ffe695)}
 
 #story .leaf .story-tools{margin:6px 0 0}
 #story .leaf .story-tools summary{padding:7px}

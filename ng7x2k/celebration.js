@@ -199,7 +199,7 @@ function unbox(read=false,end=false){
         <path d="M60 64V68M54 68Q57 72 60 68Q63 72 66 68" fill="none"/>
         <path d="M34 62h6M80 62h6" stroke="#f4aba0" stroke-width="4"/>
         ${drum?`<g transform="rotate(-8 60 29)"><rect x="39" y="4" width="42" height="30" rx="9" fill="#558554"/><path d="M39 22H81V33H39Z" fill="#edb94c"/><ellipse cx="60" cy="34" rx="23" ry="4" fill="#352933"/><circle cx="60" cy="14" r="5" fill="#ffd76a"/></g>`:''}</g>`);
-      const girl=fire=>h('img',{class:'parade-chibi',alt:'',src:fire?'talulah.png':'mashiro.png'});
+      const girl=fire=>h('img',{class:'parade-chibi',alt:'',src:fire?'talulah-t.png':'mashiro-t.png'});
       const row=[],cast=[],keys=tag('keys');scene.classList.add('all');
       const msg=hint;hint.setAttribute('aria-live','polite');
       function friend(parent,name,icon,line){
