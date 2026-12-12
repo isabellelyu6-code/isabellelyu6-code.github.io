@@ -69,3 +69,11 @@
 .bx-quote{padding:25px 8px;white-space:pre-wrap;max-height:34vh;overflow:auto}
 @media(prefers-reduced-motion:reduce){.bx-polaroid{animation:none}}
 
+.bde .sugar-bar{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.bde .sugar-bar button{margin:6px 0;padding:10px 12px;letter-spacing:0}
+.bde .sugar summary,.bx-extra summary{font-weight:600;cursor:pointer;color:#943954;padding:5px 0}
+.bde .sugar-field{display:block;margin-top:15px;color:#754458;font-size:14px}
+.bde .sugar-field textarea,.bde .cake-box textarea{display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:6px;background:#fff;color:#51293c;border:1px solid #ebd5d7;border-radius:10px;line-height:1.6;font-size:16px;min-height:48px;resize:vertical}
+.sugar-card{border-bottom:1px dashed #cf9c9c;padding-bottom:8px}
+.bx-extras{width:95%}.bx-extra{background:#fff6e8;border:1px solid #e7bfac;border-radius:14px;padding:9px 14px;margin:10px 0;overflow-wrap:anywhere}
+#bday .bd-h,#bday .bd-hint,#bday .bx-book{overflow-wrap:anywhere;max-width:100%;white-space:pre-wrap}
+#bday .bd-candle svg{filter:drop-shadow(0 6px 12px #b9475e22)}

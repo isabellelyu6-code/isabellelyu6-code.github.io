@@ -64,9 +64,9 @@ const Nest=(()=>{
   const weather=select([['clear','跟随当地时间'],['rain','雨天 · 奶蛋撑伞']],cfg.weather);
   const values=()=>({weather:weather.value,text:msg.value,photo:pick.menu.value,end:song.value,dual:!!cfg.dual});
   return [title('把第一次打开留给他'),p('开场白和照片会加密保存。预演不发送消息。'),msg,small('中间一张可自选，两侧自动取最早和最近的照片'),pick.box,song,weather,
-    btn('重置本机开场',()=>{localStorage.removeItem('orbit-intro');toast('双人模式下，下次进入会播放')}),btn('预演开场',()=>go('reveal',{...values(),preview:true})),btn('保存开场',async()=>{await put('studio',values(),'studio');go('main')},true),
+    btn('重置本机开场',()=>{localStorage.removeItem('orbit-intro');toast('开场可手动预演')}),btn('预演开场',()=>go('reveal',{...values(),preview:true})),btn('保存开场',async()=>{await put('studio',values(),'studio');go('main')},true),
     paper(title('等你准备好'),p('开启后，新设备首次进入会播放开场，双方可切换身份。身份只区分署名，使用共同密码的人都能编辑。'),
-    btn(cfg.dual?'回到准备模式':'开启双人模式',async()=>{if(!confirm(cfg.dual?'关闭双人入口？':'确定现在揭晓？新设备下次登录会看到开场。'))return;await put('studio',{...values(),dual:!cfg.dual},'studio');localStorage.setItem('orbit-intro','seen');go('main')}))];
+    btn(cfg.dual?'回到准备模式':'开启双人模式',async()=>{if(!confirm(cfg.dual?'关闭双人入口？':'确定现在揭晓？开场可在准备室手动预演。'))return;await put('studio',{...values(),dual:!cfg.dual},'studio');localStorage.setItem('orbit-intro','seen');go('main')}))];
  }
  function reveal(){
   const c=arg||get('studio')||{},items=allPhotos().sort((a,b)=>a.day.localeCompare(b.day));
@@ -153,7 +153,7 @@ const Nest=(()=>{
   if(page==='main'||!root()?.childNodes.length)draw();
   else if(['room','ask','caps','wish','year','tools'].includes(page)&&!root().querySelector('textarea:focus,input:focus')&&![...root().querySelectorAll('input,textarea')].some(n=>n.value!==n.defaultValue))draw()
  }
- function begin(){if(get('studio')?.dual&&!localStorage.getItem('orbit-intro'))open('reveal');localStorage.setItem('orbit-last',Date.now())}
+ function begin(){localStorage.setItem('orbit-last',Date.now())}
  return {refresh,begin,go,draw,open}
 })();
 
