@@ -88,3 +88,10 @@
 #story section.in .ln{transition-delay:min(var(--d),1.1s)}
 #story section:has(.ln:nth-of-type(7)){height:auto;min-height:100dvh;padding-block:86px;box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){.back-paper,.nest .gift-stack img,.gift-scene .gift-detail{animation:none!important}}
+.us-viewer button.origin-open,.us-viewer button.back-switch,.cpv-top button.back-switch,.back-paper button,.nest button,.block-title button.album-filter,.jump-years button{width:auto;max-width:100%;display:inline-block;flex:0 0 auto}
+.us-viewer button.origin-open{max-width:34vw;white-space:nowrap;font-size:13px;left:10px}
+.us-viewer button.back-switch{max-width:29vw;white-space:nowrap}
+.us-viewer .us-vx{z-index:40}
+.nest .navgrid button{width:100%}
+#story select.story-index{width:auto;max-width:44vw;display:block}
+.back-paper textarea{font-size:17px!important}
