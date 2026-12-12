@@ -100,7 +100,7 @@ function storyTitle(){const t=S.story&&S.story.intro&&S.story.intro.title;return
 function dailyPool(){const a=[];((S.story&&S.story.voices)||[]).forEach(v=>a.push({t:subst(v.text),w:nameOf(v.who)}));(S.cfg.notes||[]).forEach(t=>a.push({t:subst(t),w:''}));return a}
 let dlK=null;
 const nextBday=sp=>{const d=new Date(),t=todayStr(),yr=d.getFullYear();let k=yr+'-'+sp.md;if(k<t)k=(yr+1)+'-'+sp.md;return dayNum(k)-dayNum(t)};
-function coverPhoto(){const d=sortDates().filter(x=>(x.photos||[]).length).pop();return d?d.photos[0]:null}
+function coverPhoto(){const L=sortDates().filter(x=>(x.photos||[]).length),f=L.find(x=>x.date===S.cfg.since),d=f||L.pop();return d?d.photos[d.photos.length-1]:null}
 function renderTop(){
   const top=$('#tlTop'),n=together(),bd=S.bday,tdy=todayStr();
   const num=h('span',{class:'hn'},n!=null?'0':'—');
