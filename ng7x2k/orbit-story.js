@@ -25,7 +25,7 @@ function rollTick(now){
     const max=el.scrollWidth-el.clientWidth;
     if(max<3)continue;
     if(s.pos===null||Math.abs(el.scrollLeft-s.pos)>2)s.pos=el.scrollLeft;
-    const x=s.pos+s.dir*dt*.026;
+    const x=s.pos+s.dir*dt*.022;
     s.pos=Math.max(0,Math.min(max,x));el.scrollLeft=s.pos;
     if(x>=max||x<=0){s.dir*=-1;s.until=now+1100}
   }
@@ -146,7 +146,8 @@ function openStory(start){
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);});
   }
 
-  for(const {el} of secs){
+  for(const {el,kind} of secs){
+    el.dataset.kind=kind;
     const content=[...el.children].filter(e=>!e.classList.contains('aur'));
     const leaf=h('div',{class:'leaf'});leaf.append(...content);el.append(leaf);
   }
@@ -217,10 +218,29 @@ function openStory(start){
     if(atEdge(page,dir))turn(curIdx+dir);
     else page.scrollBy({top:dir*(e.key.startsWith('Page')?page.clientHeight*.8:90),behavior:reduced.matches?'instant':'smooth'})
   };
+  
+  // Use intrinsic layout measurements, never the animated position of the text.
+  // Try successively smaller photo prints and gaps before touching type size.
+  function compose(){
+    if(!alive||!root.clientHeight)return;
+    let pending=secs.filter(s=>!s.el.querySelector('details[open]')).map(s=>s.el.querySelector('.leaf'));
+    const page=secs[0].el, cs=getComputedStyle(page);
+    const available=page.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    for(const form of ['air','book','neat','small','mini']){
+      if(!pending.length)break;
+      for(const leaf of pending)leaf.dataset.form=form;
+      pending=pending.filter(leaf=>leaf.offsetHeight>Math.ceil(available));
+    }
+    // Keep genuinely long entries comfortable for scrolling.
+    for(const leaf of pending)leaf.dataset.form='book';
+  }
+  if(document.fonts)document.fonts.ready.then(compose);
   const resizePages=new ResizeObserver(()=>{
+    compose();
     if(!alive)return;
     root.scrollTo({top:pageNow().offsetTop,behavior:'instant'})
   });
+  compose();
   turn(secs[start]?start:0,true);
   resizePages.observe(root);
 }
