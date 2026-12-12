@@ -198,12 +198,22 @@
   --space:4px;--print:clamp(91px,25vw,120px);--after:12px;--lead:1.72;--para:.32em;
   padding-block:8px 11px
 }
-#story .leaf[data-form=mini]{--body:16px;--note:14px;--print:clamp(86px,23vw,108px);--para:.29em;--lead:1.7}
+#story .leaf:is([data-form=mini],[data-form=folio]){
+  --body:16px;--note:14px;--inset:clamp(19px,5.1vw,36px);
+  --space:4px;--after:12px;--print:clamp(94px,25vw,120px);
+  --para:.32em;--lead:1.72;padding-block:8px 11px
+}
+#story .leaf:is([data-form=mini],[data-form=folio]) p.ln{letter-spacing:0}
+#story .leaf[data-form=folio]{
+  --print:clamp(84px,22vw,106px);--para:.28em;--lead:1.66;
+  --after:10px;--space:3px
+}
+#story .leaf[data-form=folio] .film .mq-t{padding-block:9px 11px}
 #story .leaf .kick{font:italic 500 clamp(13px,3.45vw,16px)/1.45 Georgia,var(--us-serif);letter-spacing:.16em;color:#ffddae;font-variant-numeric:tabular-nums}
 #story [data-kind=ch] .kick:not(:empty):after{content:'✧';display:inline-block;vertical-align:middle;color:#ffe1b6;font:13px/1 Georgia,serif;text-align:right;width:56px;margin-left:10px;background:linear-gradient(90deg,#ffdb9f99,#ffe9d034) left center/37px 1px no-repeat}
 #story .leaf h2{font:600 clamp(26px,6.95vw,36px)/1.34 var(--us-serif);color:#fff7ef;letter-spacing:.065em;margin:6px 0 var(--after);text-wrap:balance}
 #story .leaf p.ln,#story .leaf .voice,#story .leaf .q .t{font-size:var(--body);line-height:var(--lead);letter-spacing:.025em;white-space:pre-wrap;word-break:normal;line-break:strict;overflow-wrap:anywhere;color:#fff6f1}
-#story .leaf p.ln{margin:0 0 var(--para)}
+#story .leaf p.ln{margin:0 0 var(--para);text-wrap:balance}
 #story .leaf p.ln:last-of-type{margin-bottom:0}
 #story .leaf .voice{margin:0 0 14px;padding:13px 16px}
 #story .leaf .voice small{font-size:13px;margin-bottom:5px}
@@ -213,7 +223,7 @@
   border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 #story .leaf .q:before{font:italic 36px/1 Georgia,serif;color:var(--blush);left:-3px;top:7px}
-#story .leaf .q .t{font:400 var(--note)/1.68 'Kaiti SC','STKaiti','KaiTi',var(--us-serif);letter-spacing:.035em;color:#fff1e9}
+#story .leaf .q .t{font:400 var(--note)/1.68 'Kaiti SC','STKaiti','KaiTi',var(--us-serif);letter-spacing:.035em;color:#fff1e9;text-wrap:balance}
 #story .leaf .q .w{font:italic 13px/1.5 Georgia,var(--us-serif);margin:5px 0 0 46px;letter-spacing:.075em;color:var(--blush)}
 #story .leaf .q .w:after{content:'♡';font:14px/1 Georgia,serif;margin-left:7px}
 #story .leaf .story-tools{margin:5px 0 0;line-height:1.3}

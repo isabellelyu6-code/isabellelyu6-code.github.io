@@ -226,7 +226,7 @@ function openStory(start){
     let pending=secs.filter(s=>!s.el.querySelector('details[open]')).map(s=>s.el.querySelector('.leaf'));
     const page=secs[0].el, cs=getComputedStyle(page);
     const available=page.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-    for(const form of ['air','book','neat','small','mini']){
+    for(const form of ['air','book','neat','small','mini','folio']){
       if(!pending.length)break;
       for(const leaf of pending)leaf.dataset.form=form;
       pending=pending.filter(leaf=>leaf.offsetHeight>Math.ceil(available));
