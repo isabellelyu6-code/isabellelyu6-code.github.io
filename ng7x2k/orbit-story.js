@@ -4,39 +4,126 @@
 /* 制作阶段：STORY_EDIT=true 时，故事页每一页都能编辑文字、换主题、增删章节、插入图片。做完把它改成 false 即可全部关掉。 */
 const STORY_EDIT=true;
 const THEMES={dusk:['#3b1f6b','#0e0b1c','#b98bff'],rose:['#6b1f4d','#170a1a','#ff5c93'],snow:['#1d3b63','#0a1020','#9fd8ff'],night:['#12204f','#05060f','#6f8cff'],spring:['#1f5a46','#0a1612','#9be07a'],sakura:['#7a2a55','#1a0b17','#ffb3d1'],warm:['#6b3a14','#160d08','#ffc470'],sky:['#1b4a78','#081420','#7fd0ff'],london:['#3a2a55','#0f0a18','#ff8fb1'],gold:['#6b4f14','#160f05','#ffd98a'],aurora:['#0b4a45','#04080f','#3dffb0']};
-/* The film strip moves independently of vertical reading. */
-const rolls=new Set();
-let rollOn=false,rollT=0;
-function autoRoll(el){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const state={el,dir:1,until:performance.now()+700,pos:null,held:false};
-  const pause=()=>{state.pos=null;state.until=performance.now()+2600};
-  for(const type of ['touchstart','pointerdown'])el.addEventListener(type,()=>{state.held=true;pause()},{passive:true});
-  for(const type of ['touchend','touchcancel','pointerup','pointercancel','lostpointercapture','pointerleave'])el.addEventListener(type,()=>{state.held=false;pause()},{passive:true});
-  for(const type of ['wheel','touchmove','keydown'])el.addEventListener(type,pause,{passive:true});
-  rolls.add(state);
-  if(!rollOn){rollOn=true;rollT=performance.now();requestAnimationFrame(rollTick)}
-}
-function rollTick(now){
-  const dt=Math.min(48,now-rollT);rollT=now;
-  for(const s of rolls){
-    const el=s.el;
-    if(!el.isConnected||s.held||now<s.until||!el.closest('section')?.classList.contains('reading'))continue;
-    const max=el.scrollWidth-el.clientWidth;
-    if(max<3)continue;
-    if(s.pos===null||Math.abs(el.scrollLeft-s.pos)>2)s.pos=el.scrollLeft;
-    const x=s.pos+s.dir*dt*.022;
-    s.pos=Math.max(0,Math.min(max,x));el.scrollLeft=s.pos;
-    if(x>=max||x<=0){s.dir*=-1;s.until=now+1100}
+// Schedule only the visible film, and only while it's actually moving.
+function watchFilm(page,signal){
+  const rail=page.querySelector('.film:not(.pair) .rail');
+  if(!rail||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let last=0,x=0,end=0,dir=1,frame=0,resume=0,held=false,inView=false;
+  function pause(){
+    clearTimeout(resume);cancelAnimationFrame(frame);last=0;
   }
-  if(rolls.size)requestAnimationFrame(rollTick);else rollOn=false;
+  function schedule(wait=1800){
+    pause();
+    if(signal.aborted||document.hidden||held||!inView)return;
+    resume=setTimeout(()=>{
+      end=rail.scrollWidth-rail.clientWidth;x=rail.scrollLeft;
+      if(end>1)frame=requestAnimationFrame(step)
+    },wait);
+  }
+  function step(now){
+    const dt=last?Math.min(50,now-last):0;
+    last=now;
+    const before=Math.round(x);
+    x=Math.max(0,Math.min(end,x+dir*dt*.022));
+    if(Math.round(x)!==before)rail.scrollLeft=Math.round(x);
+    if(dt&&(x===0||x===end)){dir*=-1;schedule(900);return}
+    frame=requestAnimationFrame(step)
+  }
+  const observer=new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting;schedule(450)
+  },{root:page});
+  observer.observe(rail);
+  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal,passive:true});
+  on(document,'visibilitychange',()=>schedule(350));
+  on(page,'touchstart',()=>{held=true;pause()});
+  for(const event of ['touchend','touchcancel'])on(page,event,()=>{held=false;schedule(1500)});
+  on(rail,'pointerdown',e=>{if(e.pointerType==='mouse'){held=true;pause()}});
+  for(const event of ['pointerup','pointerleave','pointercancel'])on(rail,event,e=>{if(e.pointerType==='mouse'){held=false;schedule()}});
+  for(const event of ['wheel','keydown'])on(rail,event,()=>schedule());
+  on(window,'resize',()=>schedule(450));
+  signal.addEventListener('abort',()=>{pause();observer.disconnect()},{once:true})
 }
-
-const PARTS={dusk:['✦','·'],rose:['✦','✧','·'],snow:['❅','✦','·'],night:['✦','✧','·'],spring:['✦','✧','·'],sakura:['✿','✦','·'],warm:['✦','✧','·'],sky:['✦','✧','·'],london:['✦','✧','·'],gold:['✦','✧','·'],aurora:['✦','❅','·']};
-const UP={rose:1,warm:1,gold:1,dusk:1};
 function subst(t){return String(t||'').replace(/\{\{ME\}\}/g,nameOf(0)).replace(/\{\{TA\}\}/g,nameOf(1))}
 function daysTo(s){return dayNum(s)-dayNum(todayStr())}
 
+// These are device font stacks. Never load external fonts or send memoir text to a font service.
+const memoirFaces=new Map([
+ ['song',['宋体',"'Songti SC','STSong','Source Han Serif SC','Noto Serif CJK SC','SimSun',serif"]],
+ ['kai',['楷体',"'Kaiti SC','STKaiti','KaiTi','DFKai-SB','Songti SC',serif"]],
+ ['xing',['行楷',"'Xingkai SC','STXingkai','HanziPen SC','Kaiti SC','STKaiti','KaiTi',cursive"]],
+ ['round',['圆体',"'Yuanti SC','YouYuan','Hiragino Maru Gothic ProN','PingFang SC',ui-rounded,sans-serif"]],
+ ['sans',['黑体',"'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif"]],
+ ['pen',['手写',"'Snell Roundhand','Segoe Script','Bradley Hand','HanziPen SC','Hannotate SC','STXingkai','Kaiti SC','KaiTi',cursive"]]
+]);
+const memoirParts=[
+ ['title','标题','h2','xing'],['body','正文','.ln, .voice, .sub','song'],
+ ['note','引言','.q .t','kai'],['date','日期','.kick','kai'],['sign','落款','.q .w','pen']
+];
+function storyFonts(D,sec){return (sec.c?sec.c.fonts:D.pageFonts?.[sec.kind])||{}}
+function setStoryFonts(page,fonts){
+  for(const [role] of memoirParts){
+    const face=memoirFaces.get(fonts[role]),key='--memo-'+role;
+    if(face)page.style.setProperty(key,face[1]);else page.style.removeProperty(key)
+  }
+}
+function fontPanel(D,sec,done){
+  if(document.querySelector('dialog.memoir-fonts'))return;
+  const saved=storyFonts(D,sec),draft={};
+  const parts=memoirParts.filter(([role,,selector])=>sec.el.querySelector(selector));
+  if(!parts.length)return;
+  for(const [role] of memoirParts)if(memoirFaces.has(saved[role]))draft[role]=saved[role];
+  const dlg=h('dialog',{class:'memoir-fonts','aria-label':'本页字体'});
+  const palette=THEMES[sec.theme]||THEMES.rose;
+  dlg.style.setProperty('--wash',palette[0]);dlg.style.setProperty('--night',palette[1]);
+  const button=(label,fn,cls='')=>h('button',{type:'button',class:cls,onclick:fn},label);
+  let part=parts[0],saving=false;
+  const tabs=h('div',{class:'mf-tabs',role:'group','aria-label':'选择文字位置'});
+  const sample=h('div',{class:'mf-sample','aria-live':'polite'});
+  const choices=h('div',{class:'mf-choices',role:'group','aria-label':'选择字体'});
+  const error=h('div',{class:'mf-error',role:'alert'});
+  function draw(){
+    const [role,,selector,defaultFace]=part;
+    const selected=draft[role]||defaultFace;
+    const content=sec.el.querySelector(selector);
+    const phrase=content.classList.contains('voice')?content.lastChild?.textContent:content.textContent;
+    sample.dataset.role=role;
+    sample.textContent=phrase?.trim()||'与你一起，慢慢走过四季';
+    sample.style.fontFamily=memoirFaces.get(selected)[1];
+    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.role===role));
+    for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.face===selected))
+  }
+  for(const entry of parts){
+    const b=button(entry[0]==='date'&&!sec.c?'小标题':entry[1],()=>{part=entry;draw()});
+    b.dataset.role=entry[0];tabs.append(b)
+  }
+  for(const [id,[label,font]] of memoirFaces){
+    const b=button(label,()=>{draft[part[0]]=id;draw()});
+    b.style.fontFamily=font;b.dataset.face=id;choices.append(b)
+  }
+  const cancel=button('取消',()=>dlg.close());
+  const reset=button('恢复本页默认',()=>{for(const k of Object.keys(draft))delete draft[k];draw()},'mf-reset');
+  const save=button('保存本页',async()=>{
+    if(saving)return;
+    saving=true;error.textContent='';
+    const controls=dlg.querySelectorAll('button');
+    for(const el of controls)el.disabled=true;
+    const old=sec.c?sec.c.fonts:D.pageFonts;
+    const value={...draft};
+    if(sec.c)sec.c.fonts=value;else D.pageFonts={...D.pageFonts,[sec.kind]:value};
+    try{await saveStory()}catch(e){
+      if(sec.c)sec.c.fonts=old;else D.pageFonts=old;
+      error.textContent='字体没有保存成功，请重试';
+      for(const el of controls)el.disabled=false;
+      saving=false;return
+    }
+    saving=false;dlg.close();setStoryFonts(sec.el,value);done()
+  },'mf-save');
+  dlg.append(h('div',{class:'mf-head'},cancel,h('strong',{},'本页字体'),save),tabs,sample,choices,
+    h('div',{class:'mf-foot'},reset,h('small',{},'仅修改这一页')),error);
+  dlg.addEventListener('cancel',ev=>{if(saving)ev.preventDefault()});
+  dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+  draw();document.body.append(dlg);dlg.showModal()
+}
 function openStory(start){
   if(!S.story&&STORY_EDIT){S.story={id:'main',v:1,intro:{kicker:'',title:'一路走来',sub:''},chapters:[{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']}],voices:[],ending:{kicker:'下一章',title:'未完待续',trip:'2026-12-23',lines:[]}}}
   const D=S.story;
@@ -44,7 +131,7 @@ function openStory(start){
   const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
   const bg=h('div',{class:'bgfx'}),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
-  const close=()=>{Music.chapter=0;thumbs.disconnect();rolls.clear();resizePages.disconnect();controls.abort();alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
+  const close=()=>{Music.chapter=0;thumbs.disconnect();film?.abort();flip?.cancel();cancelAnimationFrame(fitFrame);resizePages.disconnect();controls.abort();alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
   const thumbs=new IntersectionObserver(entries=>{
     for(const e of entries)if(e.isIntersecting){
@@ -54,7 +141,7 @@ function openStory(start){
     }
   },{rootMargin:'300px'});
   const secs=[];
-  const titleEl=(t)=>h('h2',{},[...subst(t)].map((c,i)=>h('span',{class:'c',style:'--i:'+i},c===' '?' ':c)));
+  const titleEl=t=>h('h2',{},subst(t));
   const n=together();
   /* intro */
   const intro=D.intro||{};
@@ -86,13 +173,11 @@ function openStory(start){
         return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       const track=h('div',{class:'mq-t'},ids.map(card));
       const rail=h('div',{class:'rail',tabindex:0,'aria-label':'本章照片，左右滑动浏览'},track);
-      if(ids.length>2)autoRoll(rail);
+      
       mq=h('div',{class:'mq film rv'+(ids.length<=2?' pair':''),style:'--d:.2s'},rail)
 
     }
-        const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
-    const cds=null;
-    const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
+    const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl);
 
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       
@@ -123,8 +208,6 @@ function openStory(start){
   let curTheme='';
   function setTheme(t){
     if(t===curTheme)return;curTheme=t;const c=THEMES[t]||THEMES.rose;root.style.setProperty('--c1',c[0]);root.style.setProperty('--c2',c[1]);root.style.setProperty('--c3',c[2]);
-    pt.className='pt'+(UP[t]?' up':'');const em=PARTS[t]||PARTS.rose;
-    pt.replaceChildren(...[...Array(16)].map((_,i)=>h('span',{style:`left:${Math.random()*100}%;font-size:${11+Math.random()*16}px;--dx:${Math.random()*80-40}px;--r:${Math.random()*360}deg;animation-duration:${9+Math.random()*9}s;animation-delay:${-Math.random()*14}s`},em[i%em.length])));
   }
   const bookmark='orbit-bookmark';
   if(start===undefined){try{const b=JSON.parse(localStorage.getItem(bookmark)||'null');if(b)start=Math.max(0,Number(b.index)||0)}catch{}}
@@ -142,11 +225,25 @@ function openStory(start){
     const cur=()=>sec;
     const menu=h('details',{class:'story-tools'},h('summary',{},'编辑'),h('div',{class:'edbar'},
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?editChapter(c.ci,reopen):editMeta(reopen)})},'✎ 编辑本页'),
+      h('a',{class:'button button-small button-round choose-font',href:'#',onclick:tap(()=>{
+        fontPanel(D,sec,()=>{
+          menu.open=false;
+          const leaf=sec.el.querySelector('.leaf');delete leaf.dataset.measured;
+          compose(sec.el);sec.el.scrollTop=0
+        })
+      })},'Aa 字体'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);});
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);
+
+    menu.addEventListener('toggle',()=>{
+      if(!alive||!sec.el.classList.contains('reading'))return;
+      if(menu.open)sec.el.scrollTop=sec.el.scrollHeight;
+      else compose(sec.el)
+    });});
   }
 
-  for(const {el,kind} of secs){
+  for(const section of secs){
+    const {el,kind}=section;setStoryFonts(el,storyFonts(D,section));
     el.dataset.kind=kind;
     const content=[...el.children].filter(e=>!e.classList.contains('aur'));
     const leaf=h('div',{class:'leaf'});leaf.append(...content);el.append(leaf);
@@ -157,59 +254,63 @@ function openStory(start){
   const listen=(type,fn,passive=true)=>root.addEventListener(type,fn,{passive,capture:true,signal:controls.signal});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const atEdge=(el,dir)=>dir>0?el.scrollHeight-el.clientHeight-el.scrollTop<=3:el.scrollTop<=3;
-  let busyUntil=0,gesture=null,wheelLast=-1000,wheelDir=0,total=0,canTurn=false;
-  function turn(i,instant=false){
-    if(!alive||!secs[i]||(!instant&&performance.now()<busyUntil))return;
-    const old=secs[curIdx].el;
-    const page=secs[i].el;
-    if(!instant&&page===old)return;
-    if(i>curIdx||instant)page.scrollTop=0;
-    else page.scrollTop=page.scrollHeight;
-    old.classList.remove('reading');
-    page.classList.add('reading');
-    const animate=!instant&&!reduced.matches;
-    busyUntil=performance.now()+(animate?440:0);
-    root.scrollTo({top:page.offsetTop,behavior:animate?'smooth':'instant'});
-    activate(i);
-    prog.style.width=(100*i/Math.max(1,secs.length-1))+'%';
-    secs.forEach((s,j)=>{s.el.inert=j!==i});
-  }
+  let gesture=null,wheelLast=-1000,wheelDir=0,total=0,canTurn=false,film,flip;
   const pageNow=()=>secs[curIdx].el;
+  function turn(i,instant=false){
+    if(!alive||!secs[i]||(!instant&&i===curIdx))return;
+    const old=pageNow(),page=secs[i].el,dir=i>=curIdx?1:-1;
+    gesture=null;
+    flip?.cancel();film?.abort();
+    old.classList.remove('reading');
+    const menu=old.querySelector('details[open]');if(menu)menu.open=false;
+    page.classList.add('reading','in');
+    activate(i);
+    compose(page);
+    page.scrollTop=(dir>0||instant)?0:page.scrollHeight;
+    if(!instant&&!reduced.matches&&page.animate){
+      flip=page.animate([
+        {opacity:.48,transform:'translate3d(0,'+(dir*25)+'px,0)'},
+        {opacity:1,transform:'none'}
+      ],{duration:180,easing:'cubic-bezier(.18,.75,.24,1)'})
+    }
+    prog.style.width=(100*i/Math.max(1,secs.length-1))+'%';
+    film=new AbortController();
+    watchFilm(page,film.signal)
+  }
   listen('touchstart',e=>{
     gesture=null;
-    if(e.touches.length!==1||performance.now()<busyUntil)return;
+    if(e.touches.length!==1)return;
     const point=e.touches[0],page=pageNow();
     gesture={x:point.clientX,y:point.clientY,top:atEdge(page,-1),bottom:atEdge(page,1),page,horizontal:false}
   });
   listen('touchmove',e=>{
     if(!gesture||e.touches.length!==1){gesture=null;return}
     const x=Math.abs(e.touches[0].clientX-gesture.x),y=Math.abs(e.touches[0].clientY-gesture.y);
-    if(x>10&&x>y)gesture.horizontal=true
+    if(x>9&&x>y)gesture.horizontal=true
   });
   listen('touchcancel',()=>{gesture=null});
   listen('touchend',e=>{
     const g=gesture;gesture=null;
     if(!g||g.horizontal||g.page!==pageNow()||!e.changedTouches.length)return;
-    const point=e.changedTouches[0],dy=g.y-point.clientY,dx=g.x-point.clientX;
-    const dir=Math.sign(dy);
-    if(Math.abs(dy)<Math.max(g.top&&g.bottom?39:58,Math.abs(dx)*1.35))return;
+    const point=e.changedTouches[0],dy=g.y-point.clientY,dx=g.x-point.clientX,dir=Math.sign(dy);
+    if(Math.abs(dy)<Math.max(g.top&&g.bottom?32:52,Math.abs(dx)*1.28))return;
     if((dir>0?g.bottom:g.top)&&atEdge(g.page,dir))turn(curIdx+dir)
   });
   listen('wheel',e=>{
-    if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+    if(e.ctrlKey||e.shiftKey||!e.deltaY||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
     const now=performance.now(),dir=Math.sign(e.deltaY),page=pageNow();
-    if(now-wheelLast>155||dir!==wheelDir){
-      total=0;canTurn=now>=busyUntil&&atEdge(page,dir)
+    if(now-wheelLast>115||dir!==wheelDir){
+      total=0;canTurn=atEdge(page,dir)
     }
     wheelLast=now;wheelDir=dir;
-    if(!atEdge(page,dir)&&now>=busyUntil)return;
+    if(!atEdge(page,dir))return;
     e.preventDefault();
-    if(!canTurn||now<busyUntil)return;
+    if(!canTurn)return;
     total+=Math.abs(e.deltaY)*(e.deltaMode===1?20:e.deltaMode===2?page.clientHeight:1);
-    if(total>=50){canTurn=false;turn(curIdx+dir)}
+    if(total>=44){canTurn=false;turn(curIdx+dir)}
   },false);
   document.onkeydown=e=>{
-    if(e.target.closest('input,textarea,select,[contenteditable=true]')||document.querySelector('.popup.modal-in,.cpv'))return;
+    if(e.target.closest('input,textarea,select,[contenteditable=true]')||document.querySelector('.popup.modal-in,.cpv,dialog.memoir-fonts[open]'))return;
     if(e.key==='Escape'){close();return}
     if(!['PageDown','PageUp','ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
     e.preventDefault();
@@ -219,32 +320,35 @@ function openStory(start){
     else page.scrollBy({top:dir*(e.key.startsWith('Page')?page.clientHeight*.8:90),behavior:reduced.matches?'instant':'smooth'})
   };
   
-  // Use intrinsic layout measurements, never the animated position of the text.
-  // Try successively smaller photo prints and gaps before touching type size.
-  function compose(){
-    if(!alive||!root.clientHeight)return;
-    let pending=secs.filter(s=>!s.el.querySelector('details[open]')).map(s=>s.el.querySelector('.leaf'));
-    const page=secs[0].el, cs=getComputedStyle(page);
+  // Cache measured layouts by available viewport. The other chapters stay out of layout.
+  let sizeKey='',fitFrame=0,fontRev=0;
+  function compose(page){
+    if(!alive||!page.clientHeight||page.querySelector('details[open]'))return;
+    const leaf=page.querySelector('.leaf');
+    const key=[page.clientWidth,page.clientHeight,fontRev].join('/');
+    sizeKey=key;
+    if(leaf.dataset.measured===key)return;
+    const cs=getComputedStyle(page);
     const available=page.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     for(const form of ['air','book','neat','small','mini','folio']){
-      if(!pending.length)break;
-      for(const leaf of pending)leaf.dataset.form=form;
-      pending=pending.filter(leaf=>leaf.offsetHeight>Math.ceil(available));
+      leaf.dataset.form=form;
+      if(leaf.offsetHeight<=Math.ceil(available)){leaf.dataset.measured=key;return}
     }
-    // Keep genuinely long entries comfortable for scrolling.
-    for(const leaf of pending)leaf.dataset.form='book';
+    leaf.dataset.form='book';leaf.dataset.measured=key
   }
-  if(document.fonts)document.fonts.ready.then(compose);
-  const resizePages=new ResizeObserver(()=>{
-    compose();
-    if(!alive)return;
-    root.scrollTo({top:pageNow().offsetTop,behavior:'instant'})
-  });
-  compose();
+  function fitVisible(){
+    if(!alive||fitFrame)return;
+    fitFrame=requestAnimationFrame(()=>{
+      fitFrame=0;if(!alive)return;
+      const page=pageNow(),key=[page.clientWidth,page.clientHeight,fontRev].join('/');
+      if(key!==sizeKey)compose(page)
+    })
+  }
+  const resizePages=new ResizeObserver(fitVisible);
   turn(secs[start]?start:0,true);
   resizePages.observe(root);
+  if(document.fonts&&document.fonts.status==='loading')document.fonts.ready.then(()=>{fontRev++;fitVisible()});
 }
-
 async function saveStory(){S.story.id='main';await Store.put('story',S.story)}
 function pickImages(onDone){
   const f=h('input',{type:'file',accept:'image/*',multiple:true});
@@ -293,7 +397,7 @@ function editChapter(i,after){
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     const o={date:date.value.trim(),title:title.value.trim()||'无题',score:+score.value,theme:theme.value,lines:lines.value.split('\n').map(t=>t.trim()).filter(Boolean),imgs};
     if(qt.value.trim())o.quote={who:+qw.value,text:qt.value.trim()};if(from.value){o.from=from.value;o.to=to.value||from.value}
-    if(c.notes)o.notes=c.notes;S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
+    if(c.fonts)o.fonts=c.fonts;if(c.notes)o.notes=c.notes;S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
   const mv=d=>async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];await saveStory();app.popup.close();after()};
   popup({title:'编辑本章',cls:'us-over',right:save,body:h('div',{},
     list(row('日期标签',date),row('标题',title),row('主题色',theme,true),row('本章钢琴配乐',score,true)),
