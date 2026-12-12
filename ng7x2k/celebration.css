@@ -215,3 +215,28 @@
 #bday .all .bx-pal .parade-chibi{background:transparent}
 #bday .bx-scene.all{isolation:auto}
 #story .leaf .story-tools summary{min-height:24px;box-sizing:border-box}
+
+#story .leaf .mq.film{width:100%;max-width:100%;margin:6px 0 0;padding:0;overflow:visible;mask-image:none;-webkit-mask-image:none;touch-action:auto;--photo:min(37vw,148px,17svh)}
+#story .trim .mq.film{--photo:min(33vw,123px,14svh);margin-top:0}
+#story .tight .mq.film{--photo:min(30vw,103px,12svh)}
+#story .film .rail{width:100%;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:6px;-webkit-overflow-scrolling:touch}
+#story .rail::-webkit-scrollbar{display:none}
+#story .film .mq-t{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;width:max-content;gap:13px;padding:10px 6px 12px;box-sizing:border-box;min-width:100%}
+#story .film.pair .mq-t{justify-content:center}
+#story .film .mc{scroll-snap-align:start;animation:none;flex:0 0 var(--photo);width:var(--photo);height:calc(var(--photo) + 12px);box-sizing:border-box;padding:5px;transform:rotate(-2deg);box-shadow:0 4px 10px #0004}
+#story .film .mc:nth-child(even){transform:rotate(2deg)}
+#story .film .mc-n{font-size:11px;margin:2px 0 0;line-height:14px}
+#story .railnav{display:flex;align-items:center;justify-content:center;gap:8px;height:24px;margin:0 auto;font:12px Georgia;color:#fffd;font-variant-numeric:tabular-nums}
+#story .railnav button{color:#fff;background:none;border:0;font-size:22px;width:38px;height:31px;cursor:pointer}
+#story .railcount{text-align:center;min-width:54px}
+#story .leaf .peek{display:none}
+#story .leaf.folded .q{display:none}
+#story .leaf.folded .peek{display:inline-block;float:right;margin:0 0 0 5px;background:#ffffff13;border:1px solid #ffffff35;border-radius:18px;padding:3px 10px;font:13px/1.4 sans-serif;letter-spacing:0;color:#fff;cursor:pointer}
+#story .memo-quote{box-sizing:border-box;width:min(86vw,430px);max-height:72svh;border:1px solid #ffffff3d;border-radius:20px;padding:18px 22px 26px;background:#28213e;color:#fff5f7;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;box-shadow:0 20px 60px #0006}
+#story .memo-quote::backdrop{background:#080519ac;backdrop-filter:blur(6px)}
+#story .memo-quote p{white-space:pre-wrap;font:17px/1.9 var(--us-serif)}
+#story .memo-quote footer{text-align:right;color:#ffdca6}
+#story .memo-quote button{display:block;margin-left:auto;padding:8px;background:none;color:#fff;border:0;font-size:14px;cursor:pointer}
+#story .leaf.folded .story-tools{margin-top:0}
+#story .leaf.folded .kick{display:flow-root}
+#story .leaf.folded .kick .peek{position:relative;z-index:4}

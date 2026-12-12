@@ -48,8 +48,24 @@ function openStory(start){
   const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
   const bg=h('div',{class:'bgfx'}),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
-  const close=()=>{Music.chapter=0;rolls.clear();resizePages.disconnect();cancelAnimationFrame(resizeJob);ob.disconnect();root.onscroll=null;alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
+  const close=()=>{Music.chapter=0;thumbs.disconnect();rolls.clear();resizePages.disconnect();cancelAnimationFrame(resizeJob);ob.disconnect();root.onscroll=null;alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
+  const thumbs=new IntersectionObserver(entries=>{
+    for(const e of entries)if(e.isIntersecting){
+      const b=e.target;thumbs.unobserve(b);
+      const id=b.parentElement?.dataset.id;
+      if(id)fetchPhoto('th',id).then(url=>{if(alive&&url)b.style.backgroundImage='url('+url+')'}).catch(()=>{})
+    }
+  },{rootMargin:'300px'});
+  function quotePanel(q){
+    const dialog=h('dialog',{class:'memo-quote','aria-label':'本章引文'});
+    const closeIt=()=>dialog.close();
+    dialog.append(h('button',{type:'button',onclick:closeIt},'收起引文 ×'),h('p',{},q.querySelector('.t').textContent),h('footer',{},q.querySelector('.w').textContent));
+    dialog.addEventListener('close',()=>dialog.remove());
+    dialog.onclick=e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top)closeIt()};
+    root.append(dialog);dialog.showModal()
+  }
+
   const secs=[];
   const titleEl=(t)=>h('h2',{},[...subst(t)].map((c,i)=>h('span',{class:'c',style:'--i:'+i},c===' '?' ':c)));
   const n=together();
@@ -79,23 +95,25 @@ function openStory(start){
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){
       const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];
-        fetchPhoto('th',id).then(u=>{if(u&&b.isConnected!==false)b.style.backgroundImage='url('+u+')'}).catch(()=>{});
+        thumbs.observe(b);
         return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
-      const tr=h('div',{class:'mq-t'});
-      let n=0;
-      const more=h('button',{class:'morepics',type:'button',onclick:()=>openChPhoto(c,ids,0,setCap)});
-      function fill(count){
-        const end=Math.min(ids.length,n+count);
-        while(n<end){tr.append(card(ids[n],n));n++}
-        more.hidden=n===ids.length;
-        more.textContent='查看全部 '+ids.length+' 张照片  ›';
-      }
-      mq=h('div',{class:'mq static rv',style:'--n:'+Math.min(3,ids.length)+';--d:.2s'},tr,more);
-      fill(3)
+      const track=h('div',{class:'mq-t'},ids.map(card));
+      const rail=h('div',{class:'rail',tabindex:0,'aria-label':'本章照片，左右滑动浏览'},track);
+      const count=h('span',{class:'railcount'},'1 / '+ids.length);
+      function step(dir){rail.scrollBy({left:dir*(track.children[0].offsetWidth+13),behavior:'smooth'})}
+      rail.addEventListener('scroll',()=>{
+        const w=track.children[0].getBoundingClientRect().width+13;
+        const pos=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2?ids.length:1+Math.round(rail.scrollLeft/w);
+        count.textContent=Math.min(ids.length,pos)+' / '+ids.length
+      },{passive:true});
+      const nav=ids.length>2?h('div',{class:'railnav'},h('button',{'aria-label':'向前浏览照片',onclick:()=>step(-1)},'‹'),count,h('button',{'aria-label':'向后浏览照片',onclick:()=>step(1)},'›')):null;
+      mq=h('div',{class:'mq film rv'+(ids.length<=2?' pair':''),style:'--d:.2s'},rail,nav)
+
     }
         const ds=sortDates().filter(d=>d.date<=todayStr()&&((d.photos||[]).length?d.photos.some(id=>ids.includes(id)):chFor(d.date)===c));
     const cds=null;
     const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl,cds);
+    if(qEl)el.querySelector('.kick').prepend(h('button',{class:'peek',type:'button',onclick:()=>quotePanel(qEl)},'读引文  “'));
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       
     }});
@@ -121,7 +139,7 @@ function openStory(start){
     on(){const b=cd.querySelector&&cd.querySelector('b');if(b&&tl>0)countUp(b,tl,1800)}});
   secs.forEach((s,i)=>{dots.append(h('i'))});
   root.replaceChildren(bg,pt,prog,dots,x,Music.button(),...secs.map(s=>s.el));Music.sync();
-  document.onkeydown=ev=>{if(ev.key==='Escape')close()};
+  document.onkeydown=ev=>{if(ev.key==='Escape'&&!root.querySelector('dialog[open]'))close()};
   let curTheme='';
   function setTheme(t){
     if(t===curTheme)return;curTheme=t;const c=THEMES[t]||THEMES.rose;root.style.setProperty('--c1',c[0]);root.style.setProperty('--c2',c[1]);root.style.setProperty('--c3',c[2]);
@@ -167,6 +185,10 @@ function openStory(start){
       if(fits(first))continue;
       first.classList.add('trim');
       if(fits(first))continue;
+      if(first.querySelector('.q')){
+        first.classList.add('folded');
+        if(fits(first))continue
+      }
       first.classList.add('tight');
       if(fits(first))continue;
       let part=first;part.replaceChildren();
@@ -174,7 +196,10 @@ function openStory(start){
       function advance(){
         part=leaf();part.classList.add('trim','tight');pieces.push(part);
       }
-      for(const node of nodes){
+      const film=nodes.find(n=>n.matches('.film'));
+      const content=nodes.filter(n=>!n.matches('.q')||!first.classList.contains('folded'));
+      if(film){content.splice(content.indexOf(film),1);content.splice(2,0,film)}
+      for(const node of content){
         part.append(node);
         if(!fits(part)&&part.childElementCount>1){
           node.remove();
