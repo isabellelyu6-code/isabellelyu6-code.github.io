@@ -120,7 +120,7 @@ function unbox(read=false,end=false){
         if(l.sign)paper.append(tag('signature',l.sign))
       }
       mail.classList.remove('read');detail.hidden=true;
-      setStage('letter',3,paper,action('next','翻到下一页',finale,'信看完啦 还有礼物  →'),
+      setStage('letter',3,paper,action('next','翻到下一页',finale,'其实还有个礼物！'),
         action('fold','收起信纸',()=>{setStage('presents',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),heading,scene,hint,message,detail,extras,next,again);later(()=>{if(mail.classList.contains('nudge'))advance()},250)},'收起信纸 · 回到礼盒'))
     },tag('env',tag('seal','♥')));
     function printPhoto(id){
@@ -155,7 +155,7 @@ function unbox(read=false,end=false){
         tag('serial','ADMIT TWO   ✦   '+fmtDate(occ)),
         tag('book',sp.bookTitle||'我们的回忆录'),tag('pair',nameOf(0)+'  ♥  '+nameOf(1)),
         tag('stub',story?'从头翻起  →':'去时间线看看  →'));
-      setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},sp.finalTitle||'真正的礼物是这个'),
+      setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},sp.finalTitle||'怎么还有个礼物！是什么呢'),
         sp.finalText?tag('message',sp.finalText):tag('message',days>0?'我们在一起第 '+days+' 天啦':'从第一次见面到今天','\n我把我们的日子都放进这里了'),
         ticket,tag('paths',action('path','打开相册',()=>tab('album'),'翻相册 · '+roll.length+' 张'),action('path','年度回忆',()=>leave(()=>Nest.open('year')),'这一年'),action('path','一起许愿',()=>leave(()=>Nest.open('wish')),'下一岁想一起做的事 ↗')),
         action('fold','回去读信',()=>{unbox(true)},'回去读信'))
