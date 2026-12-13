@@ -149,7 +149,9 @@ function openStory(start){
     const c=THEMES[t]||THEMES.rose;root.style.setProperty('--c1',c[0]);root.style.setProperty('--c2',c[1]);root.style.setProperty('--c3',c[2]);
   }
   const bookmark='orbit-bookmark';
-  if(start===undefined){try{const b=JSON.parse(localStorage.getItem(bookmark)||'null');if(b)start=Math.max(0,Number(b.index)||0)}catch{}}
+  /* 每次都从头开始读，不接着上次退出的地方 */
+  try{localStorage.removeItem(bookmark)}catch{}
+  if(start===undefined)start=0;
 
   let last=-1;
   const activate=i=>{

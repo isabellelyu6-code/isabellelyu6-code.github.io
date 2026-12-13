@@ -399,3 +399,9 @@
 #lock .login-screen-content>*{flex:none}
 #lock .login-screen-content>.us-lock-heart{margin-bottom:18px;height:auto}
 #lock .login-screen-content>.lock-hint{text-align:center;margin:0 0 16px}
+
+/* 引导：当前该点的那个会轻轻发光跳动 */
+@keyframes nudge{0%,100%{filter:drop-shadow(0 0 0 #ffd36a00);scale:1}50%{filter:drop-shadow(0 0 9px #ffc94dcc) brightness(1.05);scale:1.07}}
+#bday .nudge{animation:nudge 1.5s ease-in-out infinite}
+#bday .bx-keys.nudge{animation:none}
+#bday .bx-keys.nudge .bx-key:not(.pressed){animation:nudge 1.5s ease-in-out infinite}

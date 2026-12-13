@@ -109,7 +109,8 @@ function memCard(x){
   rio.observe(c);return c;
 }
 function storyTitle(){const t=S.story&&S.story.intro&&S.story.intro.title;return !t||/^我们的(第)?一年$/.test(t)?'一路走来':t}
-function dailyPool(){const a=[];((S.story&&S.story.voices)||[]).forEach(v=>a.push({t:subst(v.text),w:nameOf(v.who)}));(S.cfg.notes||[]).forEach(t=>a.push({t:subst(t),w:''}));return a}
+const DAILY_EXTRA=["今天也想见你。", "你在干嘛呀。", "吃饭了吗，别饿着。", "冷了就多穿一点。", "想牵你的手。", "今天有没有想我呀。", "下次去哪里玩呢。", "一起吃点好吃的吧。", "抱一下，充电。", "不开心就跟我说。", "你笑起来很好看。", "今天辛苦啦。", "早点睡，明天还要见你。", "我在呢。", "想和你一起发呆。", "你今天好可爱。", "有你在，我就很安心。", "等下一起走走吧。", "今天的你也很棒。", "想你了，就这一句。", "笨蛋，记得喝水。", "你说的话我都记得。", "今天也是喜欢你的一天。", "下雨了，记得带伞。", "想吃你做的饭。", "陪我看会儿剧嘛。", "我们的日子还长着呢。", "没事，有我在。", "今天也要好好吃饭。", "一起回家吧。", "你的小脾气我也喜欢。", "晚安，做个好梦。"];
+function dailyPool(){const a=[];((S.story&&S.story.voices)||[]).forEach(v=>a.push({t:subst(v.text),w:nameOf(v.who)}));(S.cfg.notes||[]).forEach(t=>a.push({t:subst(t),w:''}));DAILY_EXTRA.forEach(t=>a.push({t,w:''}));return a}
 let dlK=null;
 const nextBday=sp=>{const d=new Date(),t=todayStr(),yr=d.getFullYear();let k=yr+'-'+sp.md;if(k<t)k=(yr+1)+'-'+sp.md;return dayNum(k)-dayNum(t)};
 function coverPhoto(){const L=sortDates().filter(x=>(x.photos||[]).length),f=L.find(x=>x.date===S.cfg.since),d=f||L.pop();return d?d.photos[d.photos.length-1]:null}
@@ -129,9 +130,9 @@ function renderTop(){
   const bdc=bd&&h('div',{class:'us-bdcard',onclick:()=>showBirthday(bd)},h('span',{},'今天是 '+specialTitle(bd)),h('b',{},'打开 ›'));
   const pool=dailyPool();let note=null;
   if(pool.length){
-    if(dlK==null)dlK=dayNum(tdy)%pool.length;
+    dlK=Math.floor(Math.random()*pool.length);
     const t=h('div',{class:'dl-t'}),w=h('span',{class:'dl-w'}),show=()=>{const o=pool[dlK%pool.length];t.textContent=o.t;w.textContent=o.w?'— '+o.w:''};show();
-    note=h('div',{class:'dl',onclick:()=>{dlK++;t.style.opacity=0;setTimeout(()=>{show();t.style.opacity=1},220)}},h('div',{class:'dl-k'},'今日一句 · 轻点换一句'),t,w);
+    note=h('div',{class:'dl',onclick:()=>{let k;do{k=Math.floor(Math.random()*pool.length)}while(pool.length>1&&k%pool.length===dlK%pool.length);dlK=k;t.style.opacity=0;setTimeout(()=>{show();t.style.opacity=1},220)}},h('div',{class:'dl-k'},'今日一句 · 轻点换一句'),t,w);
   }
   const nd=S.dates.filter(d=>d.date<=tdy).length,cp=coverPhoto();
   const cnt=S.story?(S.story.chapters||[]).length:0;
