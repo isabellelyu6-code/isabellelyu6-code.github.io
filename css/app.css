@@ -541,3 +541,8 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .pvchip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));color:var(--ac);font-weight:600;flex:none}
 .pvchip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pvtx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.due.ok{color:var(--acc);font-weight:600}
+.todo.lg .chk i{border-radius:50%}
+.lgopt{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:14px;color:var(--mut)}
+.lgopt input{width:18px;height:18px;flex:none;accent-color:var(--acc)}

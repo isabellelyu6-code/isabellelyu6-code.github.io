@@ -30,7 +30,7 @@ function workMenu(w,cx,cy){const f=isFin(w);ctxMenu(cx,cy,[
   {icon:ICN.add,label:'复制成新的 DDL',act:()=>{const it={...structuredClone(w),id:uid(),status:S0};S.work.push(it);DB.put('work',it);renderWork();workModal(it)}},
   '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delUndo('work',w,w.task)}])}
 function planMenu(p,cx,cy){ctxMenu(cx,cy,[
-  {icon:p.done?ICN.undo:ICN.done,label:p.done?'标记为未完成':'完成',act:()=>{p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}},
+  {icon:p.done?ICN.undo:ICN.done,label:p.long?'打卡 / 取消打卡':p.done?'标记为未完成':'完成',act:()=>{if(p.long)return toggleCheck(p);p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}},
   {icon:ICN.edit,label:'编辑',act:()=>planModal(p)},
   {icon:ICN.copy,label:'复制文字',act:()=>copyText(p.text)},
   '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delUndo('plans',p,p.text)}])}

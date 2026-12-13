@@ -42,7 +42,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('#box,#auth'))return;const d=b.dataset;
   if(d.run){run(d.run);return}
   if(d.editsite){e.preventDefault();siteModal(S.sites.find(x=>x.id===d.editsite));return}
-  if(d.chk){const p=S.plans.find(x=>x.id===d.chk);if(p){p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}return}
+  if(d.chk){const p=S.plans.find(x=>x.id===d.chk);if(p){if(p.long){toggleCheck(p);return}p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}return}
   if(d.editplan){const p=S.plans.find(x=>x.id===d.editplan);if(p)planModal(p);return}
   if(d.inadd){inboxResolve(d.inadd,true);return}if(d.inno){inboxResolve(d.inno,false);return}
   if(d.wfold!==undefined){const bt=e.target.closest('[data-wfold]');toggleFold(d.wfold,bt.getAttribute('aria-expanded')==='true');return}
