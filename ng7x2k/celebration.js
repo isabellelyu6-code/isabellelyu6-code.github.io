@@ -238,8 +238,10 @@ function unbox(read=false,end=false){
       heading.textContent=sp.greeting||who+'，生日快乐！';hint.textContent='';
       /* 一步步来：先信，再相机，再小伙伴和键帽，最后是盒底的双人票 */
       const many=toys.length>2,gap=many?255:550;
-      const steps=[[mail],[camera]];if(many)steps.push(toys.slice(2));
-      const prompts=['先把信拆开。','再按一下相机。','点点小伙伴，把五个键帽都按亮。'];
+      const steps=[],prompts=[];
+      if(many){steps.push(toys.slice(2));prompts.push('点点小伙伴，把五个键帽都按亮。')}
+      steps.push([camera]);prompts.push('摁下相机试试。');
+      steps.push([mail]);prompts.push('最后，把信拆开。');
       const popIn=items=>items.forEach((item,i)=>later(()=>{
         item.hidden=false;
         if(many){
@@ -264,7 +266,7 @@ function unbox(read=false,end=false){
         const items=steps[stepNo];
         hint.textContent=prompts[stepNo];
         later(()=>{popIn(items);later(()=>nudge(items,true),items.length*gap+500)},stepNo?150:340);
-        if(stepNo===2)later(()=>{if(stepNo===2)advance()},45000)
+        if(many&&stepNo===0){const me=stepNo;later(()=>{if(stepNo===me)advance()},45000)}
       };
       advance()
     },tag('back'),tag('front',tag('tag','For '+who)),tag('lid',tag('loop'),tag('knot')));

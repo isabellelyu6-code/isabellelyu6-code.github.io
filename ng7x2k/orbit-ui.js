@@ -144,12 +144,7 @@ function renderTop(){
   const sd=S.cfg.since?S.cfg.since.slice(2).replace(/-/g,'.'):'';
   const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.setProperty('--ph','url('+u+')')}}).catch(()=>{});
   const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
-  const quick=h('div',{class:'us-quick'},
-    h('a',{class:'button',href:'#',onclick:tap(randomMem)},h('i',{class:'f7-icons'},'shuffle'),'随机一天'),
-    h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_rectangle'),'点点回忆'),
-    h('a',{class:'button',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片'));
-  quick.prepend(h("a",{class:"button cake-entry",href:"#",onclick:tap(()=>openBirthdayEditor(0,false))},h("i",{class:"f7-icons"},"gift"),"生日"));
-  top.replaceChildren(...[hero,bdc,cd,note,story,quick].filter(Boolean));
+  top.replaceChildren(...[hero,bdc,cd,note,story].filter(Boolean));
 }
 /* save in the background: the screen updates at once; if the cloud write fails twice, roll back and say so */
 async function bgPut(kind,o,undo){
@@ -202,7 +197,7 @@ function renderAlbum(){
   if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
   m.replaceChildren(
     h('div',{class:'block-title'},ids.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum()}},albumMode==='all'?'☆ 收藏':'全部')),
-    h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'批量导入')),
+    h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片')),
     (()=>{const shown=ids.map((id,i)=>i).filter(i=>albumMode==='all'||CardBack.find(ids[i])?.star);
         if(!shown.length)return h('div',{class:'block'},'打开照片 → 翻面 → 收藏并保存');
         const filtered=shown.map(i=>ids[i]),labels=shown.map(i=>caps[i]);
