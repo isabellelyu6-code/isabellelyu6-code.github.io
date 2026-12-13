@@ -2,7 +2,7 @@
 /* story: 「一路走来」 cinematic scroll view. Data = S.story (encrypted record, imported from a private JSON file; never stored in the repo).
    Text tokens: {{ME}} = first person's name, {{TA}} = second person's name. */
 /* 制作阶段：STORY_EDIT=true 时，故事页每一页都能编辑文字、换主题、增删章节、插入图片。做完把它改成 false 即可全部关掉。 */
-const STORY_EDIT=true;
+const STORY_EDIT=!VIEW;
 const THEMES={dusk:['#3b1f6b','#0e0b1c','#b98bff'],rose:['#6b1f4d','#170a1a','#ff5c93'],snow:['#1d3b63','#0a1020','#9fd8ff'],night:['#12204f','#05060f','#6f8cff'],spring:['#1f5a46','#0a1612','#9be07a'],sakura:['#7a2a55','#1a0b17','#ffb3d1'],warm:['#6b3a14','#160d08','#ffc470'],sky:['#1b4a78','#081420','#7fd0ff'],london:['#3a2a55','#0f0a18','#ff8fb1'],gold:['#6b4f14','#160f05','#ffd98a'],aurora:['#0b4a45','#04080f','#3dffb0']};
 // Schedule only the visible film, and only while it's actually moving.
 function watchFilm(page,signal){

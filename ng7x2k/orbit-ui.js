@@ -8,12 +8,24 @@ const render=()=>UI.render();
 const list=(...li)=>h('div',{class:'list list-strong-ios list-outline-ios inset'},h('ul',{},li.flat().filter(Boolean)));
 const row=(label,input,sel)=>h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-title item-label'},label),h('div',{class:'item-input-wrap'+(sel?' input-dropdown-wrap':'')},input)));
 const foot=t=>h('div',{class:'block-footer'},t);
+/* 纯享模式：编辑窗口变成只读，去掉保存、删除、添加这类按钮 */
+function lockView(el){
+  const bad=/^(保存|删除|取消|清除|＋|添加|导入|批量|确定删除|拆开|写好|发送|存好|完成)/;
+  const sweep=()=>{
+    el.querySelectorAll('input,textarea,select').forEach(n=>{n.readOnly=true;if(n.tagName==='SELECT'||n.type==='file'||n.type==='checkbox')n.disabled=true});
+    el.querySelectorAll('a,button,label').forEach(n=>{if(n.closest('.navbar .left'))return;const t=(n.textContent||'').trim();if(t&&bad.test(t)&&!n.classList.contains('popup-close'))n.style.display='none'});
+    const r=el.querySelector('.navbar .right');if(r&&!r.querySelector('.popup-close')){r.replaceChildren(h('a',{class:'link popup-close',href:'#'},'关闭'))}
+    const l=el.querySelector('.navbar .left .popup-close');if(l)l.textContent='关闭';
+  };
+  sweep();new MutationObserver(sweep).observe(el,{childList:true,subtree:true});
+}
 function popup({title,body,right,cls,left}){
   const el=h('div',{class:'popup popup-tablet-fullscreen '+(cls||'')},h('div',{class:'page'},
     h('div',{class:'navbar'},h('div',{class:'navbar-bg'}),h('div',{class:'navbar-inner'},
       h('div',{class:'left'},left||h('a',{class:'link popup-close',href:'#'},'取消')),
       h('div',{class:'title'},title),h('div',{class:'right'},right||null))),
     h('div',{class:'page-content'},body)));
+  if(VIEW&&!/\bst\b|nest-pop/.test(cls||''))lockView(el);
   $('#app').append(el);
   const p=app.popup.create({el,on:{closed(){try{p.destroy()}catch(e){}el.remove()}}});p.open();return p;
 }
@@ -307,6 +319,9 @@ function openSettings(first){
   const q=c=>p.el.querySelector(c),titleEl=q('.navbar .title'),leftEl=q('.navbar .left'),rightEl=q('.navbar .right'),pc=q('.page-content');
   const group=(t,...k)=>[t&&h('div',{class:'st-h'},t),...k].filter(Boolean);
   const box=(...li)=>h('div',{class:'list inset st-list'},h('ul',{},...li));
+  const item_mode=()=>group('模式',box(item(VIEW?'eye':'pencil','当前：'+(VIEW?'纯享模式':'编辑模式'),VIEW?'只能看，不能改。点这里切换到编辑':'可以编辑。点这里切换到纯享（只看，不能改）',()=>{
+    app.dialog.confirm(VIEW?'切换到编辑模式？之后这台设备可以修改所有内容。':'切换到纯享模式？这台设备将只能浏览，不能修改任何内容，设置里也只留下必要的几项。',VIEW?'编辑模式':'纯享模式',()=>setMode(VIEW?'edit':'view'))
+  }))).flat();
   const show=(t,kids,back)=>{titleEl.textContent=t;
     leftEl.replaceChildren(back?h('a',{class:'link',href:'#',onclick:tap(async()=>{if(await safe())hub()})},'‹ 设置'):h('span'));
     rightEl.replaceChildren(back?h('span'):done);
@@ -326,12 +341,14 @@ function openSettings(first){
     if(live.value&&live.value<=tdy)bits.push('住在一起第 '+(dayNum(tdy)-dayNum(live.value)+1)+' 天');
     show('设置',[
       h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',ndImg('heart',30,'inl'),n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
-      ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
-      ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('doc_text','导出文字（明文）','只含文字，不含照片，用来检查措辞',exportText),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
-      ...group('这台设备',box(item('square_grid_2x2','更多功能','互动、愿望和礼物准备室',()=>{p.close();setTimeout(()=>Nest.open(),380)}),item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
-        show('加密备份',[archivePanel()],true);
-        leftEl.replaceChildren(h('a',{class:'link',href:'#',onclick:tap(hub)},'‹ 设置'));
-      }),item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
+      ...item_mode(),
+      ...(VIEW?[]:[
+        ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
+        ...group('内容',box(item('book',S.story?'重新导入回忆录':'导入回忆录',null,importStory),item('envelope','导入信件',null,go(importLetters)),item('photo_on_rectangle','整理照片',null,pgPhoto))),
+        ...group('备份',box(item('tray_arrow_down','导出备份','全部文字、照片和网站文件',()=>{show('导出备份',exportBackupPage(),true)}))),
+        ...group('更多',box(item('square_grid_2x2','更多功能','纸条、问答、愿望、时间胶囊',()=>{p.close();setTimeout(()=>Nest.open(),380)})))
+      ]),
+      ...group('这台设备',box(item('airplane','为离线做准备','存到这台设备里，飞机上也能看',go(prepOffline)),item('music_note','背景音乐',null,openMusicSheet,'',Music.mode()==='off'?'关':'开'))),
       h('div',{class:'list inset st-list st-out'},h('ul',{},item('square_arrow_right','退出登录',null,go(logout),'st-red'))),mascotFoot({faint:1,w:46})]);
   }
   if(first){hub();pgWe();pc.querySelector('.st-body').prepend(foot('先填上名字和日子，点左上角「设置」返回，再点「完成」。'))}else hub();

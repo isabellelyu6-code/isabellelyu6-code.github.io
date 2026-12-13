@@ -388,3 +388,14 @@
 /* 保留你输入的空格和换行 */
 #story .ln,#story .q .t,#story .leaf p,#story h2,#bday .bx-message,#bday .bx-detail,#bday .bx-detail *,#bday [class*=note],#bday .bd-h,.dl-t,.us-card .txt,.lv-body p,.er-x{white-space:pre-wrap}
 #story .mc-n{white-space:pre}
+
+/* 纯享模式：藏起所有编辑入口 */
+.view-mode #btnAdd,.view-mode .edbar,.view-mode .us-pv i,.view-mode .edit-only{display:none!important}
+.view-mode .popup:not(.st):not(.nest-pop) input,.view-mode .popup:not(.st):not(.nest-pop) textarea,.view-mode .popup:not(.st):not(.nest-pop) select{pointer-events:none}
+/* 登录页：iPad / 电脑上居中 */
+#lock .login-screen-content{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;box-sizing:border-box}
+#lock .login-screen-content>*{width:100%;max-width:420px;box-sizing:border-box}
+#lock .us-lock-heart{display:flex;justify-content:center}
+#lock .login-screen-content>*{flex:none}
+#lock .login-screen-content>.us-lock-heart{margin-bottom:18px;height:auto}
+#lock .login-screen-content>.lock-hint{text-align:center;margin:0 0 16px}

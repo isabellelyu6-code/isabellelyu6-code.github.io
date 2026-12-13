@@ -1,4 +1,8 @@
 'use strict';
+/* 纯享/编辑模式：只存在这台设备上。网址带 ?mode=view 或 ?mode=edit 也会切换并记住 */
+const VIEW=(()=>{try{const q=new URLSearchParams(location.search).get('mode');if(q==='view'||q==='edit')localStorage.setItem('orbit-mode',q);return localStorage.getItem('orbit-mode')==='view'}catch(e){return false}})();
+document.documentElement.classList.toggle('view-mode',VIEW);
+function setMode(m){try{localStorage.setItem('orbit-mode',m)}catch(e){}location.href=location.pathname+'?mode='+m}
 /* core: config, helpers, crypto, cloud store, login, data. No UI code here except through hooks (UI.*). */
 const SUPABASE_URL='https://naedsprhisphrqmduaap.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hZWRzcHJoaXNwaHJxbWR1YWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzgwMTYsImV4cCI6MjExMTExNDAxNn0.BrNZN9tHjJNo58ppGJoTaxKv_sqzEzA2wu4sxJ6iJ5o';
@@ -59,6 +63,7 @@ async function loadSupabase(){
 const T=()=>sb.from('records');
 const chk=r=>{if(r.error)throw r.error;return r.data};
 async function allowSave(){
+ if(VIEW)throw Error('纯享模式下不能修改，到设置里切换成编辑模式');
  if(isOff()||!sb||Store.offline||Store.bad||!Store.ready)throw Error('当前只读，联网同步成功后再保存');
  const session=(await sb.auth.getSession()).data.session;
  if(!session||session.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙');

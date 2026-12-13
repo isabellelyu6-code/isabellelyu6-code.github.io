@@ -50,14 +50,14 @@ const Nest=(()=>{
   const welcome=Number(localStorage.getItem('orbit-last')||Date.now())<Date.now()-3*86400000;
   const buddy=h('div',{class:'buddy'+(night?' nap':'')+(rain?' rain':'')+(winter?' winter':'')},pair(),
    welcome?p('好久不见，给你留了个位置。'):null);
-  const menu=[['room','冰箱上的纸条','想念、心情与睡前留言'],['ask','今天，想问你','交换彼此的答案'],['wish','想一起做的事','许愿和兑现'],['caps','时间胶囊','留给未来的两个人'],['year','这一年','翻开年度回忆'],['studio','礼物准备室','编辑开场与预演'],['tools','保管箱','离线、同步与回收站']];
+  const menu=[['room','冰箱上的纸条','想念、心情与睡前留言'],['ask','今天，想问你','交换彼此的答案'],['wish','想一起做的事','许愿和兑现'],['caps','时间胶囊','留给未来的两个人'],['year','这一年','翻开年度回忆'],['studio','给他的开场白','第一次打开时看到的话和照片'],['tools','保管箱','离线检查和最近删除']];
   return [h('div',{class:'sky'+(night?' night':hours>=17?' evening':'')},small(today().replaceAll('-','  /  ')),el('h1',night?'晚安，回家啦':hours<11?'早安，今天也在一起':hours<17?'午后好，欢迎回家':'傍晚好，慢慢来'),buddy,p(days?'在一起的第 '+days+' 天':nameOf(0)+'  &  '+nameOf(1)),live&&live<=today()?small('一起住了 '+(dayNum(today())-dayNum(live)+1)+' 天'):null,next?p(next[0]?'离'+next[1]+'还有 '+next[0]+' 天':'今天是'+next[1]):null),
-   !Store.ready||Store.offline?paper('当前只读 · 暂停编辑，保留本机内容'):null,
+   !Store.ready||Store.offline?paper('现在没连上网，只能看，不能改'):null,
    studio.dual?paper('正在以 '+nameOf(me())+' 的身份查看',btn('切换身份',()=>{localStorage.setItem('orbit-seat',String(1-me()));draw()})):null,
    note?paper(small(nameOf(note.who)+' 留下的纸条'),p(note.text)):null,
    x?paper(picture(x.id),small(same.includes(x)?'去年今日':'偶然翻到这一页'),title(x.cap||x.day),btn('换一张',()=>go('main','shuffle')),btn('翻开故事',()=>leave(()=>S.story?openStory():openSettings()))):null,
    h('div',{class:'navgrid'},menu.map(([k,t,d])=>btn([t,small(d)],()=>go(k)))),
-   small(studio.dual?'双人模式 · 共用一个账号':'准备中 · 双人入口尚未开启')];
+   studio.dual?small('双人模式 · 共用一个账号'):null];
  }
  function studio(){
   const cfg=arg?.preview?arg:get('studio')||{},msg=memo('第一眼想让他看到的话',cfg.text||''),pick=choosePhoto(cfg.photo),song=field('结尾的一句话',cfg.end||'');
@@ -135,7 +135,7 @@ const Nest=(()=>{
   const ids=new Set(allPhotos().map(a=>a.id));for(const x of [...S.letters,...S.home])if(x.photo)ids.add(x.photo);for(const c of S.story?.chapters||[])for(const i of c.imgs||[])ids.add(i);
   Promise.all([Cache.keys('th'),Cache.keys('ph')]).then(([sm,big])=>{status.textContent='照片 '+ids.size+' 张 · 缺大图 '+[...ids].filter(i=>!big.has(i)).length+' · 缺缩略图 '+[...ids].filter(i=>!sm.has(i)).length});
   const verify=async()=>{let missing=0,i=0;for(const id of ids){for(const k of ['ph','th']){try{const row=await Cache.get(k,id);if(!row||!(await open_(KEY,row)).length)missing++}catch{missing++}}status.textContent='本机核对 '+(++i)+' / '+ids.size+' · 缺失或无法解密 '+missing;if(!status.isConnected)break}};
-  return [title('保管箱'),small('建议定期导出加密副本。回收站中的照片仍占用云端空间。'),paper(small(Store.ready&&!Store.offline&&!isOff()?'已连接 · 独立账号':'当前只读'),status,btn('核验离线照片',verify),btn('为离线做准备',prepOffline),btn('设置与加密备份',()=>leave(()=>openSettings()))),
+  return [title('保管箱'),small('建议隔一阵到「设置 → 导出备份」存一份。回收站里的照片仍占用云端空间。'),paper(small(Store.ready&&!Store.offline&&!isOff()?'已连接 · 独立账号':'当前只读'),status,btn('核验离线照片',verify),btn('为离线做准备',prepOffline),btn('设置与加密备份',()=>leave(()=>openSettings()))),
    title('最近删除'),p('保留新版删除的回忆、约会和信件。恢复时会生成新条目。'),
    ...all('trash').map(x=>paper(small(ymd(new Date(x.at))),p(x.record.title||'未命名'),btn('恢复',async()=>{
      const record={...x.record,id:'restored-'+x.id};
