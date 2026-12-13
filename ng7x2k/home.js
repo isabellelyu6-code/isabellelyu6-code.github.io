@@ -50,7 +50,7 @@ const Nest=(()=>{
   const welcome=Number(localStorage.getItem('orbit-last')||Date.now())<Date.now()-3*86400000;
   const buddy=h('div',{class:'buddy'+(night?' nap':'')+(rain?' rain':'')+(winter?' winter':'')},pair(),
    welcome?p('好久不见，给你留了个位置。'):null);
-  const menu=[['room','冰箱上的纸条','想念、心情与睡前留言'],['ask','今天，想问你','交换彼此的答案'],['wish','想一起做的事','许愿和兑现'],['caps','时间胶囊','留给未来的两个人'],['year','这一年','翻开年度回忆'],['studio','给他的开场白','第一次打开时看到的话和照片'],['tools','保管箱','离线检查和最近删除']];
+  const menu=[['room','冰箱上的纸条','想念、心情与睡前留言'],['ask','今天，想问你','交换彼此的答案'],['wish','想一起做的事','许愿和兑现'],['caps','时间胶囊','留给未来的两个人'],['year','这一年','翻开年度回忆'],['studio','给他的开场白','第一次打开时看到的话和照片'],['tools','最近删除','误删的东西在这里找回']];
   return [h('div',{class:'sky'+(night?' night':hours>=17?' evening':'')},small(today().replaceAll('-','  /  ')),el('h1',night?'晚安，回家啦':hours<11?'早安，今天也在一起':hours<17?'午后好，欢迎回家':'傍晚好，慢慢来'),buddy,p(days?'在一起的第 '+days+' 天':nameOf(0)+'  &  '+nameOf(1)),live&&live<=today()?small('一起住了 '+(dayNum(today())-dayNum(live)+1)+' 天'):null,next?p(next[0]?'离'+next[1]+'还有 '+next[0]+' 天':'今天是'+next[1]):null),
    !Store.ready||Store.offline?paper('现在没连上网，只能看，不能改'):null,
    studio.dual?paper('正在以 '+nameOf(me())+' 的身份查看',btn('切换身份',()=>{localStorage.setItem('orbit-seat',String(1-me()));draw()})):null,

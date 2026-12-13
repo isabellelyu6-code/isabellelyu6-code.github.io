@@ -12,12 +12,12 @@ const foot=t=>h('div',{class:'block-footer'},t);
 function lockView(el){
   const bad=/保存|删除|取消|清除|＋|添加|导入|批量|写好|发送|存好|完成|编辑/;
   const sweep=()=>{
-    el.querySelectorAll('input,textarea,select').forEach(n=>{n.readOnly=true;if(n.tagName==='SELECT'||n.type==='file'||n.type==='checkbox')n.disabled=true});
-    el.querySelectorAll('a,button,label').forEach(n=>{if(n.closest('.navbar .left'))return;const t=(n.textContent||'').trim();if(t&&t.length<=40&&bad.test(t)&&!n.classList.contains('popup-close'))n.style.display='none'});
+    el.querySelectorAll('input,textarea,select').forEach(n=>{if(!n.readOnly)n.readOnly=true;if((n.tagName==='SELECT'||n.type==='file'||n.type==='checkbox')&&!n.disabled)n.disabled=true});
+    el.querySelectorAll('a,button,label').forEach(n=>{if(n.closest('.navbar .left'))return;const t=(n.textContent||'').trim();if(t&&t.length<=40&&bad.test(t)&&!n.classList.contains('popup-close')&&n.style.display!=='none')n.style.display='none'});
     const r=el.querySelector('.navbar .right');if(r&&!r.querySelector('.popup-close')){r.replaceChildren(h('a',{class:'link popup-close',href:'#'},'关闭'))}
-    const l=el.querySelector('.navbar .left .popup-close');if(l)l.textContent='关闭';
+    const l=el.querySelector('.navbar .left .popup-close');if(l&&l.textContent!=='关闭')l.textContent='关闭';
   };
-  sweep();new MutationObserver(sweep).observe(el,{childList:true,subtree:true});
+  let q=0;sweep();new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;sweep()})}).observe(el,{childList:true,subtree:true});
 }
 function popup({title,body,right,cls,left}){
   const el=h('div',{class:'popup popup-tablet-fullscreen '+(cls||'')},h('div',{class:'page'},
@@ -45,11 +45,6 @@ function openLB(ids,start,caps){
   const el=h('div',{class:'popup us-viewer popup-tablet-fullscreen'},h('div',{class:'swiper'},h('div',{class:'swiper-wrapper'},slidesEl),pg),cap,h('a',{class:'us-vx popup-close',href:'#'},h('i',{class:'f7-icons'},'xmark')));
   $('#app').append(el);
   let activeIndex=start;
-  const origin=h('button',{class:'origin-open',onclick:()=>{
-    const id=ids[activeIndex],record=[...S.mem,...S.dates].find(x=>x.photos?.includes(id));
-    if(!record)return toast('没有关联记录');
-    p.close();setTimeout(()=>S.dates.includes(record)?openDate(record):openMem(record),420)
-  }},'查看原记录');el.append(origin);
   const flip=h('button',{class:'back-switch',onclick:()=>CardBack.open(ids[activeIndex])},'翻面');el.append(flip);
   const load=i=>{activeIndex=i;flip.textContent=CardBack.find(ids[i])?.star?'★ 翻面':'翻面';for(const j of [i-3,i+3])if(imgs[j]){imgs[j].removeAttribute('src');delete imgs[j].dataset.l;delete imgs[j].dataset.f}
   for(const k of [i-1,i,i+1]){if(k<0||k>=ids.length||imgs[k].dataset.l)continue;imgs[k].dataset.l='1';fetchPhoto('th',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2&&!imgs[k].dataset.f)imgs[k].src=u}).catch(()=>{});fetchPhoto('ph',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2){imgs[k].dataset.f='1';imgs[k].src=u}}).catch(()=>{})}};
@@ -334,7 +329,7 @@ function openSettings(first){
       item('rectangle_stack','合并住在一起以来的照片','不再按天分开',go(mergeLive)),
       item('eye_slash','不想显示的标题','有照片的约会只让照片说话',go(hideTitles)),
       item('photo_on_rectangle','还没有照片的约会','点进去补照片',go(noPhotoDates)))),
-    foot('批量放照片请在「相册」里点「批量导入」。')],true);
+    foot('批量放照片请在「相册」里点「导入照片」。')],true);
   let hc=0,hct=0;
   function hub(){
     const nm=nameOf(0)+' ♡ '+nameOf(1),tdy=todayStr(),bits=[];
@@ -345,7 +340,7 @@ function openSettings(first){
       ...item_mode(),
       ...(VIEW?[]:[
         ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
-        ...group('内容',box(item('book',S.story?'重新导入回忆录':'导入回忆录',null,importStory),item('envelope','导入信件',null,go(importLetters)),item('photo_on_rectangle','整理照片',null,pgPhoto))),
+        ...group('内容',box(item('book',S.story?'重新导入回忆录':'导入回忆录',null,importStory),item('envelope','导入信件',null,go(importLetters)),item('photo_on_rectangle','整理照片',null,pgPhoto),item('doc_on_doc','约会去重','合并重复的约会记录',go(dedupeDates)))),
         ...group('备份',box(item('tray_arrow_down','导出备份','全部文字、照片和网站文件',()=>{show('导出备份',exportBackupPage(),true)}))),
         ...group('更多',box(item('square_grid_2x2','更多功能','纸条、问答、愿望、时间胶囊',()=>{p.close();setTimeout(()=>Nest.open(),380)})))
       ]),
