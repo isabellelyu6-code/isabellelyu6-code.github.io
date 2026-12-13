@@ -385,3 +385,6 @@
 .bx-polaroid{width:min(52%,170px);padding:8px 8px 12px;margin:10px auto;font-size:13px}
 .bx-polaroid .bx-stamp{font-size:12px;text-align:center;margin-top:2px}
 .bx-polaroid .bx-quote{padding:12px 4px;font-size:13px;max-height:18vh}
+/* 保留你输入的空格和换行 */
+#story .ln,#story .q .t,#story .leaf p,#story h2,#bday .bx-message,#bday .bx-detail,#bday .bx-detail *,#bday [class*=note],#bday .bd-h,.dl-t,.us-card .txt,.lv-body p,.er-x{white-space:pre-wrap}
+#story .mc-n{white-space:pre}
