@@ -399,7 +399,7 @@ function openChPhoto(c,ids,at,onNote){
     fetchPhoto('th',id).then(t=>{if(pn.id===id&&t&&!pn.full)pn.im.src=t}).catch(()=>{});
     pn.full=false;fetchPhoto('ph',id).then(u=>{if(pn.id===id&&u){pn.full=true;pn.im.src=u}}).catch(()=>{})};
   const place=(x,anim)=>{track.style.transition=anim?'transform .3s cubic-bezier(.22,.8,.3,1)':'none';track.style.transform='translate3d(calc(-100% + '+x+'px),0,0)'};
-  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=(c.notes||{})[ids[i]]||'';if(VIEW){ta.readOnly=true;ta.hidden=!ta.value}fill(P[1],ids[i]);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
+  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=(c.notes||{})[ids[i]]||'';if(VIEW){ta.readOnly=true;const d=ta.value?'':'none';ta.style.display=d;if(ta.parentElement)ta.parentElement.style.display=d}fill(P[1],ids[i]);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
   const go=d=>{
     if(busy||N<2)return;busy=true;save();place(d>0?-track.clientWidth:track.clientWidth,true);
     setTimeout(()=>{

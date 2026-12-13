@@ -735,7 +735,7 @@ const CardBack=(()=>{
     h('footer',{},button('清除笔迹',()=>{ink='';ctx.clearRect(0,0,800,220)}),mic),sound,state,h('footer',{},button('翻回正面',cancel),save)));
    box.addEventListener('click',e=>e.stopPropagation());document.addEventListener('keydown',key,true);document.body.append(box);
    if(VIEW){/* 纯享：只能看背面的字、手写和语音 */
-     note.readOnly=true;canvas.style.pointerEvents='none';if(!ink)canvas.hidden=true;if(!(prev.text??fallback))note.hidden=true;if(!voice)sound.hidden=true;
+     note.readOnly=true;canvas.style.pointerEvents='none';if(!ink)canvas.style.display='none';if(!(prev.text??fallback))note.style.display='none';if(!voice)sound.style.display='none';
      box.querySelectorAll('button').forEach(b=>{if(!/翻回正面/.test(b.textContent))b.style.display='none'});
      }
  }
