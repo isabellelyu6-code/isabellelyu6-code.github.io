@@ -80,7 +80,8 @@ const Backup=(()=>{
     return out;
   }
 
-  async function run(progress){
+  async function run(progress,opt){
+    opt=Object.assign({text:true,site:true,photos:true},opt||{});
     if(!KEY)throw Error('请先登录');
     const stamp=new Date(),tag=stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate());
     const files=[];
@@ -91,10 +92,10 @@ const Backup=(()=>{
       {name:'文字/data.json',data:txt(JSON.stringify(strip({exportedAt:stamp.toISOString(),cfg:S.cfg,story:S.story,letters:S.letters,memories:S.mem,dates:S.dates,home:S.home}),null,1))},
       {name:'说明.txt',data:txt('我们的小宇宙 · 完整备份\n\n文字/读这个.txt   所有文字，直接用记事本或备忘录打开\n文字/data.json    同样的内容，程序读取用\n照片/             所有照片原图，文件名以拍摄日期开头（分成几个包的话，每包里都有照片文件夹）\n网站/             整个网站的文件（页面、样式、脚本、图片、字体），可以原样放到任何静态主机上\n\n照片和文字原本加密存在云端；这份备份是已经解开的，请妥善保管。\n')}
     ];
-    const site=await siteFiles(n=>progress('保存网站文件 '+n));
-    files.push({name:'我们的小宇宙-备份'+tag+'-文字和网站.zip',blob:zip([...text,...site])});
+    if(opt.text)files.push({name:'我们的小宇宙-备份'+tag+'-文字.zip',blob:zip(text)});
+    if(opt.site){const site=await siteFiles(n=>progress('保存网站文件 '+n));files.push({name:'我们的小宇宙-备份'+tag+'-界面和网站文件.zip',blob:zip(site)})}
     /* 2. 照片，每包不超过 ~120MB */
-    const ids=photoIds(),LIM=120*1048576;let part=[],size=0,k=1,done=0,fail=0;
+    const ids=opt.photos?photoIds():[],LIM=120*1048576;let part=[],size=0,k=1,done=0,fail=0;
     const flush=()=>{if(part.length){files.push({name:'我们的小宇宙-备份'+tag+'-照片'+k+'.zip',blob:zip(part)});k++;part=[];size=0}};
     for(const {id,day} of ids){
       try{
@@ -113,14 +114,17 @@ const Backup=(()=>{
 })();
 
 function exportBackupPage(){
-  const state=h('div',{style:'white-space:pre-wrap;line-height:1.8;margin:14px 0;overflow-wrap:anywhere'},'点下面的按钮开始。照片多的话要几分钟，请保持屏幕常亮、别切走。');
+  const state=h('div',{style:'white-space:pre-wrap;line-height:1.8;margin:14px 0;overflow-wrap:anywhere'},'选好要导出的内容，点开始。照片多的话要几分钟，请保持屏幕常亮、别切走。');
   const out=h('div'),go=h('button',{type:'button',class:'button button-fill',style:'height:46px;margin:10px 0'},'开始导出');
+  const opts={text:true,site:true,photos:true};
+  const chk=(k,t,d)=>{const cb=h('input',{type:'checkbox'});cb.checked=true;cb.onchange=()=>{opts[k]=cb.checked};return h('label',{style:'display:flex;gap:10px;align-items:flex-start;padding:10px 0'},cb,h('span',{},h('b',{},t),h('br'),h('span',{style:'font-size:13px;opacity:.65'},d)))};
   const blobs=[];
   go.onclick=async()=>{
+    if(!opts.text&&!opts.site&&!opts.photos){state.textContent='至少选一项。';return}
     go.disabled=true;out.replaceChildren();
     try{
-      const r=await Backup.run(t=>state.textContent=t);
-      state.textContent='好了：共 '+r.files.length+' 个文件，'+r.total+' 张照片'+(r.fail?'，其中 '+r.fail+' 张没读出来（可以联网后再导一次）':'')+'。\n每个文件都点一下，选「存储到文件」。';
+      const r=await Backup.run(t=>state.textContent=t,opts);
+      state.textContent='好了：共 '+r.files.length+' 个文件'+(opts.photos?'，'+r.total+' 张照片':'')+(r.fail?'，其中 '+r.fail+' 张没读出来（可以联网后再导一次）':'')+'。\n每个文件都点一下，选「存储到文件」。';
       for(const f of r.files){
         const url=URL.createObjectURL(f.blob);blobs.push(url);
         const mb=(f.blob.size/1048576).toFixed(1)+' MB';
@@ -135,5 +139,9 @@ function exportBackupPage(){
     }catch(e){state.textContent='没有完成：'+(e.message||e)}
     finally{go.disabled=false;go.textContent='再导出一次'}
   };
-  return [h('div',{class:'st-h'},'导出备份'),h('div',{class:'block'},h('p',{},'会生成几个普通的 zip：'),h('p',{style:'margin-left:1em'},'· 全部文字（有一份能直接读的 txt）'),h('p',{style:'margin-left:1em'},'· 所有照片原图'),h('p',{style:'margin-left:1em'},'· 整个网站的文件（页面、样式、图片、字体）'),state,go,out)];
+  return [h('div',{class:'st-h'},'导出备份'),h('div',{class:'block'},
+    chk('text','全部文字','信、回忆、约会、回忆录、纸条，有一份能直接读的 txt 和一份 json'),
+    chk('site','全部界面','整个网站的页面、样式、字体和图片文件'),
+    chk('photos','全部照片','所有原图，太多会自动分成几个包'),
+    state,go,out)];
 }
