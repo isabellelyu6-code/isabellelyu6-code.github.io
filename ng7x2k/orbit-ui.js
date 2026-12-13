@@ -742,7 +742,7 @@ const CardBack=(()=>{
    if(VIEW){/* 纯享：只能看背面的字、手写和语音 */
      note.readOnly=true;canvas.style.pointerEvents='none';if(!ink)canvas.hidden=true;if(!(prev.text??fallback))note.hidden=true;if(!voice)sound.hidden=true;
      box.querySelectorAll('button').forEach(b=>{if(!/翻回正面/.test(b.textContent))b.style.display='none'});
-     if(!(prev.text??fallback)&&!ink&&!voice)state.textContent='这张照片的背面还没有留言'}
+     }
  }
  return {open,find}
 })();

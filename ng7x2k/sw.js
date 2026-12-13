@@ -45,7 +45,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{
     const c=await caches.open(CACHE);
     if(isDoc){
-      try{const n=await Promise.race([fetch(r,{cache:'no-store'}),new Promise((_,no)=>setTimeout(()=>no(),4000))]);if(n&&n.ok&&r.mode==='navigate')c.put(ROOT+'index.html',n.clone());return n}
+      try{const n=await Promise.race([fetch(r,{cache:'no-store'}),new Promise((_,no)=>setTimeout(()=>no(),2000))]);if(n&&n.ok&&r.mode==='navigate')c.put(ROOT+'index.html',n.clone());return n}
       catch(err){return (await c.match(ROOT+'index.html'))||(await c.match(ROOT))||Response.error()}
     }
     const hit=await c.match(r);if(hit)return hit;
