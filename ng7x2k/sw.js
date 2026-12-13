@@ -15,12 +15,23 @@ async function precache(){
   }
   urls.add(new URL('../vendor/supabase.js',ROOT).href);['mascot','nd-idle','nd-heart','nd-angel'].forEach(n=>urls.add(new URL('img/'+(n==='mascot'?n:n)+'.png',ROOT).href));['mashiro-t','talulah-t'].forEach(n=>urls.add(new URL(n+'.png',ROOT).href));
   const css=[...urls].filter(u=>/\.css(\?|$)/.test(u));
-  for(const u of urls)try{await c.add(u)}catch(e){}
+  /* 字体、图片、框架这类基本不会变的文件：直接从上一版缓存里拿，不重新下载 */
+  const STATIC=/\.(woff2?|png|jpe?g|webp|svg|ico|mp3)(\?|$)|\/vendor\//;
+  const olds=[];for(const k of await caches.keys())if(k.startsWith('us-shell-')&&k!==CACHE)olds.push(await caches.open(k));
+  async function grab(u){
+    if(await c.match(u))return;
+    if(STATIC.test(u))for(const o of olds){const hit=await o.match(u,{ignoreSearch:true});if(hit){await c.put(u,hit);return}}
+    try{await c.add(u)}catch(e){}
+  }
+  async function pool(list,fn,n=8){const q=[...list];await Promise.all(Array.from({length:n},async()=>{while(q.length)await fn(q.shift())}))}
+  await pool(urls,grab);
+  const sub=new Set();
   for(const u of css){
     try{const t=await (await c.match(u)).text();
-      for(const m of t.matchAll(/url\(["']?([^)"']+)["']?\)/g)){if(/^data:/.test(m[1]))continue;const f=new URL(m[1],u);if(f.origin===location.origin)try{await c.add(f.href)}catch(e){}}
+      for(const m of t.matchAll(/url\(["']?([^)"']+)["']?\)/g)){if(/^data:/.test(m[1]))continue;const f=new URL(m[1],u);if(f.origin===location.origin)sub.add(f.href)}
     }catch(e){}
   }
+  await pool(sub,grab);
 }
 self.addEventListener('install',e=>{e.waitUntil(precache().then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
