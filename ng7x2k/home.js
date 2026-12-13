@@ -49,10 +49,10 @@ const Nest=(()=>{
   const winter=today().slice(5,7)==='12',rain=studio.weather==='rain';
   const welcome=Number(localStorage.getItem('orbit-last')||Date.now())<Date.now()-3*86400000;
   const buddy=h('div',{class:'buddy'+(night?' nap':'')+(rain?' rain':'')+(winter?' winter':'')},pair(),
-   welcome?p('好久不见，给你留了个位置。'):null);
+   welcome?p('好久不见 给你留了个位置'):null);
   const menu=[['room','冰箱上的纸条','想念、心情与睡前留言'],['ask','今天，想问你','交换彼此的答案'],['wish','想一起做的事','许愿和兑现'],['caps','时间胶囊','留给未来的两个人'],['year','这一年','翻开年度回忆'],['studio','给他的开场白','第一次打开时看到的话和照片'],['tools','最近删除','误删的东西在这里找回']];
-  return [h('div',{class:'sky'+(night?' night':hours>=17?' evening':'')},small(today().replaceAll('-','  /  ')),el('h1',night?'晚安，回家啦':hours<11?'早安，今天也在一起':hours<17?'午后好，欢迎回家':'傍晚好，慢慢来'),buddy,p(days?'在一起的第 '+days+' 天':nameOf(0)+'  &  '+nameOf(1)),live&&live<=today()?small('一起住了 '+(dayNum(today())-dayNum(live)+1)+' 天'):null,next?p(next[0]?'离'+next[1]+'还有 '+next[0]+' 天':'今天是'+next[1]):null),
-   !Store.ready||Store.offline?paper('现在没连上网，只能看，不能改'):null,
+  return [h('div',{class:'sky'+(night?' night':hours>=17?' evening':'')},small(today().replaceAll('-','  /  ')),el('h1',night?'晚安 该睡觉啦':hours<11?'早呀 今天也在一起':hours<17?'下午好呀':'傍晚啦 慢慢来'),buddy,p(days?'在一起的第 '+days+' 天':nameOf(0)+'  &  '+nameOf(1)),live&&live<=today()?small('一起住了 '+(dayNum(today())-dayNum(live)+1)+' 天'):null,next?p(next[0]?'离'+next[1]+'还有 '+next[0]+' 天':'今天是'+next[1]):null),
+   !Store.ready||Store.offline?paper('现在没网 只能看 不能改'):null,
    studio.dual?paper('正在以 '+nameOf(me())+' 的身份查看',btn('切换身份',()=>{localStorage.setItem('orbit-seat',String(1-me()));draw()})):null,
    note?paper(small(nameOf(note.who)+' 留下的纸条'),p(note.text)):null,
    x?paper(picture(x.id),small(same.includes(x)?'去年今日':'偶然翻到这一页'),title(x.cap||x.day),btn('换一张',()=>go('main','shuffle')),btn('翻开故事',()=>leave(()=>S.story?openStory():openSettings()))):null,
@@ -73,7 +73,7 @@ const Nest=(()=>{
   const ids=[...new Set([items[0]?.id,c.photo||items[Math.floor(items.length/2)]?.id,items.at(-1)?.id].filter(Boolean))];
   const done=story=>{if(!c.preview)localStorage.setItem('orbit-intro','seen');if(story){Music.start().catch(()=>{});leave(()=>{if(S.story)openStory(0)})}else if(c.preview)go('studio',c);else leave(()=>{})};
   const stack=h('div',{class:'gift-stack'},ids.map((id,i)=>{const img=picture(id,'gift-image');img.style.cssText='--lag:'+i*.16+'s;--angle:'+[-9,1,8][i]+'deg';return img}));
-  return [h('div',{class:'gift-scene'},small('给你的小宇宙'),el('h1',c.text||'趁你没发现，我把我们的日子悄悄收了起来。'),ids.length?stack:null,h('div',{class:'gift-detail'},small(items.length+' 张照片　·　'+S.letters.length+' 封信'),pair(),p(c.end||'下一页，一起写吧。'),btn('打开故事',()=>done(true),true),btn(c.preview?'返回编辑':'跳过',()=>done(false))))];
+  return [h('div',{class:'gift-scene'},small('给你的小宇宙'),el('h1',c.text||'趁你不注意 我把我们的日子偷偷收起来啦'),ids.length?stack:null,h('div',{class:'gift-detail'},small(items.length+' 张照片　·　'+S.letters.length+' 封信'),pair(),p(c.end||'下一页 我们一起写'),btn('打开故事',()=>done(true),true),btn(c.preview?'返回编辑':'跳过',()=>done(false))))];
  }
  function room(){
   const text=memo('想留下一句什么？'),board=h('div',{class:'board'}),m=me();
@@ -94,7 +94,7 @@ const Nest=(()=>{
   ...notes.slice(4).map(n=>paper(small(n.day+' · '+nameOf(n.who)),p(n.text),remove(n)))];
  }
  function ask(){
-  const questions=['想再过一次我们在一起的哪一天？','哪件小事让你开始期待以后？','第一次见面时，有什么没说出口？','你最喜欢我们一起走过的哪条路？','如果明天放假，想怎么度过？','哪张合照你偷偷看了很多遍？','想给一年后的我们留什么话？','什么时候觉得我特别像小朋友？','我们最默契的一次是什么时候？','最近有什么想让我帮忙的？','如果家里能多一个角落，想放什么？','哪首歌会让你想到我？','有什么习惯是跟我学来的？','最想一起复刻哪顿饭？'];
+  const questions=['想再过一次我们在一起的哪一天？','哪件小事让你开始期待以后？','第一次见面 你有什么话没说出口？','你最喜欢我们一起走过的哪条路？','明天放假的话 想干嘛？','哪张合照你偷偷看了很多遍？','想给一年后的我们留什么话？','什么时候觉得我特别像小朋友？','我们最默契的一次是什么时候？','最近有什么想让我帮忙的？','如果家里能多一个角落，想放什么？','哪首歌会让你想到我？','有什么习惯是跟我学来的？','最想一起复刻哪顿饭？'];
   const q=questions[dayNum(today())%questions.length],input=memo('写下你的答案'),one=get('answer-'+today()+'-'+me());
   const history=[...new Set(all('answer').map(a=>a.day))].map(d=>{const a=get('answer-'+d+'-0'),b=get('answer-'+d+'-1');return paper(small(d),title((a||b).q),a&&b?[p(nameOf(0)+' · '+a.text),p(nameOf(1)+' · '+b.text)]:p('等两个人都回答后揭晓'))});
   return [title(q),one?p('你的回答已经收好。'):[input,btn('封存答案',async()=>{if(input.value.trim()){await put('answer',{day:today(),q,text:input.value},'answer-'+today()+'-'+me());draw()}},true)],...history]
@@ -110,7 +110,7 @@ const Nest=(()=>{
   }),remove(x)))];
  }
  function caps(){
-  const text=field('写给未来的哪一天？'),day=field('开启日期',shift(365),'date'),body=memo('那时候，我们会在哪里？'),pic=choosePhoto();
+  const text=field('写给未来的哪一天？'),day=field('开启日期',shift(365),'date'),body=memo('到那时候 我们在哪呢'),pic=choosePhoto();
   return [title('留给未来的信'),p('到期后才显示正文。共用密钥，日期只控制页面展示。'),text,day,body,pic.box,btn('封入胶囊',async()=>{
     if(!body.value.trim()||!day.value||day.value<=today())return toast('请填好正文和未来的日期');
     await put('caps',{text:text.value||'写给未来的我们',day:day.value,body:body.value,photo:pic.menu.value});draw()},true),

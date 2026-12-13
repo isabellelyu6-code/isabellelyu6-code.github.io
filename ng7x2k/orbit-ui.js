@@ -169,7 +169,7 @@ function renderTL(){
     if(!hit)return true;
     (fold.get(hit.id)||fold.set(hit.id,[]).get(hit.id)).push(...m.photos);return false});
   ms.sort((a,b)=>(b.x.date||'').localeCompare(a.x.date||'')||(b.x.created||0)-(a.x.created||0));
-  if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('idle',84)),q?'没有找到相关的回忆':'还没有回忆，点右上角的 ＋ 记下第一笔'));return}
+  if(!ms.length){box.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('idle',84)),q?'没有找到相关的回忆':(VIEW?'还没有回忆':'还没有回忆 点右上角的 ＋ 记下第一笔')));return}
   const wrap=h('div',{class:'tl'});let cy='',cm='';
   for(const o of ms){
     const[y,m]=(o.x.date||'0000-00-00').split('-');
@@ -189,7 +189,7 @@ let albumMode='all';
 function renderAlbum(){
   const m=$('#bd-album'),ids=[],caps=[];
   for(const p of allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c)){ids.push(p.id);caps.push((p.cap?p.cap+' · ':'')+fmtDate(p.day))}
-  if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有照片。点右上角的 ＋，或到时间线点「导入照片」'));return}
+  if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),(VIEW?'还没有照片':'还没有照片 点右上角的 ＋ 或到相册点「导入照片」')));return}
   m.replaceChildren(
     h('div',{class:'block-title'},ids.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum()}},albumMode==='all'?'☆ 收藏':'全部')),
     h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片')),
@@ -215,7 +215,7 @@ function envEl(l,withPaper){
 }
 function renderLetters(){
   const m=$('#bd-letters'),ls=S.letters.slice().sort((a,b)=>(b.openOn||'')<(a.openOn||'')?-1:1);
-  if(!ls.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'💌'),'还没有信。点右上角的 ＋ 写一封，可以设置「到某一天才能打开」'));return}
+  if(!ls.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},'💌'),(VIEW?'还没有信':'还没有信 点右上角的 ＋ 写一封 可以设「到某一天才能打开」')));return}
   const cnt=h('div',{class:'lv-cnt'},'1 / '+ls.length);
   const track=h('div',{class:'lv-track'},ls.map((l,i)=>{
     const sl=sealed(l),to=nameOf(l.from===0?1:0),env=envEl(l);

@@ -24,8 +24,8 @@ function openBirthdayEditor(start,fromSettings){
     const preview=async(sp,jump)=>{await flush();window.bdBack=()=>openBirthdayEditor(sel,fromSettings);p.close();setTimeout(()=>showBirthday({...sp,preview:true,jump}),350)};
     body.append(tabs);
     if(!arr.length){
-      const demo={demo:true,age:20,occ:todayStr(),md:todayStr().slice(5),short:true,gift:'下一份礼物，来找我领一个拥抱。'};
-      body.append(h('div',{class:'bde-card cake-demo'},h('small',{},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},'留给你的一天'),h('p',{},'吹灭蜡烛，拆开你的生日礼盒。'),h('button',{class:'cake-seal',onclick:()=>preview(demo)},'试看 · 20 岁示例'),h('p',{},'示例不会保存。点上方「＋ 添加」设置生日。')),birthdayRestore(draw));return
+      const demo={demo:true,age:20,occ:todayStr(),md:todayStr().slice(5),short:true,gift:'下一份礼物 来找我领一个抱抱'};
+      body.append(h('div',{class:'bde-card cake-demo'},h('small',{},'HAPPY BIRTHDAY'),h('div',{class:'bd-h'},'给你的一天'),h('p',{},'吹蜡烛 拆礼物'),h('button',{class:'cake-seal',onclick:()=>preview(demo)},'试看 · 20 岁示例'),h('p',{},'示例不会保存。点上方「＋ 添加」设置生日。')),birthdayRestore(draw));return
     }
     const s=arr[sel];
     /* 预览卡片：和生日页开头长得一样 */

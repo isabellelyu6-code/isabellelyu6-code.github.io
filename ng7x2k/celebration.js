@@ -69,21 +69,21 @@ function showBirthday(sp){
   function opening(){
     el.classList.remove('lit');
     const d=occ.split('-'),num=age>0?h('div',{class:'bd-num'},String(age-1)):null;
-    setStage('open',0,h('div',{class:'bd-eyebrow'},(+d[1])+' 月 '+(+d[2])+' 日'),num,h('div',{class:'bd-h'},sp.greeting||who+'，生日快乐'),h('div',{class:'bd-sub'},sp.intro||'这一页，是为你留的。'),h('div',{class:'bd-tip'},'轻点继续'));
+    setStage('open',0,h('div',{class:'bd-eyebrow'},(+d[1])+' 月 '+(+d[2])+' 日'),num,h('div',{class:'bd-h'},sp.greeting||who+' 生日快乐呀'),h('div',{class:'bd-sub'},sp.intro||'这一页是给你的'),h('div',{class:'bd-tip'},'轻点继续'));
     if(num){later(()=>{num.textContent=age;num.classList.add('tick')},1000);num.onclick=e=>{const r=num.getBoundingClientRect();buddyBurst(r.left+r.width/2,r.top+r.height*.5,3)}}
     later(()=>{onTap=wish},1500);
   }
   /* 2 许愿：按住蜡烛一会儿，火苗慢慢熄掉 */
   function wish(){
-    const box=h('div',{class:'bd-candle'}),hint=h('div',{class:'bd-hint'},sp.wishPrompt||'按住蜡烛，许一个愿');
+    const box=h('div',{class:'bd-candle'}),hint=h('div',{class:'bd-hint'},sp.wishPrompt||'按住蜡烛 许个愿');
     box.innerHTML=CANDLE_SVG;
     setStage('wish',1,h('div',{class:'bd-eyebrow'},'许愿'),box,hint);
     later(()=>{
       const fl=box.querySelector('#bdfl'),gl=box.querySelector('#bdgl'),sm=box.querySelector('#bdsm');
       let down=false,p=0,done=false,last=performance.now();
       const draw=()=>{const s=1-p*.9;fl.setAttribute('transform','translate(110 100) rotate('+(p*10)+') scale('+s+') translate(-110 -100)');fl.setAttribute('opacity',1-p*.5);gl.setAttribute('r',46-p*30)};
-      const on=e=>{if(done)return;e.preventDefault();down=true;hint.textContent='闭上眼睛，许一个愿'};
-      const off=()=>{down=false;if(!done&&p<1)hint.textContent=p>.05?'再多一会儿':sp.wishPrompt||'按住蜡烛，许一个愿'};
+      const on=e=>{if(done)return;e.preventDefault();down=true;hint.textContent='闭上眼睛 许愿'};
+      const off=()=>{down=false;if(!done&&p<1)hint.textContent=p>.05?'再多一会儿':sp.wishPrompt||'按住蜡烛 许个愿'};
       ['pointerdown'].forEach(t=>box.addEventListener(t,on));['pointerup','pointercancel','pointerleave'].forEach(t=>box.addEventListener(t,off));
       box.addEventListener('contextmenu',e=>e.preventDefault());
       const loop=t=>{
@@ -91,7 +91,7 @@ function showBirthday(sp){
         if(!done){p=down?Math.min(1,p+dt/2400):Math.max(0,p-dt/1200);draw();
           if(p>=1){done=true;fl.setAttribute('opacity',0);sm.setAttribute('opacity',1);sm.classList.add('go');el.classList.add('lit');
             const r=box.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.32,70);
-            hint.textContent=sp.wished||'愿望收到了。';{const an=ndImg('angel',74,'angel');box.append(an)}later(()=>{onTap=unbox},1200);later(()=>{if(stageName==='wish')unbox()},4200)}}
+            hint.textContent=sp.wished||'愿望收到啦';{const an=ndImg('angel',74,'angel');box.append(an)}later(()=>{onTap=unbox},1200);later(()=>{if(stageName==='wish')unbox()},4200)}}
         bdRaf=requestAnimationFrame(loop)};
       bdRaf=requestAnimationFrame(loop);
     },900);
@@ -100,10 +100,10 @@ function unbox(read=false,end=false){
     if(stageName==='presents')return;
     const tag=(cls,...kids)=>h('div',{class:'bx-'+cls},...kids);
     const action=(cls,name,fn,...kids)=>h('button',{class:'bx-'+cls,'aria-label':name,onclick:fn},...kids);
-    const heading=h('div',{class:'bd-h'},sp.boxTitle||'有份礼物给你');
-    const hint=tag('hint','轻点蝴蝶结，拆开礼盒');
+    const heading=h('div',{class:'bd-h'},sp.boxTitle||'有礼物哦');
+    const hint=tag('hint','点一下蝴蝶结');
     const letter=S.letters.find(l=>l.openOn===occ&&Number(l.from)===1-Number(sp.who));
-    const note=sp.birthdayNote?.trim()||'生日快乐，'+who+'！愿你 '+age+' 岁的每一天，都能做自己喜欢的事。';
+    const note=sp.birthdayNote?.trim()||age+' 岁生日快乐呀！今年也要开开心心的';
     const detail=tag('detail');detail.hidden=true;
     const scene=tag('scene');
     const burst=()=>{const r=scene.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.58,75)};
@@ -120,7 +120,7 @@ function unbox(read=false,end=false){
         if(l.sign)paper.append(tag('signature',l.sign))
       }
       mail.classList.remove('read');detail.hidden=true;
-      setStage('letter',3,paper,action('next','翻到下一页',finale,'信读完了，还有一份礼物  →'),
+      setStage('letter',3,paper,action('next','翻到下一页',finale,'信看完啦 还有礼物  →'),
         action('fold','收起信纸',()=>{setStage('presents',3,h('div',{class:'bd-eyebrow'},'HAPPY BIRTHDAY'),heading,scene,hint,message,detail,extras,next,again);later(()=>{if(mail.classList.contains('nudge'))advance()},250)},'收起信纸 · 回到礼盒'))
     },tag('env',tag('seal','♥')));
     function printPhoto(id){
@@ -140,7 +140,7 @@ function unbox(read=false,end=false){
       }
       const x=last=bag.shift();
       detail.hidden=false;mail.classList.remove('read');
-      detail.replaceChildren(tag('polaroid',roll.length?printPhoto(x.id):tag('quote',x?.text||'留一张空白，给今天的合照。'),tag('stamp',fmtDate(x?.day||x?.date||occ))),
+      detail.replaceChildren(tag('polaroid',roll.length?printPhoto(x.id):tag('quote',x?.text||'这张留给今天的合照'),tag('stamp',fmtDate(x?.day||x?.date||occ))),
         pool.length>1?action('fold','再洗一张',snap,'再洗一张 ↻'):action('fold','收好照片',()=>detail.hidden=true,'收好照片'));
       detail.scrollIntoView({block:'nearest',behavior:'smooth'})
     }
@@ -154,9 +154,9 @@ function unbox(read=false,end=false){
       const ticket=action('ticket','翻开我们的回忆录',()=>story?leave(()=>openStory(0)):tab('tl'),
         tag('serial','ADMIT TWO   ✦   '+fmtDate(occ)),
         tag('book',sp.bookTitle||'我们的回忆录'),tag('pair',nameOf(0)+'  ♥  '+nameOf(1)),
-        tag('stub',story?'从序章开始读  →':'从时间线开始读  →'));
-      setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},sp.finalTitle||'礼物，其实是这里。'),
-        sp.finalText?tag('message',sp.finalText):tag('message',days>0?'从我们在一起的第一天，到第 '+days+' 天。':'从第一次见面，到今天。','\n我把我们一起过的日子，装进了这个小宇宙。'),
+        tag('stub',story?'从头翻起  →':'去时间线看看  →'));
+      setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},sp.finalTitle||'真正的礼物是这个'),
+        sp.finalText?tag('message',sp.finalText):tag('message',days>0?'我们在一起第 '+days+' 天啦':'从第一次见面到今天','\n我把我们的日子都放进这里了'),
         ticket,tag('paths',action('path','打开相册',()=>tab('album'),'翻相册 · '+roll.length+' 张'),action('path','年度回忆',()=>leave(()=>Nest.open('year')),'这一年'),action('path','一起许愿',()=>leave(()=>Nest.open('wish')),'下一岁想一起做的事 ↗')),
         action('fold','回去读信',()=>{unbox(true)},'回去读信'))
     }
@@ -207,8 +207,8 @@ function unbox(read=false,end=false){
         const b=action('pal',name,()=>{interacted=true;msg.textContent=name+' · '+line;const r=b.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.45,18)},icon);
         parent.push(b)
       }
-      friend(row,'小鼓手',mouse(true),'咚、咚、咚！十九岁的生日会，开场啦。'.replace('十九',String(age)));
-      friend(row,'小绅士',mouse(false),'为了见你，我连领带都打好了。生日快乐！');
+      friend(row,'小鼓手',mouse(true),'咚咚咚！十九岁生日会开始啦！'.replace('十九',String(age)));
+      friend(row,'小绅士',mouse(false),'为了见你 我领带都打好了！生日快乐呀');
       const typed=hint;
       let count=0;
       const phrase=Array.from('生日快乐♥');
@@ -217,12 +217,12 @@ function unbox(read=false,end=false){
           interacted=true;if(count===5){count=0;for(const el of keys.children)el.classList.remove('pressed')}
           if(b.classList.contains('pressed'))return;
           b.classList.add('pressed');typed.textContent=phrase.slice(0,++count).join('  ');
-          if(count===5){burst();msg.textContent='五颗键帽都亮了！生日快乐，'+who+' ♥';later(()=>{if(keys.classList.contains('nudge')||pals[0].classList.contains('nudge'))advance()},1200)}
+          if(count===5){burst();msg.textContent='五个都亮啦！'+who+' 生日快乐 ♥';later(()=>{if(keys.classList.contains('nudge')||pals[0].classList.contains('nudge'))advance()},1200)}
         },k);keys.append(b)
       });
-      friend(cast,'仓田真白',girl(false),'今天的第一首歌，唱给过生日的你。♪');
-      friend(cast,'奶蛋',ndImg('heart',78),'奶蛋偷偷在礼盒底下藏了张双人票，记得拆！');
-      friend(cast,'塔露拉',girl(true),'蜡烛就交给我吧。你只管许愿。');
+      friend(cast,'仓田真白',girl(false),'今天第一首歌 唱给你听 ♪');
+      friend(cast,'奶蛋',ndImg('heart',78),'奶蛋偷偷在盒子底下藏了张票 记得拆哦！');
+      friend(cast,'塔露拉',girl(true),'蜡烛交给我 你负责许愿就好');
       const pals=[row[0],cast[0],cast[1],cast[2],row[1]];
       /* 错落摆放：每个小伙伴一个位置、大小和倾斜，乱中有序（单位 cqw，舞台宽 100） */
       const lay=[[1,30,21,-7],[21,38,17,5],[40,31,25,3],[38,4,24,3],[73,37,19,6]];
@@ -239,9 +239,9 @@ function unbox(read=false,end=false){
       /* 一步步来：先信，再相机，再小伙伴和键帽，最后是盒底的双人票 */
       const many=toys.length>2,gap=many?255:550;
       const steps=[],prompts=[];
-      if(many){steps.push(toys.slice(2));prompts.push('点点小伙伴，把五个键帽都按亮。')}
-      steps.push([camera]);prompts.push('摁下相机试试。');
-      steps.push([mail]);prompts.push('最后，把信拆开。');
+      if(many){steps.push(toys.slice(2));prompts.push('点点小伙伴 把五个键帽都按亮')}
+      steps.push([camera]);prompts.push('摁一下相机试试');
+      steps.push([mail]);prompts.push('最后 拆开信');
       const popIn=items=>items.forEach((item,i)=>later(()=>{
         item.hidden=false;
         if(many){
@@ -270,7 +270,7 @@ function unbox(read=false,end=false){
       };
       advance()
     },tag('back'),tag('front',tag('tag','For '+who)),tag('lid',tag('loop'),tag('knot')));
-    const next=action('next','打开隐藏礼物',finale,'盒底还有一张双人票  ✦  拆开');next.hidden=true;
+    const next=action('next','打开隐藏礼物',finale,'盒子底下还有一张票  ✦  拆开');next.hidden=true;
     const again=action('fold','重新拆礼盒',()=>showBirthday({...sp,jump:'play',preview:sp.preview,reopen:true}),'重新拆礼盒');
     const message=tag('message',sp.gift||'');again.hidden=message.hidden=true;
     toys.forEach(item=>item.hidden=true);scene.append(box,...toys);

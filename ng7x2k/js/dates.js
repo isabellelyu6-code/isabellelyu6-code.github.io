@@ -57,13 +57,13 @@ function renderDates(){
   const last=past[past.length-1],since=last?dayNum(tdy)-dayNum(last.date):null,nt=nextTrip();
   const num=h('span',{class:'hn'},'0');
   const hero=h('div',{class:'hero dthero'},h('div',{class:'eyebrow'},'我们一起出去过'),h('div',{class:'hero-n'},num,h('span',{class:'hu'},'次')),
-    h('div',{class:'hero-s'},n?(since<=0?'最近一次，就是今天':'最近一次是 '+since+' 天前'):'点右上角 ＋ 记下第一次'),liveStart()&&h('div',{class:'hero-w'},'住在一起第 '+(dayNum(tdy)-dayNum(liveStart())+1)+' 天'));
+    h('div',{class:'hero-s'},n?(since<=0?'最近一次就是今天':'最近一次是 '+since+' 天前'):(VIEW?'还没有记录':'点右上角 ＋ 记下第一次')),liveStart()&&h('div',{class:'hero-w'},'住在一起第 '+(dayNum(tdy)-dayNum(liveStart())+1)+' 天'));
   setTimeout(()=>countUp(num,n,1400),30);
-  const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧，还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
+  const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧 还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
   const actions=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_fill'),'放映'),
     !VIEW&&h('a',{class:'button',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'));
-  if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'把你们每一次出去玩、见面都记下来。\n也可以点「批量粘贴」，一次贴上你写好的日期清单。'));return}
+  if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),(VIEW?'还没有记录':'把我们每次出去玩 见面都记下来\n也可以点「批量粘贴」 一次贴上写好的日期清单')));return}
   const no=new Map(asc.map((d,i)=>[d.id,i+1])),wrap=h('div',{class:'tl'});let cy='',cm='';
   for(const x of asc.slice().reverse()){
     const p=dateParts(x.date);
@@ -71,7 +71,7 @@ function renderDates(){
     if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[p.m]),h('span',{},MCN[p.m])))}
     wrap.append(entryRow(x,1,no.get(x.id),x.date>tdy));
   }
-  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'亮起的每一格，都是一起度过的一天'),dateMap(asc),actions,wrap,mascotFoot()].filter(Boolean));
+  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'亮着的每一格 都是我们一起过的一天'),dateMap(asc),actions,wrap,mascotFoot()].filter(Boolean));
 }
 
 function openDate(x){
@@ -126,7 +126,7 @@ function openDateShow(o){
   Music.sync();
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
-  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent=(o.from||o.ids)?'这一段，放完了':'到今天，我们一起出去过 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent=(o.from||o.ids)?'':'还有很多次，在路上。';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
+  const fin=()=>{no.textContent='';dd.textContent='';tt.textContent=(o.from||o.ids)?'放完啦':'到今天 我们一起出去玩了 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent=(o.from||o.ids)?'':'以后还有好多次';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};
   const allPh=()=>{const o=[];S.dates.concat(S.mem).forEach(m=>(m.photos||[]).forEach(id=>o.push({id,date:m.date})));return o};
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const poolFor=x=>{
