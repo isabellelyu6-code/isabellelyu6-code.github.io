@@ -1,8 +1,8 @@
 'use strict';
-/* 纯享/编辑模式：只存在这台设备上。网址带 ?mode=view 或 ?mode=edit 也会切换并记住 */
-const VIEW=(()=>{try{const q=new URLSearchParams(location.search).get('mode');if(q==='view'||q==='edit')localStorage.setItem('orbit-mode',q);return localStorage.getItem('orbit-mode')==='view'}catch(e){return false}})();
+/* 纯享/编辑模式：每次打开都默认纯享；切到编辑只在这一次打开期间有效，关掉 App 再开又是纯享 */
+const VIEW=(()=>{try{const q=new URLSearchParams(location.search).get('mode');if(q==='edit')sessionStorage.setItem('orbit-edit','1');else if(q==='view')sessionStorage.removeItem('orbit-edit');localStorage.removeItem('orbit-mode');return sessionStorage.getItem('orbit-edit')!=='1'}catch(e){return true}})();
 document.documentElement.classList.toggle('view-mode',VIEW);
-function setMode(m){try{localStorage.setItem('orbit-mode',m)}catch(e){}location.href=location.pathname+'?mode='+m}
+function setMode(m){try{if(m==='edit')sessionStorage.setItem('orbit-edit','1');else sessionStorage.removeItem('orbit-edit')}catch(e){}location.href=location.pathname+'?mode='+m}
 /* core: config, helpers, crypto, cloud store, login, data. No UI code here except through hooks (UI.*). */
 const SUPABASE_URL='https://naedsprhisphrqmduaap.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hZWRzcHJoaXNwaHJxbWR1YWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzgwMTYsImV4cCI6MjExMTExNDAxNn0.BrNZN9tHjJNo58ppGJoTaxKv_sqzEzA2wu4sxJ6iJ5o';

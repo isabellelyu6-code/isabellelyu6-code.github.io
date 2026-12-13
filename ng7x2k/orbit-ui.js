@@ -10,10 +10,10 @@ const row=(label,input,sel)=>h('li',{class:'item-content item-input'},h('div',{c
 const foot=t=>h('div',{class:'block-footer'},t);
 /* 纯享模式：编辑窗口变成只读，去掉保存、删除、添加这类按钮 */
 function lockView(el){
-  const bad=/^(保存|删除|取消|清除|＋|添加|导入|批量|确定删除|拆开|写好|发送|存好|完成)/;
+  const bad=/保存|删除|取消|清除|＋|添加|导入|批量|写好|发送|存好|完成|编辑/;
   const sweep=()=>{
     el.querySelectorAll('input,textarea,select').forEach(n=>{n.readOnly=true;if(n.tagName==='SELECT'||n.type==='file'||n.type==='checkbox')n.disabled=true});
-    el.querySelectorAll('a,button,label').forEach(n=>{if(n.closest('.navbar .left'))return;const t=(n.textContent||'').trim();if(t&&bad.test(t)&&!n.classList.contains('popup-close'))n.style.display='none'});
+    el.querySelectorAll('a,button,label').forEach(n=>{if(n.closest('.navbar .left'))return;const t=(n.textContent||'').trim();if(t&&t.length<=40&&bad.test(t)&&!n.classList.contains('popup-close'))n.style.display='none'});
     const r=el.querySelector('.navbar .right');if(r&&!r.querySelector('.popup-close')){r.replaceChildren(h('a',{class:'link popup-close',href:'#'},'关闭'))}
     const l=el.querySelector('.navbar .left .popup-close');if(l)l.textContent='关闭';
   };
@@ -226,7 +226,7 @@ function renderLetters(){
     const sl=sealed(l),to=nameOf(l.from===0?1:0),env=envEl(l);
     const slide=h('div',{class:'lv-slide'},
       h('div',{class:'lv-card',onclick:tap(()=>{if(sl){env.classList.remove('shake');void env.offsetWidth;env.classList.add('shake');toast('还要 '+(dayNum(l.openOn)-dayNum(todayStr()))+' 天，到 '+fmtDate(l.openOn)+' 才能打开');return}readLetter(l,env)})},env),
-      h('div',{class:'lv-cap'},h('b',{},l.title||'一封信'),h('span',{},nameOf(l.from)+' 写给 '+to+(l.openOn?' · '+fmtDate(l.openOn):'')),sl&&h('a',{href:'#',onclick:tap(()=>openLetterEditor(l))},'编辑')));
+      h('div',{class:'lv-cap'},h('b',{},l.title||'一封信'),h('span',{},nameOf(l.from)+' 写给 '+to+(l.openOn?' · '+fmtDate(l.openOn):'')),sl&&!VIEW&&h('a',{href:'#',onclick:tap(()=>openLetterEditor(l))},'编辑')));
     return slide}));
   const fit=()=>{const c=track.getBoundingClientRect(),mid=c.top+c.height/2;let best=0,bd=1e9;
     [...track.children].forEach((s,i)=>{const r=s.getBoundingClientRect(),d=(r.top+r.height/2-mid)/r.height,a=Math.abs(d);if(a<bd){bd=a;best=i}
@@ -240,7 +240,7 @@ function readLetter(l){
   const him=l.from===1,env=envEl(l),paras=(l.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
   const close=()=>{ov.classList.remove('read','on');setTimeout(()=>ov.remove(),450)};
   const card=h('div',{class:'lv-sheet paper-'+(l.sheet||0)+' '+(him?'him':'her')},
-    h('div',{class:'lv-sh-top'},h('span',{},nameOf(l.from)+' → '+nameOf(l.from===0?1:0)+(l.openOn?'　'+fmtDate(l.openOn):'')),h('a',{href:'#',onclick:tap(()=>{close();setTimeout(()=>openLetterEditor(l),480)})},'编辑')),
+    h('div',{class:'lv-sh-top'},h('span',{},nameOf(l.from)+' → '+nameOf(l.from===0?1:0)+(l.openOn?'　'+fmtDate(l.openOn):'')),!VIEW&&h('a',{href:'#',onclick:tap(()=>{close();setTimeout(()=>openLetterEditor(l),480)})},'编辑')),
     l.title&&h('h2',{},l.title),
     h('div',{class:'lv-body'},paras.map((t,i)=>h('p',{style:'--d:'+Math.min(i,14)*70+'ms'},t))),
     l.photo&&photoEl(l.photo,()=>{close();setTimeout(()=>openLB([l.photo],0,[]),500)}),
@@ -313,9 +313,9 @@ function openSettings(first){
   const commit=async()=>{
     S.cfg.names=[n0.value.trim()||'我',n1.value.trim()||'你'];S.cfg.since=since.value;S.cfg.live=live.value;S.cfg._seen=true;
     await saveCfg();checkSpecial(true);render()};
-  const safe=async()=>{try{await commit();return true}catch(er){toast('保存失败');return false}};
+  const safe=async()=>{if(VIEW)return true;try{await commit();return true}catch(er){toast('保存失败');return false}};
   const go=fn=>async()=>{if(await safe()){app.popup.close();setTimeout(fn,350)}};
-  const done=h('a',{class:'link',href:'#',onclick:tap(async()=>{if(Store.offline||!Store.ready){app.popup.close();return}if(await safe()){app.popup.close();toast('已保存')}})},'完成');
+  const done=h('a',{class:'link',href:'#',onclick:tap(async()=>{if(VIEW||Store.offline||!Store.ready){app.popup.close();return}if(await safe()){app.popup.close();toast('已保存')}})},'完成');
   const p=popup({title:'设置',right:done,cls:'st',left:h('span'),body:h('div')});
   const q=c=>p.el.querySelector(c),titleEl=q('.navbar .title'),leftEl=q('.navbar .left'),rightEl=q('.navbar .right'),pc=q('.page-content');
   const group=(t,...k)=>[t&&h('div',{class:'st-h'},t),...k].filter(Boolean);
@@ -738,7 +738,11 @@ const CardBack=(()=>{
    const box=h('div',{class:'photo-reverse',role:'dialog','aria-modal':'true','aria-label':'照片背面'},
     h('div',{class:'back-paper'},h('header',{},h('small',{},meta?.day||'这一刻'),star),note,canvas,
     h('footer',{},button('清除笔迹',()=>{ink='';ctx.clearRect(0,0,800,220)}),mic),sound,state,h('footer',{},button('翻回正面',cancel),save)));
-   box.addEventListener('click',e=>e.stopPropagation());document.addEventListener('keydown',key,true);document.body.append(box)
+   box.addEventListener('click',e=>e.stopPropagation());document.addEventListener('keydown',key,true);document.body.append(box);
+   if(VIEW){/* 纯享：只能看背面的字、手写和语音 */
+     note.readOnly=true;canvas.style.pointerEvents='none';if(!ink)canvas.hidden=true;if(!(prev.text??fallback))note.hidden=true;if(!voice)sound.hidden=true;
+     box.querySelectorAll('button').forEach(b=>{if(!/翻回正面/.test(b.textContent))b.style.display='none'});
+     if(!(prev.text??fallback)&&!ink&&!voice)state.textContent='这张照片的背面还没有留言'}
  }
  return {open,find}
 })();

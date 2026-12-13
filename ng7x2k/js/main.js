@@ -1,4 +1,19 @@
 'use strict';
+/* 纯享模式：兜底——所有会修改内容的入口都直接拦住，编辑类按钮统一藏起来 */
+if(VIEW){
+  const block=()=>toast('纯享模式下不能修改，到设置里切换成编辑模式');
+  for(const n of ['bulkImport','bulkDates','openLetterEditor','importStory','importLetters','movePhotos','mergeLive','hideTitles','noPhotoDates','openBirthdayEditor','editChapter','editMeta']){
+    if(typeof window[n]==='function')window[n]=function(){block()};
+  }
+  for(const n of ['openMem','openDate']){
+    const f=window[n];if(typeof f==='function')window[n]=function(x){if(!x){block();return}return f.apply(this,arguments)};
+  }
+  const BAD=/导入|批量|添加|整理|编辑|删除|新增|写一封/;let vs=0;
+  const sweep=()=>document.querySelectorAll('a.button,button,summary,a.link').forEach(n=>{if(n.dataset.vw||n.closest('.st'))return;const t=(n.textContent||'').trim();if(t.length<=40&&BAD.test(t)){n.style.display='none';n.dataset.vw=1}});
+  new MutationObserver(()=>{cancelAnimationFrame(vs);vs=requestAnimationFrame(sweep)}).observe(document.body,{childList:true,subtree:true});
+  sweep();
+}
+
 UI.init();bindLogin();boot();
 setInterval(()=>{if(KEY)checkSpecial(false)},30000);
 
