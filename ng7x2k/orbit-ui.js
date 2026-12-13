@@ -327,7 +327,7 @@ function openSettings(first){
     show('设置',[
       h('a',{class:'st-hero',href:'#',onclick:tap(()=>{clearTimeout(hct);hc++;if(hc>=5){hc=0;mascotParty();return}hct=setTimeout(()=>{hc=0},900)})},h('b',{},n0.value.trim()||'我',ndImg('heart',30,'inl'),n1.value.trim()||'你'),h('span',{},bits.join(' · ')||'在下面的「我们的资料」里填上名字和纪念日')),
       ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','设置惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
-      ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
+      ...group('内容',box(item('book',S.story?'重新导入「一路走来」':'导入「一路走来」',null,importStory),item('envelope','导入信件','选一个信件文件，一封一个信封',go(importLetters)),item('doc_text','导出文字（明文）','只含文字，不含照片，用来检查措辞',exportText),item('photo_on_rectangle','整理照片','合并、补照片、隐藏标题',pgPhoto))),
       ...group('这台设备',box(item('square_grid_2x2','更多功能','互动、愿望和礼物准备室',()=>{p.close();setTimeout(()=>Nest.open(),380)}),item('tray_arrow_down','加密备份','保存到文件 · 验证副本',()=>{
         show('加密备份',[archivePanel()],true);
         leftEl.replaceChildren(h('a',{class:'link',href:'#',onclick:tap(hub)},'‹ 设置'));
@@ -724,3 +724,12 @@ const CardBack=(()=>{
  }
  return {open,find}
 })();
+
+/* 导出所有文字（明文 json，不含照片）：回忆录、信、回忆、约会、生日设置里的文字 */
+async function exportText(){
+  const strip=o=>{if(Array.isArray(o))return o.map(strip);if(o&&typeof o==='object'){const r={};for(const k of Object.keys(o)){if(/^(photos|imgs|pd|cover|blob|data|iv|ct)$/.test(k))continue;r[k]=strip(o[k])}return r}return o};
+  const out={exportedAt:new Date().toISOString(),story:strip(S.story),letters:strip(S.letters),memories:strip(S.mem),dates:strip(S.dates),config:strip({names:S.cfg.names,notes:S.cfg.notes,specials:S.cfg.specials})};
+  const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),name='我们的文字-'+Date.now()+'.json';
+  try{if(typeof File==='function'&&navigator.canShare){const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();toast('已导出文字')
+}
