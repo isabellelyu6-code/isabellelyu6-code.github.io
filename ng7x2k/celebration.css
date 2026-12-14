@@ -405,3 +405,19 @@
 #bday .nudge{animation:nudge 1.5s ease-in-out infinite}
 #bday .bx-keys.nudge{animation:none}
 #bday .bx-keys.nudge .bx-key:not(.pressed){animation:nudge 1.5s ease-in-out infinite}
+
+/* ===== 相册/约会里看大图、背后的故事统一成整站的暖色（回忆里的照片保持原样） ===== */
+.us-viewer{background:var(--bg,#fff6f1)!important;color:var(--ink,#4a1d34)}
+.us-viewer img{border-radius:12px;box-shadow:0 10px 30px rgba(110,50,80,.16)}
+.us-viewer .us-vcap{color:var(--mute,#7b5568)}
+.us-viewer .us-vx{color:var(--plum,#5b1f3d);background:rgba(224,69,123,.1);border-radius:50%}
+.us-viewer .swiper-pagination{color:var(--mute,#7b5568);--swiper-pagination-color:var(--rose,#e0457b)}
+.us-viewer button.back-switch{background:rgba(255,255,255,.82)!important;color:var(--plum,#5b1f3d)!important;border:1px solid var(--line,rgba(110,50,80,.15))!important;border-radius:999px!important;padding:8px 16px!important;font-size:14px;box-shadow:0 4px 14px rgba(110,50,80,.1)}
+.photo-reverse{background:rgba(255,246,241,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.back-paper{background:#fff;color:var(--ink,#4a1d34);border:1px solid var(--line,rgba(110,50,80,.15));border-radius:22px;padding:22px 22px 14px;box-shadow:0 18px 44px rgba(110,50,80,.16)}
+.back-paper header small{color:var(--rose,#e0457b);font-weight:600;letter-spacing:.12em}
+.back-paper button{color:var(--mute,#7b5568)}
+.back-paper footer:last-child button:last-child{background:var(--rose,#e0457b);color:#fff;border-radius:999px;padding:9px 22px}
+.back-paper textarea{color:var(--ink,#4a1d34);font:17px/29px var(--ser)!important;background:repeating-linear-gradient(transparent 0 28px,rgba(110,50,80,.12) 28px 29px)}
+.back-paper canvas{background:#fff6f1;border-radius:14px;border:1px dashed var(--line,rgba(110,50,80,.15))}
+.us-viewer button.back-switch{left:12px;transform:none;top:calc(10px + var(--f7-safe-area-top,env(safe-area-inset-top)))}
