@@ -45,8 +45,8 @@ function openLB(ids,start,caps){
   const el=h('div',{class:'popup us-viewer popup-tablet-fullscreen'},h('div',{class:'swiper'},h('div',{class:'swiper-wrapper'},slidesEl),pg),cap,h('a',{class:'us-vx popup-close',href:'#'},h('i',{class:'f7-icons'},'xmark')));
   $('#app').append(el);
   let activeIndex=start;
-  const flip=h('button',{class:'back-switch',onclick:()=>CardBack.open(ids[activeIndex])},'翻面');el.append(flip);
-  const load=i=>{activeIndex=i;flip.textContent=CardBack.find(ids[i])?.star?'★ 翻面':'翻面';for(const j of [i-3,i+3])if(imgs[j]){imgs[j].removeAttribute('src');delete imgs[j].dataset.l;delete imgs[j].dataset.f}
+  const flip=h('button',{class:'back-switch',onclick:()=>CardBack.open(ids[activeIndex])},'背后的故事');el.append(flip);
+  const load=i=>{activeIndex=i;flip.textContent=CardBack.find(ids[i])?.star?'★ 背后的故事':'背后的故事';flip.style.display=VIEW&&!PhotoStory.has(ids[i])?'none':'';for(const j of [i-3,i+3])if(imgs[j]){imgs[j].removeAttribute('src');delete imgs[j].dataset.l;delete imgs[j].dataset.f}
   for(const k of [i-1,i,i+1]){if(k<0||k>=ids.length||imgs[k].dataset.l)continue;imgs[k].dataset.l='1';fetchPhoto('th',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2&&!imgs[k].dataset.f)imgs[k].src=u}).catch(()=>{});fetchPhoto('ph',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2){imgs[k].dataset.f='1';imgs[k].src=u}}).catch(()=>{})}};
   let sw;
   const p=app.popup.create({el,swipeToClose:'to-bottom',on:{opened(){sw=app.swiper.create(el.querySelector('.swiper'),{zoom:{maxRatio:4},pagination:{el:pg,type:'fraction'},initialSlide:start,spaceBetween:12,on:{slideChange(s){cap.textContent=caps&&caps[s.activeIndex]||'';load(s.activeIndex)}}});cap.textContent=caps&&caps[start]||'';load(start)},closed(){try{sw&&sw.destroy();p.destroy()}catch(e){}el.remove()}}});
@@ -682,6 +682,24 @@ function archivePanel(){
 }
 
 
+/* 照片背后的故事：相册、约会、回忆里同一张照片共用一份（存在 back-<照片id> 里），回忆章节里的小字也同步 */
+const PhotoStory={
+  text(id){const r=CardBack.find(id);if(r&&r.text!=null)return r.text;for(const c of (S.story&&S.story.chapters)||[])if(c.notes&&c.notes[id])return c.notes[id];return ''},
+  has(id){const r=CardBack.find(id);return !!(PhotoStory.text(id)||(r&&(r.voice||r.ink)))},
+  async syncStory(id,t,chapter){
+    let ch=false;
+    for(const c of (S.story&&S.story.chapters)||[]){
+      const mine=c===chapter||(c.notes&&id in c.notes);if(!mine)continue;
+      c.notes=c.notes||{};if(t){if(c.notes[id]!==t){c.notes[id]=t;ch=true}}else if(id in c.notes){delete c.notes[id];ch=true}
+    }
+    if(ch)await saveStory()
+  },
+  async setText(id,t,chapter){
+    const prev=CardBack.find(id)||{},row=Object.assign({voice:'',ink:'',star:false},prev,{id:'back-'+id,type:'photoBack',photo:id,text:t,at:Date.now()});
+    await Store.put('home',row);S.home=[row,...S.home.filter(x=>x.id!==row.id)];
+    await PhotoStory.syncStory(id,t,chapter)
+  }
+};
 const CardBack=(()=>{
  const find=id=>S.home.find(x=>x.id==='back-'+id);
  function open(id,chapter){
@@ -691,7 +709,7 @@ const CardBack=(()=>{
    let starred=!!prev.star,voice=prev.voice||'',ink=prev.ink||'',rec,stream,timer,active=true,busy=false,waiting=false;
    const button=(text,fn)=>h('button',{type:'button',onclick:fn},text);
    const state=h('small',{role:'status'}),sound=h('div',{}),star=button(starred?'★ 已收藏':'☆ 收藏',()=>{starred=!starred;star.textContent=starred?'★ 已收藏':'☆ 收藏'});
-   const note=h('textarea',{placeholder:'那天没说出口的话…',maxlength:1500,'aria-label':'照片背面的留言'},prev.text??fallback);
+   const note=h('textarea',{placeholder:'写下这张照片背后的故事…',maxlength:1500,'aria-label':'照片背后的故事'},prev.text??fallback);
    const canvas=h('canvas',{width:800,height:220,'aria-label':'手写留言'}),ctx=canvas.getContext('2d');
    if(ink.startsWith('data:image/png;base64,')){const im=new Image();im.onload=()=>{if(ink===prev.ink)ctx.drawImage(im,0,0)};im.src=ink}
    const point=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*220/r.height]};
@@ -728,7 +746,7 @@ const CardBack=(()=>{
      busy=true;save.disabled=true;
      try{
        if(find(id)!==undefined&&find(id).at!==prev.at)throw Error('这张照片刚刚有更新，请重新打开');
-       await Store.put('home',row);S.home=[row,...S.home.filter(x=>x.id!==row.id)];close();renderAlbum();toast('已保存到照片背面')
+       await Store.put('home',row);S.home=[row,...S.home.filter(x=>x.id!==row.id)];try{await PhotoStory.syncStory(id,note.value.trim(),chapter)}catch(e){}close();renderAlbum();toast('已保存')
      }catch{state.textContent='未保存，请检查网络或重新打开后重试'}finally{busy=false;save.disabled=false}
    });
    const box=h('div',{class:'photo-reverse',role:'dialog','aria-modal':'true','aria-label':'照片背面'},

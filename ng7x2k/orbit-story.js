@@ -98,7 +98,7 @@ function openStory(start){
     let mq=null;
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){
-      const card=(id,i)=>{const b=h('b'),note=(c.notes||{})[id];
+      const card=(id,i)=>{const b=h('b'),note=PhotoStory.text(id);
         thumbs.observe(b);
         return h('div',{class:'mc'+(note?' has':''),style:'--r:'+[-5,4,-3,6,-6,3][i%6]+'deg;--dl:-'+(i%5)*.9+'s;--y:'+[0,10,-6,8,-2,12][i%6]+'px','data-id':id,onclick:()=>openChPhoto(c,ids,ids.indexOf(id),setCap)},b,note&&h('span',{class:'mc-n'},note))};
       const track=h('div',{class:'mq-t'},ids.map(card));
@@ -388,8 +388,8 @@ function pickImages(onDone){
 function openChPhoto(c,ids,at,onNote){
   const N=ids.length,wrap=k=>((k%N)+N)%N;
   let i=Math.max(0,at),dirty=false,busy=false,x0=null,y0=null,dx=0,drag=false;
-  const cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写点什么…这张照片背后的小事',oninput:()=>{dirty=true}});
-  const save=async()=>{if(!dirty)return;dirty=false;const id=ids[i];c.notes=c.notes||{};const t=ta.value.trim();if(t)c.notes[id]=t;else delete c.notes[id];onNote&&onNote(id,t);try{await saveStory()}catch(e){toast('没存上：'+(e.message||e))}};
+  const flipBtn=h('button',{class:'back-switch',onclick:async()=>{if(busy)return;await save();CardBack.open(ids[i],c)}},'背后的故事'),cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写下这张照片背后的故事…',oninput:()=>{dirty=true}});
+  const save=async()=>{if(!dirty)return;dirty=false;const id=ids[i],t=ta.value.trim();try{await PhotoStory.setText(id,t,c)}catch(e){toast('没存上：'+(e.message||e))}onNote&&onNote(id,t)};
   /* three panes side by side (prev | current | next); sliding moves them, nothing is reloaded so there is no flash */
   const mk=()=>{const im=h('img',{class:'cpv-img',alt:''});return{el:h('div',{class:'cpv-p'},im),im,id:null}};
   const P=[mk(),mk(),mk()],track=h('div',{class:'cpv-tr'},P.map(x=>x.el));
@@ -397,7 +397,7 @@ function openChPhoto(c,ids,at,onNote){
     fetchPhoto('th',id).then(t=>{if(pn.id===id&&t&&!pn.full)pn.im.src=t}).catch(()=>{});
     pn.full=false;fetchPhoto('ph',id).then(u=>{if(pn.id===id&&u){pn.full=true;pn.im.src=u}}).catch(()=>{})};
   const place=(x,anim)=>{track.style.transition=anim?'transform .3s cubic-bezier(.22,.8,.3,1)':'none';track.style.transform='translate3d(calc(-100% + '+x+'px),0,0)'};
-  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=(c.notes||{})[ids[i]]||'';if(VIEW){ta.readOnly=true;const d=ta.value?'':'none';ta.style.display=d;if(ta.parentElement)ta.parentElement.style.display=d}fill(P[1],ids[i]);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
+  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=PhotoStory.text(ids[i]);flipBtn.style.display=VIEW&&!PhotoStory.has(ids[i])?'none':'';if(VIEW){ta.readOnly=true;const d=ta.value?'':'none';ta.style.display=d;if(ta.parentElement)ta.parentElement.style.display=d}fill(P[1],ids[i]);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
   const go=d=>{
     if(busy||N<2)return;busy=true;save();place(d>0?-track.clientWidth:track.clientWidth,true);
     setTimeout(()=>{
@@ -409,7 +409,7 @@ function openChPhoto(c,ids,at,onNote){
     ontouchmove:e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2)drag=true;if(drag){dx=mx;place(dx,false)}},
     ontouchend:()=>{if(x0==null)return;const d=dx,was=drag;x0=null;drag=false;if(was&&Math.abs(d)>56){go(d<0?1:-1)}else place(0,true)}},
     track,N>1&&h('a',{class:'cpv-a l',href:'#',onclick:tap(()=>go(-1))},'‹'),N>1&&h('a',{class:'cpv-a r',href:'#',onclick:tap(()=>go(1))},'›'));
-  const ov=h('div',{class:'cpv'},h('div',{class:'cpv-top'},cnt,h('button',{class:'back-switch',onclick:async()=>{if(busy)return;await save();CardBack.open(ids[i],c)}},'翻面'),h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),st,h('div',{class:'cpv-n'},ta));
+  const ov=h('div',{class:'cpv'},h('div',{class:'cpv-top'},cnt,flipBtn,h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),st,h('div',{class:'cpv-n'},ta));
   document.body.append(ov);place(0,false);show();
 }
 function editChapter(i,after){
