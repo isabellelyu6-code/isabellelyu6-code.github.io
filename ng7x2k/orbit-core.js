@@ -171,10 +171,31 @@ async function readSnapshot(){
 }
 const saveCfg=()=>Store.put('cfg',Object.assign({},S.cfg,{id:'main'}));
 
+/* ---------- 第二道密码：登录解锁后再输一次，哈希存在加密的设置里，输对一次这台设备记住半年 ---------- */
+const G2={
+  async hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,256))},
+  async make(pw,hint){const s=crypto.getRandomValues(new Uint8Array(16));return{s:b64(s),h:await G2.hash(pw,s),hint:hint||''}},
+  async check(pw){const g=S.cfg.g2;return !g||await G2.hash(pw,ub64(g.s))===g.h},
+  ok(){const g=S.cfg.g2;if(!g)return true;try{const r=JSON.parse(localStorage.getItem('orbit-g2')||'null');return !!r&&r.h===g.h&&r.t>Date.now()}catch(e){return false}},
+  remember(){try{localStorage.setItem('orbit-g2',JSON.stringify({h:S.cfg.g2.h,t:Date.now()+180*864e5}))}catch(e){}},
+  ask(){
+    return new Promise(res=>{
+      const g=S.cfg.g2,inp=h('input',{type:'password',autocomplete:'off',placeholder:'第二道密码',style:'width:100%;box-sizing:border-box;height:46px;border-radius:14px;border:1px solid #0002;padding:0 14px;font-size:17px;background:#fff;text-align:center'});
+      const msg=h('div',{style:'min-height:22px;margin:10px 0;color:#b34a5a;font-size:14px'}),btn=h('button',{type:'submit',style:'width:100%;height:46px;border:0;border-radius:14px;background:#c9758a;color:#fff;font-size:17px'},'进去');
+      const form=h('form',{style:'width:min(84vw,320px);text-align:center'},h('div',{style:'font-size:20px;margin-bottom:6px'},'还有一道门'),g.hint?h('div',{style:'font-size:14px;opacity:.65;margin-bottom:14px'},'提示：'+g.hint):h('div',{style:'height:14px'}),inp,msg,btn);
+      const ov=h('div',{style:'position:fixed;inset:0;z-index:99999;background:#fbf4f1;color:#4a3436;display:flex;align-items:center;justify-content:center'},form);
+      form.addEventListener('submit',async ev=>{ev.preventDefault();if(!inp.value)return;btn.disabled=true;try{if(await G2.check(inp.value)){G2.remember();ov.remove();res()}else{msg.textContent='不对哦';inp.value=''}}catch(e){msg.textContent='出错了，再试一次'}btn.disabled=false});
+      document.body.append(ov);setTimeout(()=>inp.focus(),200);
+    })
+  }
+};
+
 /* ---------- login ---------- */
 async function enter(key){
   KEY=key;
-  try{await loadAll()}catch(e){KEY=null;throw e}if(document.documentElement.classList.contains('needs-login')){
+  try{await loadAll()}catch(e){KEY=null;throw e}
+  if(!G2.ok())await G2.ask();
+  if(document.documentElement.classList.contains('needs-login')){
     app.loginScreen.close('#lock',false);
     document.documentElement.classList.remove('needs-login');
   }

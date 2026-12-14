@@ -341,6 +341,7 @@ function openSettings(first){
       ...(VIEW?[]:[
         ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
         ...group('内容',box(item('book',S.story?'重新导入回忆录':'导入回忆录',null,importStory),item('envelope','导入信件',null,go(importLetters)),item('photo_on_rectangle','整理照片',null,pgPhoto),item('doc_on_doc','约会去重','合并重复的约会记录',go(dedupeDates)))),
+        ...group('安全',box(item('lock','第二道密码',S.cfg.g2?'已开启，新设备登录后还要再输一次':'登录后再输一个密码才能进',()=>setupGate2(),'',S.cfg.g2?'开':'关'))),
         ...group('备份',box(item('tray_arrow_down','导出备份','全部文字、照片和网站文件',()=>{show('导出备份',exportBackupPage(),true)}))),
         ...group('更多',box(item('square_grid_2x2','更多功能','纸条、问答、愿望、时间胶囊',()=>{p.close();setTimeout(()=>Nest.open(),380)})))
       ]),
@@ -749,4 +750,23 @@ async function exportText(){
   const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),name='我们的文字-'+Date.now()+'.json';
   try{if(typeof File==='function'&&navigator.canShare){const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}}catch(e){if(e&&e.name==='AbortError')return}
   const a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();toast('已导出文字')
+}
+
+/* 第二道密码：设置 / 修改 / 关闭 */
+async function setupGate2(){
+  const pw=(t,title,cb)=>app.dialog.password(t,title,v=>{if(v)cb(v)});
+  const create=()=>pw('输入新的第二道密码','第二道密码',a=>pw('再输一次确认','第二道密码',b=>{
+    if(a!==b){toast('两次不一样');return}
+    app.dialog.prompt('给个提示（可以不填，别写密码本身）','第二道密码',async hint=>{
+      try{S.cfg.g2=await G2.make(a,(hint||'').trim());await saveCfg();G2.remember();toast('第二道密码开好了');UI.render()}catch(e){delete S.cfg.g2;toast('没存上，再试一次')}
+    },async()=>{try{S.cfg.g2=await G2.make(a,'');await saveCfg();G2.remember();toast('第二道密码开好了')}catch(e){delete S.cfg.g2;toast('没存上，再试一次')}})
+  }));
+  if(!S.cfg.g2){create();return}
+  pw('先输入现在的第二道密码','第二道密码',async v=>{
+    if(!await G2.check(v)){toast('不对哦');return}
+    app.dialog.create({title:'第二道密码',text:'已开启。要做什么？',buttons:[
+      {text:'改密码',onClick:create},
+      {text:'关闭',color:'red',onClick:async()=>{const old=S.cfg.g2;try{delete S.cfg.g2;await saveCfg();try{localStorage.removeItem('orbit-g2')}catch(e){}toast('已关闭')}catch(e){S.cfg.g2=old;toast('没存上，再试一次')}}},
+      {text:'取消'}]}).open()
+  })
 }
