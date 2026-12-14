@@ -201,7 +201,7 @@ function renderPlans(){
   const lrow=p=>{const i=lgInfo(p);return `<div class="todo lg"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${i.on}" aria-label="打卡"><i>${i.on?'✓':''}</i></button><button class="tx" data-editplan="${esc(p.id)}">${esc(p.text)}</button><span class="due ${i.c}">${i.t}</span></div>`};
   const grp=(n,l)=>l.length?`<div class="grp">${n} · ${l.length}</div>${l.map(row).join('')}`:'';
   $('#planCount').textContent=open.length?`${open.length} 件待办`:'';
-  $('#plans').innerHTML=(open.length?grp('今天 / 已到期',g1)+grp('接下来',g2)+grp('没有日期',g3):(lg.length?'':'<div class="empty">没有待办</div>'))+(lg.length?`<div class="grp">长期 · ${lg.length}</div>${lg.map(lrow).join('')}`:'')+
+  $('#plans').innerHTML=(lg.length?`<div class="grp">长期 · ${lg.length}</div>${lg.map(lrow).join('')}`:'')+(open.length?grp('今天 / 已到期',g1)+grp('接下来',g2)+grp('没有日期',g3):(lg.length?'':'<div class="empty">没有待办</div>'))+
    (done.length?`<div class="grp"><button data-act="togdone" style="color:var(--mut)">${S.showDone?'收起':'显示'}已完成 · ${done.length}</button></div>${S.showDone?done.slice(0,50).map(row).join(''):''}`:'');
 }
 function planModal(p){
