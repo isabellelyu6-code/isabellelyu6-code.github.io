@@ -408,7 +408,6 @@
 
 /* ===== 相册/约会里看大图、背后的故事统一成整站的暖色（回忆里的照片保持原样） ===== */
 .us-viewer{background:var(--bg,#fff6f1)!important;color:var(--ink,#4a1d34)}
-.us-viewer img{border-radius:12px;box-shadow:0 10px 30px rgba(110,50,80,.16)}
 .us-viewer .us-vcap{color:var(--mute,#7b5568)}
 .us-viewer .us-vx{color:var(--plum,#5b1f3d);background:rgba(224,69,123,.1);border-radius:50%}
 .us-viewer .swiper-pagination{color:var(--mute,#7b5568);--swiper-pagination-color:var(--rose,#e0457b)}

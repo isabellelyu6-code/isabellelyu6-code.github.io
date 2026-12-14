@@ -17,7 +17,7 @@ function fetchPhoto(kind,id){
   p.then(v=>{if(!v)photoCache.delete(k)},()=>photoCache.delete(k));
   if(kind==='th'){const keys=[...photoCache.keys()].filter(x=>x.startsWith('th'));while(keys.length>90)photoCache.delete(keys.shift())}
   /* 大图只留最近 8 张在内存里，翻很多张也不会越积越多 */
-  if(kind==='ph'){phKeys.push(k);while(phKeys.length>4)photoCache.delete(phKeys.shift())}
+  if(kind==='ph'){phKeys.push(k);while(phKeys.length>3)photoCache.delete(phKeys.shift())}
   return p;
 }
 function pump(){while(active<3&&queue.length){const f=queue.shift();active++;f().finally(()=>{active--;pump()})}}

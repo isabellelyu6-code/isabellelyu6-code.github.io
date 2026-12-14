@@ -46,8 +46,14 @@ function openLB(ids,start,caps){
   $('#app').append(el);
   let activeIndex=start;
   const flip=h('button',{class:'back-switch',onclick:()=>CardBack.open(ids[activeIndex])},'背后的故事');el.append(flip);
-  const load=i=>{activeIndex=i;flip.textContent=CardBack.find(ids[i])?.star?'★ 背后的故事':'背后的故事';flip.style.display=VIEW&&!PhotoStory.has(ids[i])?'none':'';for(const j of [i-3,i+3])if(imgs[j]){imgs[j].removeAttribute('src');delete imgs[j].dataset.l;delete imgs[j].dataset.f}
-  for(const k of [i-1,i,i+1]){if(k<0||k>=ids.length||imgs[k].dataset.l)continue;imgs[k].dataset.l='1';fetchPhoto('th',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2&&!imgs[k].dataset.f)imgs[k].src=u}).catch(()=>{});fetchPhoto('ph',ids[k]).then(u=>{if(u&&Math.abs(activeIndex-k)<=2){imgs[k].dataset.f='1';imgs[k].src=u}}).catch(()=>{})}};
+  const load=i=>{activeIndex=i;flip.textContent=CardBack.find(ids[i])?.star?'★ 背后的故事':'背后的故事';flip.style.display=VIEW&&!PhotoStory.has(ids[i])?'none':'';imgs.forEach((im,j)=>{
+    if(j===i)return;
+    if(Math.abs(j-i)>1){if(im.getAttribute('src')){im.removeAttribute('src')}delete im.dataset.l;delete im.dataset.f;delete im.dataset.fl}
+    else if(im.dataset.f){/* 翻走的那张退回缩略图，不让几张大图同时解码 */const t=im.dataset.t;delete im.dataset.f;delete im.dataset.fl;if(t)im.src=t;else{im.removeAttribute('src');delete im.dataset.l}}
+  });
+  for(const k of [i-1,i,i+1]){if(k<0||k>=ids.length||imgs[k].dataset.l)continue;imgs[k].dataset.l='1';fetchPhoto('th',ids[k]).then(u=>{if(u){imgs[k].dataset.t=u;if(Math.abs(activeIndex-k)<=1&&!imgs[k].dataset.f)imgs[k].src=u}}).catch(()=>{});}
+  /* 翻到某张时才读它的大图；旁边两张只用缩略图，省内存，避免手机吃不消 */
+  if(imgs[i]&&!imgs[i].dataset.fl){imgs[i].dataset.fl='1';fetchPhoto('ph',ids[i]).then(u=>{if(u&&u.length<22e6&&Math.abs(activeIndex-i)<=1){imgs[i].dataset.f='1';imgs[i].src=u}}).catch(()=>{})}};
   let sw;
   const p=app.popup.create({el,swipeToClose:'to-bottom',on:{opened(){sw=app.swiper.create(el.querySelector('.swiper'),{zoom:{maxRatio:4},pagination:{el:pg,type:'fraction'},initialSlide:start,spaceBetween:12,on:{slideChange(s){cap.textContent=caps&&caps[s.activeIndex]||'';load(s.activeIndex)}}});cap.textContent=caps&&caps[start]||'';load(start)},closed(){try{sw&&sw.destroy();p.destroy()}catch(e){}el.remove()}}});
   p.open();load(start);
