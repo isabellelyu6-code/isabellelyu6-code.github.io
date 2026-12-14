@@ -127,10 +127,8 @@ function openStory(start){
     h('div',{class:'kick rv'},subst(e.kicker||'下一章')),titleEl(e.title||'北欧，极光，和两个 19 岁'),
     (e.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.5+i*.45)+'s'},subst(t))),tl>0?cd:null,
     h('div',{class:'btns rv',style:'--d:1.6s'},
-      h('a',{class:'button button-large button-round button-fill',href:'#',onclick:tap(()=>{close();openMem()})},'写下新的一页'),
-      h('a',{class:'button button-large button-round',href:'#',onclick:tap(()=>openDateShow())},'▶ 点点回忆'),
-      h('a',{class:'button button-large button-round',href:'#',onclick:tap(()=>{turn(0,true)})},'再看一遍'),
-      h('a',{class:'button button-large button-round',href:'#',onclick:tap(close)},'回到相册'))),
+      h('a',{class:'button button-large button-round button-fill',href:'#',onclick:tap(()=>{turn(0,true)})},'再看一遍'),
+      h('a',{class:'button button-large button-round',href:'#',onclick:tap(()=>{close();try{app.tab.show('#tab-tl');S.view='tl';UI.render()}catch(e){}})},'回到主页'))),
     on(){const b=cd.querySelector&&cd.querySelector('b');if(b&&tl>0)countUp(b,tl,1800)}});
   secs.forEach((s,i)=>{dots.append(h('i'))});
   const previousSky=h('div',{class:'bgfx old-sky','aria-hidden':'true'});
