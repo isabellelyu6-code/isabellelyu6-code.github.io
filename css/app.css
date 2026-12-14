@@ -543,6 +543,5 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .pvtx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .due.ok{color:var(--acc);font-weight:600}
-.todo.lg .chk i{border-radius:50%}
 .lgopt{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:14px;color:var(--mut)}
 .lgopt input{width:18px;height:18px;flex:none;accent-color:var(--acc)}
