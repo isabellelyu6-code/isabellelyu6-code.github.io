@@ -188,19 +188,43 @@ function parseDue(text){
   return{text:t.replace(/\s+/g,' ').trim(),due}}
 function dueLabel(due){if(!due)return{t:'',c:''};const t0=pd(dk(new Date())),d=pd(due),x=Math.round((d-t0)/864e5);
   return{t:x===0?'今天':x===1?'明天':x===-1?'昨天':x<0?`过期 ${-x} 天`:x<7?`周${WD[d.getDay()]}`:`${d.getMonth()+1}/${d.getDate()}`,c:x<0?'late':x<=1?'soon':''}}
-function addPlan(raw){const lg=/^\s*长期\s*[:：]?\s*|\s*[（(]长期[）)]\s*$/.test(raw);if(lg)raw=raw.replace(/^\s*长期\s*[:：]?\s*|\s*[（(]长期[）)]\s*$/,'');const {text,due}=parseDue(raw);if(!text)return null;const p=lg?{id:uid(),text:text.slice(0,200),due:null,long:true,checks:[],done:false,created:Date.now()}:{id:uid(),text:text.slice(0,200),due:due||dk(new Date()),done:false,created:Date.now()};S.plans.push(p);DB.put('plans',p);renderPlans();return p}
+function parseTime(text){let t=' '+text+' ',at=null,m;
+  if((m=t.match(/(上午|早上|早|中午|下午|晚上|晚)?\s*(\d{1,2})\s*(?:[:：]\s*(\d{2})|点\s*(半|\d{1,2})?\s*分?)/))){let h=+m[2],mi=m[3]!=null?+m[3]:m[4]==='半'?30:m[4]?+m[4]:0;const pre=m[1]||'';
+    if(h<=24&&mi<60){if(/下午|晚/.test(pre)&&h<12)h+=12;else if(!pre&&h>=1&&h<=6&&!m[3])h+=12;if(h===24)h=0;at=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');t=t.replace(m[0],' ')}}
+  return{text:t.replace(/\s+/g,' ').trim(),at}}
+function addPlan(raw){const lg=/^\s*长期\s*[:：]?\s*|\s*[（(]长期[）)]\s*$/.test(raw);if(lg)raw=raw.replace(/^\s*长期\s*[:：]?\s*|\s*[（(]长期[）)]\s*$/,'');const tm=lg?{text:raw,at:null}:parseTime(raw);const {text,due}=parseDue(tm.text);if(!text)return null;const p=lg?{id:uid(),text:text.slice(0,200),due:null,long:true,checks:[],done:false,created:Date.now()}:{id:uid(),text:text.slice(0,200),due:due||dk(new Date()),done:false,created:Date.now()};if(tm.at){p.at=tm.at;p.dur=60}S.plans.push(p);DB.put('plans',p);renderPlans();return p}
 function lgInfo(p){const ck=(p.checks||[]).slice().sort(),last=ck[ck.length-1],t=dk(new Date());
   if(last===t)return{t:'今天已打卡',c:'ok',on:true,n:ck.length};
   if(!last){const d=Math.floor((Date.now()-(p.created||Date.now()))/864e5);return{t:d>0?`${d} 天没做`:'还没开始',c:d>=14?'late':d>=7?'soon':'',on:false,n:0}}
   const d=Math.round((pd(t)-pd(last))/864e5);return{t:`${d} 天没做`,c:d>=14?'late':d>=7?'soon':'',on:false,n:ck.length}}
 function toggleCheck(p){const t=dk(new Date());p.checks=p.checks||[];const i=p.checks.indexOf(t);if(i>=0)p.checks.splice(i,1);else p.checks.push(t);DB.put('plans',p);renderPlans()}
+const PH0=8,PH1=22,PHH=56,mm=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+(m||0)},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const subsOf=p=>p.subs||[];
+function planDetail(p){return `<div class="dt">${subsOf(p).map((x,i)=>`<div class="sub ${x.d?'done':''}"><button class="chk" data-sub="${esc(p.id)}" data-i="${i}" aria-pressed="${!!x.d}"><i>${x.d?'✓':''}</i></button><span class="s">${esc(x.t)}</span><button class="sdel" data-subdel="${esc(p.id)}" data-i="${i}" aria-label="删除小项">×</button></div>`).join('')}
+  <div class="addsub"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input type="text" data-addsub="${esc(p.id)}" placeholder="加一个小项" enterkeyhint="done"></div>
+  <div class="tm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><input type="time" data-pat="${esc(p.id)}" value="${esc(p.at||'')}"><select data-pdur="${esc(p.id)}">${[30,60,90,120].map(d=>`<option value="${d}"${(p.dur||60)==d?' selected':''}>${d>=60?d/60+' 小时':d+' 分钟'}</option>`).join('')}</select>${p.at?`<button data-unat="${esc(p.id)}">清除</button>`:''}<button class="sp" data-editplan="${esc(p.id)}">编辑</button></div></div>`}
+function planRow(p){const dl=p.done?{t:p.due?(()=>{const q=pd(p.due);return `${q.getMonth()+1}/${q.getDate()}`})():'',c:''}:dueLabel(p.due),n=subsOf(p).length,dn=subsOf(p).filter(x=>x.d).length,op=S.openPlan===p.id;
+  return `<div class="todo ${p.done?'done':''} ${op?'open':''}"><div class="prow"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${p.done}" aria-label="完成"><i>${p.done?'✓':''}</i></button><button class="tx" data-openplan="${esc(p.id)}">${esc(p.text)}</button><span class="mt">${n?`<span class="prog">${dn}/${n}<s><i style="width:${dn/n*100}%"></i></s></span>`:''}${p.at&&!p.done?`<span class="pill">${p.at}</span>`:`<span class="due ${dl.c}">${dl.t}</span>`}</span></div>${op?planDetail(p):''}</div>`}
+function planBusy(except){const t=new Date(),b=classesOn(t).map(c=>[mm(c.s),mm(c.e)]),k=dk(t);S.plans.filter(p=>p.at&&p.due===k&&!p.done&&p.id!==except).forEach(p=>b.push([mm(p.at),mm(p.at)+(p.dur||60)]));return b}
+function planSlots(p){const d=p.dur||60,b=planBusy(p.id),o=[];for(let x=PH0*60;x+d<=PH1*60;x+=30)if(!b.some(([a,c])=>x<c&&x+d>a))o.push(x);return o}
+function renderTimeline(){const now=new Date(),k=dk(now),nm=now.getHours()*60+now.getMinutes(),Y=m=>(m-PH0*60)/60*PHH+14;
+  let h='';for(let i=PH0;i<=PH1;i++)h+=`<div class="hr" style="top:${(i-PH0)*PHH+14}px"><em>${String(i).padStart(2,'0')}:00</em></div>`;
+  classesOn(now).forEach(c=>{const a=Math.max(mm(c.s),PH0*60),b=Math.min(mm(c.e),PH1*60);if(b>a)h+=`<div class="blk c" style="top:${Y(a)+1}px;height:${Y(b)-Y(a)-2}px"><b>${esc(c.course)}</b> ${esc(c.type||'')}<small>${c.s}–${c.e}${c.room?' · '+esc(c.room):''}</small></div>`});
+  const tp=S.plans.filter(p=>p.at&&p.due===k&&!p.long);
+  tp.forEach(p=>{const a=mm(p.at),d=p.dur||60;h+=`<button class="blk p ${p.done?'done':''} ${S.selBlk===p.id?'sel':''}" data-blk="${esc(p.id)}" style="top:${Y(a)+1}px;height:${d/60*PHH-2}px">${esc(p.text)}<small>${p.at}–${hm(a+d)}</small></button>`});
+  if(nm>=PH0*60&&nm<=PH1*60)h+=`<div class="now" style="top:${Y(nm)}px"></div>`;
+  const free=S.plans.filter(p=>!p.done&&!p.long&&!p.at&&((p.due&&p.due<=k)||subsOf(p).some(x=>!x.d))),sp=S.selBlk&&S.plans.find(p=>p.id===S.selBlk);
+  return `<div class="tl" style="height:${(PH1-PH0)*PHH+28}px">${h}</div>`+(sp?`<div class="act"><button data-bdone="${esc(sp.id)}" class="${sp.done?'on':''}">${sp.done?'已完成':'标记完成'}</button>${[30,60,90,120].map(d=>`<button data-bdur="${esc(sp.id)}" data-d="${d}" class="${(sp.dur||60)==d?'on':''}">${d>=60?d/60+'h':d+'m'}</button>`).join('')}<button data-bun="${esc(sp.id)}">移出时间线</button></div>`:'')
+   +`<div class="grp">还没排时间 · ${free.length}</div>`+(free.length?free.map(p=>{const op=S.pickPlan===p.id,sl=op?planSlots(p):null;return `<div class="ti"><span class="n">${esc(p.text)}</span><button data-pickplan="${esc(p.id)}">${op?'收起':'排进去'}</button></div>`+(sl?`<div class="slots">${sl.length?sl.slice(0,14).map(x=>`<button data-slot="${esc(p.id)}" data-s="${x}">${hm(x)}</button>`).join(''):'<span class="none">今天没有连续的空档了</span>'}</div>`:'')}).join(''):'<div class="empty">今天的都排好了</div>')}
 function renderPlans(){
   const today=dk(new Date());const lg=S.plans.filter(p=>p.long).sort((a,b)=>(lgInfo(b).on-lgInfo(a).on)||a.created-b.created),open=S.plans.filter(p=>!p.done&&!p.long),done=S.plans.filter(p=>p.done&&!p.long).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
-  const g1=open.filter(p=>p.due&&p.due<=today).sort((a,b)=>a.due.localeCompare(b.due)),g2=open.filter(p=>p.due&&p.due>today).sort((a,b)=>a.due.localeCompare(b.due)),g3=open.filter(p=>!p.due).sort((a,b)=>a.created-b.created);
-  const row=p=>{const d=p.done?{t:p.due?(()=>{const q=pd(p.due);return `${q.getMonth()+1}/${q.getDate()}`})():'',c:''}:dueLabel(p.due);return `<div class="todo ${p.done?'done':''}"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${p.done}" aria-label="完成"><i>${p.done?'✓':''}</i></button><button class="tx" data-editplan="${esc(p.id)}">${esc(p.text)}</button><span class="due ${d.c}">${d.t}</span></div>`};
-  const lrow=p=>{const i=lgInfo(p);return `<div class="todo lg"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${i.on}" aria-label="打卡"><i>${i.on?'✓':''}</i></button><button class="tx" data-editplan="${esc(p.id)}">${esc(p.text)}</button><span class="due ${i.c}">${i.t}</span></div>`};
+  const g1=open.filter(p=>p.due&&p.due<=today).sort((a,b)=>a.due.localeCompare(b.due)||(a.at||'99').localeCompare(b.at||'99')),g2=open.filter(p=>p.due&&p.due>today).sort((a,b)=>a.due.localeCompare(b.due)),g3=open.filter(p=>!p.due).sort((a,b)=>a.created-b.created);
+  const row=planRow;
+  const lrow=p=>{const i=lgInfo(p);return `<div class="todo lg"><div class="prow"><button class="chk" data-chk="${esc(p.id)}" aria-pressed="${i.on}" aria-label="打卡"><i>${i.on?'✓':''}</i></button><button class="tx" data-editplan="${esc(p.id)}">${esc(p.text)}</button><span class="due ${i.c}">${i.t}</span></div></div>`};
   const grp=(n,l)=>l.length?`<div class="grp">${n} · ${l.length}</div>${l.map(row).join('')}`:'';
   $('#planCount').textContent=open.length?`${open.length} 件待办`:'';
+  document.querySelectorAll('.pseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.planView||'list')));
+  if(S.planView==='tl'){$('#plans').innerHTML=renderTimeline();return}
   $('#plans').innerHTML=(lg.length?`<div class="grp">长期 · ${lg.length}</div>${lg.map(lrow).join('')}`:'')+(open.length?grp('今天 / 已到期',g1)+grp('接下来',g2)+grp('没有日期',g3):(lg.length?'':'<div class="empty">没有待办</div>'))+
    (done.length?`<div class="grp"><button data-act="togdone" style="color:var(--mut)">${S.showDone?'收起':'显示'}已完成 · ${done.length}</button></div>${S.showDone?done.slice(0,50).map(row).join(''):''}`:'');
 }
