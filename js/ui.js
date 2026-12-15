@@ -45,12 +45,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('#box,#auth'))return;const d=b.dataset;
   if(d.run){run(d.run);return}
   if(d.editsite){e.preventDefault();siteModal(S.sites.find(x=>x.id===d.editsite));return}
-  if(d.chk){const p=S.plans.find(x=>x.id===d.chk);if(p){if(p.long){toggleCheck(p);return}p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}return}
+  if(d.chk){const p=S.plans.find(x=>x.id===d.chk);if(p){if(p.long){toggleCheck(p);return}const un=planUndo(p,p.done?'已恢复':'已完成：'+p.text.slice(0,16));p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans();un()}return}
   const pid=x=>S.plans.find(q=>q.id===x),save=q=>{DB.put('plans',q);renderPlans()};
   if(d.openplan){S.openPlan=S.openPlan===d.openplan?null:d.openplan;renderPlans();return}
   if(d.sub){const q=pid(d.sub);if(q){const x=q.subs[+d.i];x.d=x.d?0:1;save(q);if(x.d&&!q.done&&q.subs.every(y=>y.d))toast('小项都完成了',{label:'完成这条',fn:()=>{q.done=true;q.doneAt=Date.now();save(q)}})}return}
+  if(d.subtmx){const q=pid(d.subtmx);if(q&&q.subs[+d.i]){const un=planUndo(q,'时间已清除');delete q.subs[+d.i].at;save(q);un()}return}
   if(d.subedit){const q=pid(d.subedit),i=+d.i;if(!q)return;const sp=b;const inp=document.createElement('input');inp.type='text';inp.className='subinp';inp.value=q.subs[i].t;inp.dataset.subinp=q.id+'|'+i;sp.replaceWith(inp);inp.focus();inp.select();return}
-  if(d.subdel){const q=pid(d.subdel);if(q){q.subs.splice(+d.i,1);save(q)}return}
+  if(d.subdel){const q=pid(d.subdel);if(q){const un=planUndo(q,'已删除小项');q.subs.splice(+d.i,1);save(q);un()}return}
   if(d.editplan){const p=S.plans.find(x=>x.id===d.editplan);if(p)planModal(p);return}
   if(d.inadd){inboxResolve(d.inadd,true);return}if(d.inno){inboxResolve(d.inno,false);return}
   if(d.wfold!==undefined){const bt=e.target.closest('[data-wfold]');toggleFold(d.wfold,bt.getAttribute('aria-expanded')==='true');return}
@@ -65,9 +66,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{const a=e.target.closest('a.site');if(a&&S.editing){e.preventDefault();siteModal(S.sites.find(x=>x.id===a.dataset.site))}},true);
 
+/* undo for plan edits */
+function planUndo(q,msg){const old=JSON.parse(JSON.stringify(q));return ()=>toast(msg,{label:'撤销',fn:()=>{Object.keys(q).forEach(k=>delete q[k]);Object.assign(q,old);DB.put('plans',q);renderPlans()}})}
 /* sub-task: time + drag to reorder */
-$('#plans').addEventListener('change',e=>{const el=e.target;if(!el.dataset.subat)return;const q=S.plans.find(x=>x.id===el.dataset.subat);if(!q||!q.subs[+el.dataset.i])return;if(el.value)q.subs[+el.dataset.i].at=el.value;else delete q.subs[+el.dataset.i].at;DB.put('plans',q);renderPlans()});
+$('#plans').addEventListener('change',e=>{const el=e.target;if(!el.dataset.subat)return;const q=S.plans.find(x=>x.id===el.dataset.subat);if(!q||!q.subs[+el.dataset.i])return;const un=planUndo(q,'时间已改');if(el.value)q.subs[+el.dataset.i].at=el.value;else delete q.subs[+el.dataset.i].at;DB.put('plans',q);renderPlans();un()});
 $('#plans').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-grip]');if(!g)return;e.preventDefault();const row=g.closest('.sub'),box=row.parentNode;row.classList.add('drag');
   const mv=ev=>{const rs=[...box.querySelectorAll('.sub')].filter(r=>r!==row);let ref=null;for(const r of rs){const b=r.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){ref=r;break}}box.insertBefore(row,ref||box.querySelector('.addsub'))};
-  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);row.classList.remove('drag');const q=S.plans.find(x=>x.id===g.dataset.grip);if(!q)return renderPlans();const order=[...box.querySelectorAll('.sub')].map(r=>+r.dataset.i);const ns=order.map(i=>q.subs[i]);if(order.some((v,i)=>v!==i)){q.subs=ns;DB.put('plans',q)}renderPlans()};
+  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);row.classList.remove('drag');const q=S.plans.find(x=>x.id===g.dataset.grip);if(!q)return renderPlans();const order=[...box.querySelectorAll('.sub')].map(r=>+r.dataset.i);const ns=order.map(i=>q.subs[i]);let un=null;if(order.some((v,i)=>v!==i)){un=planUndo(q,'顺序已调整');q.subs=ns;DB.put('plans',q)}renderPlans();if(un)un()};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)});

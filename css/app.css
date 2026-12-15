@@ -583,3 +583,6 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .grip{display:flex;align-items:center;justify-content:center;height:40px;color:var(--mut);opacity:.55;touch-action:none;cursor:grab}
 .grip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .sub.drag{background:color-mix(in srgb,var(--acc) 12%,var(--card));border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.28);position:relative;z-index:2}
+
+.stw{display:flex;align-items:center;gap:2px}
+.tmx{width:20px;height:26px;color:var(--mut);font-size:15px;opacity:.6}
