@@ -546,9 +546,6 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .lgopt{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:14px;color:var(--mut)}
 .lgopt input{width:18px;height:18px;flex:none;accent-color:var(--acc)}
 
-.pseg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px}
-.pseg button{padding:4px 11px;border-radius:8px;font-size:13px;color:var(--mut)}
-.pseg button.on{background:var(--bg);color:var(--tx);font-weight:600}
 .todo>.prow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px;padding:4px 6px 4px 0;border-radius:12px}
 .todo>.prow:hover{background:var(--card)}
 .todo.open>.prow{background:var(--card);border-radius:12px 12px 0 0}
@@ -557,37 +554,24 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .prog s{display:block;width:34px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;text-decoration:none}
 .prog s i{display:block;height:100%;background:var(--acc)}
 .pill{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));font-size:12.5px;color:var(--acc)}
-.dt{background:var(--card);border-radius:0 0 12px 12px;padding:2px 12px 12px 44px}
-.sub{display:grid;grid-template-columns:30px minmax(0,1fr) 28px;align-items:center;min-height:36px}
-.sub .chk{width:30px;height:36px}.sub .chk i{width:18px;height:18px;border-radius:6px;font-size:11px}
-.sub.done .s{color:var(--mut);text-decoration:line-through}
-.sdel{color:var(--mut);font-size:18px;opacity:.6}
-.addsub{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--mut)}
-.addsub svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.addsub input{flex:1;min-width:0;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;outline:0;padding:7px 0!important;font-size:14.5px;color:var(--tx);height:auto!important}
-.tm{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);flex-wrap:wrap}
-.tm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.tm input,.tm select{height:32px;border-radius:9px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:14px;color:var(--tx);width:auto}
-.tm button{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);color:var(--mut);font-size:13px}
-.tm .sp{margin-left:auto}
-.tl{position:relative;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
-.tl .hr{position:absolute;left:0;right:0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-.tl .hr em{position:absolute;left:10px;top:-9px;font-style:normal;font-size:11.5px;color:var(--mut);background:var(--card);padding:0 4px}
-.blk{position:absolute;left:58px;right:10px;border-radius:11px;padding:6px 10px;overflow:hidden;font-size:13.5px;line-height:1.3;text-align:left}
-.blk small{display:block;font-size:11.5px;opacity:.8}
-.blk.c{border:1px dashed color-mix(in srgb,#7fb0ff 60%,var(--line));background:color-mix(in srgb,#7fb0ff 10%,var(--card));color:#cfe0ff}
-.blk.p{background:color-mix(in srgb,var(--acc) 20%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 50%,var(--line));color:var(--tx)}
-.blk.p.done{opacity:.55;text-decoration:line-through}.blk.p.sel{box-shadow:0 0 0 2px var(--acc)}
-.now{position:absolute;left:50px;right:0;height:0;border-top:2px solid var(--bad);z-index:3}
-.now::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:5px;background:var(--bad)}
-.act{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.act button{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13.5px}
-.act button.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
-.ti{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:6px}
-.ti .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ti button{color:var(--acc);font-size:13.5px;font-weight:600;white-space:nowrap}
-.slots{display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 10px}
-.slots button{height:32px;padding:0 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc);font-size:13.5px}
-.slots .none{color:var(--mut);font-size:13px}
-
 .todo{display:block;padding:0;gap:0}.todo:hover{background:none}
+
+.todo .tx{display:block;min-width:0}
+.todo .tx .pt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo .nx{display:block;margin-top:1px;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog.full{color:var(--acc)}
+.dt{position:relative;background:var(--card);border-radius:0 0 12px 12px;padding:0 10px 10px 44px;margin-top:-2px}
+.dt::before{content:"";position:absolute;left:21px;top:0;bottom:30px;width:2px;border-radius:1px;background:color-mix(in srgb,var(--acc) 28%,var(--line))}
+.sub{display:grid;grid-template-columns:34px minmax(0,1fr) 30px;align-items:center;min-height:40px}
+.sub .chk{width:34px;height:40px}
+.sub .chk i{width:18px;height:18px;border-radius:6px;font-size:11px}
+.sub .s{padding:9px 0;text-align:left;font-size:14.5px;line-height:1.35}
+.sub.done .s{color:var(--mut);text-decoration:line-through}
+.sub .subinp{grid-column:2/4;width:100%;height:34px;border-radius:9px;border:1px solid var(--acc);background:var(--bg);color:var(--tx);padding:0 10px;font-size:14.5px;outline:0}
+.sdel{color:var(--mut);font-size:19px;opacity:.5;height:40px}
+.sdel:hover{opacity:1;color:var(--bad)}
+.addsub{display:flex;align-items:center;gap:8px;margin-top:2px;padding-left:4px;color:var(--mut)}
+.addsub svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.addsub input{flex:1;min-width:0;background:none!important;border:0!important;border-bottom:1px dashed var(--line)!important;border-radius:0!important;outline:0;padding:9px 0!important;font-size:14px;color:var(--tx);height:auto!important}
+.addsub input:focus{border-bottom-color:var(--acc)!important}
+.pedit{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);color:var(--mut);font-size:12.5px}

@@ -35,28 +35,22 @@ $('#cmdForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#cmd')
 $('#cmd').addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1);$('#cmd').value=hist[hi];e.preventDefault()}else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1);$('#cmd').value=hist[hi]||'';e.preventDefault()}});
 
 /* ---------- events ---------- */
-const planPv=()=>{const v=$('#planIn').value.trim(),el=$('#planPv');if(!v){el.innerHTML='';return}const tmx=parseTime(v);const {text,due}=parseDue(tmx.text);const l=(dueLabel(due||dk(new Date())).t||'今天')+(tmx.at?' '+tmx.at:'');el.innerHTML=text?`<span class="pvchip"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>${l}</span><span class="pvtx">${esc(text)}</span>`:''};
+const planPv=()=>{const v=$('#planIn').value.trim(),el=$('#planPv');if(!v){el.innerHTML='';return}const {text,due}=parseDue(v);const l=dueLabel(due||dk(new Date())).t||'今天';el.innerHTML=text?`<span class="pvchip"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>${l}</span><span class="pvtx">${esc(text)}</span>`:''};
 $('#planIn').addEventListener('input',planPv);
-$('#plans').addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el.dataset.addsub&&el.value.trim()){e.preventDefault();const q=S.plans.find(x=>x.id===el.dataset.addsub);if(q){(q.subs=q.subs||[]).push({t:el.value.trim().slice(0,120),d:0});S.openPlan=q.id;DB.put('plans',q);renderPlans();document.querySelector('[data-addsub="'+q.id+'"]')?.focus()}}});
-$('#plans').addEventListener('change',e=>{const el=e.target;if(el.dataset.pat!=null||el.dataset.pdur!=null){const q=S.plans.find(x=>x.id===(el.dataset.pat||el.dataset.pdur));if(!q)return;if(el.dataset.pat!=null){q.at=el.value||undefined;if(q.at&&!q.dur)q.dur=60;if(q.at)q.due=q.due&&q.due<dk(new Date())?q.due:dk(new Date())}else q.dur=+el.value;DB.put('plans',q);renderPlans()}});
-$('#planForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#planIn').value;if(addPlan(v))$('#planIn').value='';planPv()});
+$('#plans').addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter')return;
+  if(el.dataset.addsub&&el.value.trim()){e.preventDefault();const q=S.plans.find(x=>x.id===el.dataset.addsub);if(q){el.value.split(/[,，、;；\n]+/).map(x=>x.trim()).filter(Boolean).forEach(t=>(q.subs=q.subs||[]).push({t:t.slice(0,120),d:0}));S.openPlan=q.id;DB.put('plans',q);renderPlans();document.querySelector('[data-addsub="'+q.id+'"]')?.focus()}}
+  if(el.dataset.subinp!=null){e.preventDefault();el.blur()}});
+$('#plans').addEventListener('focusout',e=>{const el=e.target;if(el.dataset.subinp==null)return;const q=S.plans.find(x=>x.id===el.dataset.subinp.split('|')[0]),i=+el.dataset.subinp.split('|')[1];if(!q||!q.subs[i])return;const t=el.value.trim();if(t&&t!==q.subs[i].t){q.subs[i].t=t.slice(0,120);DB.put('plans',q)}renderPlans()});$('#planForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#planIn').value;if(addPlan(v))$('#planIn').value='';planPv()});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('#box,#auth'))return;const d=b.dataset;
   if(d.run){run(d.run);return}
   if(d.editsite){e.preventDefault();siteModal(S.sites.find(x=>x.id===d.editsite));return}
   if(d.chk){const p=S.plans.find(x=>x.id===d.chk);if(p){if(p.long){toggleCheck(p);return}p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}return}
   const pid=x=>S.plans.find(q=>q.id===x),save=q=>{DB.put('plans',q);renderPlans()};
-  if(d.act==='pv'){S.planView=d.v;S.selBlk=null;S.pickPlan=null;renderPlans();return}
   if(d.openplan){S.openPlan=S.openPlan===d.openplan?null:d.openplan;renderPlans();return}
-  if(d.sub){const q=pid(d.sub);if(q){q.subs[+d.i].d=q.subs[+d.i].d?0:1;save(q)}return}
+  if(d.sub){const q=pid(d.sub);if(q){const x=q.subs[+d.i];x.d=x.d?0:1;save(q);if(x.d&&!q.done&&q.subs.every(y=>y.d))toast('小项都完成了',{label:'完成这条',fn:()=>{q.done=true;q.doneAt=Date.now();save(q)}})}return}
+  if(d.subedit){const q=pid(d.subedit),i=+d.i;if(!q)return;const sp=b;const inp=document.createElement('input');inp.type='text';inp.className='subinp';inp.value=q.subs[i].t;inp.dataset.subinp=q.id+'|'+i;sp.replaceWith(inp);inp.focus();inp.select();return}
   if(d.subdel){const q=pid(d.subdel);if(q){q.subs.splice(+d.i,1);save(q)}return}
-  if(d.unat){const q=pid(d.unat);if(q){delete q.at;save(q)}return}
-  if(d.blk){S.selBlk=S.selBlk===d.blk?null:d.blk;renderPlans();return}
-  if(d.bdone){const q=pid(d.bdone);if(q){q.done=!q.done;q.doneAt=Date.now();save(q)}return}
-  if(d.bdur){const q=pid(d.bdur),o=q.dur;q.dur=+d.d;if(planBusy(q.id).some(([a,c])=>mm(q.at)<c&&mm(q.at)+q.dur>a)){q.dur=o;toast('后面有安排，放不下');return}save(q);return}
-  if(d.bun){const q=pid(d.bun);if(q){delete q.at;S.selBlk=null;save(q)}return}
-  if(d.pickplan){S.pickPlan=S.pickPlan===d.pickplan?null:d.pickplan;renderPlans();return}
-  if(d.slot){const q=pid(d.slot);if(q){q.at=hm(+d.s);q.due=dk(new Date());q.dur=q.dur||60;S.pickPlan=null;S.selBlk=q.id;save(q)}return}
   if(d.editplan){const p=S.plans.find(x=>x.id===d.editplan);if(p)planModal(p);return}
   if(d.inadd){inboxResolve(d.inadd,true);return}if(d.inno){inboxResolve(d.inno,false);return}
   if(d.wfold!==undefined){const bt=e.target.closest('[data-wfold]');toggleFold(d.wfold,bt.getAttribute('aria-expanded')==='true');return}
