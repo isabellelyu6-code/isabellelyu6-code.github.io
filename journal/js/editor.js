@@ -138,7 +138,7 @@ $('#edBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
   else if(t.dataset.pdel){const p=t.dataset.pdel;e.photos=e.photos.filter(x=>x!==p);delete e.thumbs[p];renderEdPhotos();touch();Store.del('photos',p).catch(()=>{})}
   else if(t.dataset.view){viewPhoto(t.dataset.view)}
   else if(t.dataset.fdel){const id=t.dataset.fdel,f=e.files.find(x=>x.id===id);e.files=e.files.filter(x=>x.id!==id);renderEdAtts();touch();toastAct('已移除附件','撤销',()=>{if(S.ed===e&&!e.files.some(x=>x.id===id)){e.files.push(f);renderEdAtts();touch()}});setTimeout(()=>{if(!e.files.some(x=>x.id===id))Store.del('photos',id).catch(()=>{})},7000)}
-  else if(t.dataset.fopen){openAtt(e.files.find(x=>x.id===t.dataset.fopen))}});
+  else if(t.dataset.fopen){previewAtt(e.files.find(x=>x.id===t.dataset.fopen))}});
 $('#edTools').addEventListener('click',ev=>{const t=ev.target.closest('[data-t]');if(!t)return;const k=t.dataset.t;
   if(['h','b','li','mk'].includes(k))return fmtText(k);if(k==='pv')return togglePreview();
   if(k==='photo')$('#filePhoto').click();else if(k==='att')$('#fileAtt').click();else if(k==='ocr')$('#fileOcr').click();else if(k==='mic')toggleMic();else if(k==='ai')aiSuggest(t)});
@@ -225,7 +225,32 @@ $('#fileAtt').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value=
   for(const f of fs){if(f.size>ATT_MAX){toast(`「${f.name}」超过 3 MB，放不进去`);continue}
     try{const data=await readFile(f),id=uid();await Store.put('photos',{id,data,file:1});e.files.push({id,name:f.name,size:f.size,type:f.type||''});n++}catch(err){toast('添加失败：'+(err.message||err))}}
   if(n){renderEdAtts();touch();toast('已添加 '+n+' 个附件')}};
-async function openAtt(f){if(!f)return;let d=null;try{const o=await Store.get('photos',f.id);d=o&&o.data}catch(e){}if(!d)return toast('附件还没加载');
+async function dlAtt(f){if(!f)return;let d=null;try{const o=await Store.get('photos',f.id);d=o&&o.data}catch(e){}if(!d)return toast('附件还没加载');
   const b=await (await fetch(d)).blob();const blob=new Blob([b],{type:f.type||b.type||'application/octet-stream'});
   if(caps.dl){try{await caps.dl.save({filename:f.name,data:blob});return}catch(e){if(e&&(e.code==='dismissed'||e.code==='cancelled'))return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+
+/* in-page preview: pdf (pdf.js), docx (mammoth), text, images; anything else offers a download */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfLib(){if(window.pdfjsLib&&pdfjsLib.GlobalWorkerOptions.workerSrc)return pdfjsLib;await loadScript(PDFJS+'pdf.min.js');
+  const w=await (await fetch(PDFJS+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}));return pdfjsLib}
+function cleanHtml(h){const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(n=>n.remove());
+  d.body.querySelectorAll('*').forEach(n=>{[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||(a.name==='href'&&!/^(https?:|#|mailto:)/i.test(a.value))||(a.name==='src'&&!/^data:image\//i.test(a.value)))n.removeAttribute(a.name)});if(n.tagName==='A'){n.target='_blank';n.rel='noopener'}});return d.body.innerHTML}
+function closeAtt(){const v=$('#attView');if(!v)return;v.hidden=true;$('#avBody').innerHTML='';v._f=null}
+async function previewAtt(f){if(!f)return;const v=$('#attView'),bd=$('#avBody');v._f=f;$('#avName').textContent=f.name;bd.innerHTML='<div class="av-msg"><span class="spin"></span></div>';v.hidden=false;
+  let d=null;try{const o=await Store.get('photos',f.id);d=o&&o.data}catch(e){}if(!d){bd.innerHTML='<div class="av-msg">附件还没加载</div>';return}
+  const ext=(/\.([A-Za-z0-9]+)$/.exec(f.name)||[])[1]?.toLowerCase()||'',type=f.type||'';
+  const buf=async()=>await (await fetch(d)).arrayBuffer();
+  try{
+    if(ext==='pdf'||type==='application/pdf'){const L=await pdfLib();const pdf=await L.getDocument({data:new Uint8Array(await buf())}).promise;bd.innerHTML='';
+      const wrap=document.createElement('div');wrap.className='av-pdf';bd.appendChild(wrap);const w=Math.min(bd.clientWidth-16,900),dpr=Math.min(devicePixelRatio||1,2);
+      for(let i=1;i<=Math.min(pdf.numPages,80);i++){if(v.hidden||v._f!==f)return;const pg=await pdf.getPage(i),vp0=pg.getViewport({scale:1}),sc=w/vp0.width,vp=pg.getViewport({scale:sc*dpr});
+        const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=w+'px';c.style.height=(vp.height/dpr)+'px';wrap.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+      if(pdf.numPages>80){const m=document.createElement('div');m.className='av-msg';m.textContent='只预览前 80 页';wrap.appendChild(m)}}
+    else if(ext==='docx'){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');const r=await mammoth.convertToHtml({arrayBuffer:await buf()});bd.innerHTML='<div class="av-doc">'+cleanHtml(r.value)+'</div>'}
+    else if(/^image\//.test(type)||['png','jpg','jpeg','gif','webp','heic'].includes(ext)){bd.innerHTML='';const im=new Image();im.className='av-img';im.src=d;bd.appendChild(im)}
+    else if(/^text\//.test(type)||['txt','md','csv','json','log','tex','py','js','html','xml'].includes(ext)){const t=new TextDecoder().decode(await buf());bd.innerHTML='<pre class="av-txt"></pre>';bd.firstChild.textContent=t.slice(0,300000)}
+    else bd.innerHTML='<div class="av-msg">这种文件不能在页面里预览<br><button class="btn" id="avDl2">下载</button></div>'}
+  catch(err){bd.innerHTML='<div class="av-msg">预览失败：'+esc(err.message||String(err))+'<br><button class="btn" id="avDl2">下载</button></div>'}}
+$('#attView').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;if(t.id==='avX')closeAtt();else if(t.id==='avDl'||t.id==='avDl2'){const f=$('#attView')._f;if(f)dlAtt(f)}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#attView')&&!$('#attView').hidden)closeAtt()});
