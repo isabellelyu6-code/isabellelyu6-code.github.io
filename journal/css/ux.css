@@ -52,3 +52,15 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 @media(max-width:899px){.bar,.vback2,body.editing #editor .sh-top,body.editing #editor .tools{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.bar,body.editing #editor .sh-top,body.editing #editor .tools{background:var(--bg)!important}}
 /* phones: the journal's search bar scrolls away with the page (only the entries stay on screen) */
 @media(max-width:899px){.bar{position:static!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* toast: soft floating pill, undo action + countdown */
+.toast{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px!important;min-height:46px;border-radius:999px!important;background:color-mix(in srgb,var(--card) 88%,#000)!important;color:var(--ink)!important;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:14.5px!important;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;max-width:min(92vw,460px)!important;animation:toastIn .32s cubic-bezier(.2,1.1,.3,1)}
+.toast:not(.act){padding-right:16px!important}
+.toast .tm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.toast .tact{margin:0!important;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 14px 0 11px!important;border-radius:999px!important;background:color-mix(in srgb,var(--acc) 20%,transparent)!important;color:var(--acc)!important;filter:none!important;font-weight:700!important;font-size:14px!important;flex:none;transition:transform .12s,background .15s}
+.toast .tact:active{transform:scale(.94);background:color-mix(in srgb,var(--acc) 32%,transparent)!important}
+.toast .tact svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast.act::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:2px;border-radius:2px;background:var(--acc);opacity:.7;transform-origin:left;animation:toastBar var(--d,5s) linear forwards}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes toastBar{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.toast,.toast.act::after{animation:none}}

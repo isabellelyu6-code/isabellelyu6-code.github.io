@@ -39,8 +39,8 @@ const IC={
  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>'
 };
-function toastAct(msg,label,fn){toast(msg,6000);const t=$('#toast');const b=document.createElement('button');b.className='tact';b.textContent=label;b.onclick=()=>{t.hidden=true;fn()};t.appendChild(b)}
-function toast(msg,ms=2600){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)}
+function toastAct(msg,label,fn){toast(msg,6000);const t=$('#toast');const b=document.createElement('button');b.className='tact';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'+esc(label);b.onclick=()=>{t.hidden=true;fn()};t.appendChild(b);t.style.setProperty('--d','6000ms');void t.offsetWidth;t.classList.add('act')}
+function toast(msg,ms=2600){const t=$('#toast');t.className='toast';t.textContent='';const m=document.createElement('span');m.className='tm';m.textContent=msg;t.appendChild(m);t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)}
 function modal(html){$('#modalBox').classList.toggle('still',!$('#modal').hidden);$('#modalBox').innerHTML=html;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true;$('#modalBox').innerHTML=''}
 function ask(title,msg,ok='确定',danger=false){return new Promise(res=>{modal(`<h3>${esc(title)}</h3><p class="muted">${esc(msg)}</p><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div>`);$('#modalBox').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;$('#modalBox').onclick=null;closeModal();res(a==='yes')}})}
