@@ -9,12 +9,13 @@ function openEditor(e,isNew=false){
   $('#edBody').innerHTML=`<div class="ed-meta"><input type="datetime-local" id="edDate" value="${esc(S.ed.date)}" aria-label="日期时间"><button type="button" class="nbtoggle" id="edNbT" aria-expanded="${edNbOpen()}">${edNbSum()}</button></div><div class="ednbs" id="edNbs" role="group" aria-label="分区（可多选）" ${edNbOpen()?'':'hidden'}>${S.notebooks.map(n=>`<button type="button" data-ednb="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${inNb(S.ed,n.id)}">${nbLabel(n)}</button>`).join('')}</div>
    <input type="text" class="ed-title" id="edTitle" placeholder="标题" value="${esc(S.ed.title)}">
    <div class="photos" id="edPhotos"></div>
+   <div class="atts" id="edAtts"></div>
    <textarea class="ed-text" id="edText" placeholder="开始写…">${esc(S.ed.body)}</textarea>
    <div class="moods" id="edMoods"></div>
    <div class="field"><label for="edPlace">地点</label><div class="placein"><input type="text" id="edPlace" value="${esc(S.ed.place)}" placeholder="地点"><button type="button" class="btn line" id="edLoc" title="用现在的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>定位</span></button></div></div>
    <div class="field" style="display:none"><div class="tagin" id="edTags"></div></div>`;
-  $('#edTools').innerHTML=`<span class="fmt"><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
-  renderEdPhotos();renderEdMoods();renderEdTags();renderEdFav();
+  $('#edTools').innerHTML=`<span class="fmt"><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="att">${IC.clip}附件</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
+  renderEdPhotos();renderEdAtts();renderEdMoods();renderEdTags();renderEdFav();
   $('#edStatus').textContent=isNew?'新日记':'';
   {const b=$('#edBody');if(b&&motionOk()&&innerWidth>=900){b.classList.remove('rv');void b.offsetWidth;b.classList.add('rv');setTimeout(()=>b.classList.remove('rv'),600)}}
   const phone=innerWidth<900,wasOpen=!$('#editor').hidden;if(phone&&!wasOpen)S._ly=scrollY;
@@ -54,7 +55,7 @@ let saveT=null;
 function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);saveT=setTimeout(persist,1200)}
 async function persist(){
   clearTimeout(saveT);const e=S.ed;if(!e||!S.dirty)return;
-  if(!e.title.trim()&&!e.body.trim()&&!e.photos.length)return;
+  if(!e.title.trim()&&!e.body.trim()&&!e.photos.length&&!(e.files||[]).length)return;
   S.dirty=false;e.updated=Date.now();const copy=structuredClone(e);
   const i=S.entries.findIndex(x=>x.id===e.id);if(i<0)S.entries.push(copy);else S.entries[i]=copy;S.edNew=false;
   $('#edStatus').textContent='保存中…';
@@ -135,10 +136,12 @@ $('#edBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
   else if(t.closest('#edLoc'))fillPlace(false);
   else if(t.dataset.tagdel){e.tags.splice(+t.dataset.tagdel,1);renderEdTags();touch()}
   else if(t.dataset.pdel){const p=t.dataset.pdel;e.photos=e.photos.filter(x=>x!==p);delete e.thumbs[p];renderEdPhotos();touch();Store.del('photos',p).catch(()=>{})}
-  else if(t.dataset.view){viewPhoto(t.dataset.view)}});
+  else if(t.dataset.view){viewPhoto(t.dataset.view)}
+  else if(t.dataset.fdel){const id=t.dataset.fdel,f=e.files.find(x=>x.id===id);e.files=e.files.filter(x=>x.id!==id);renderEdAtts();touch();toastAct('已移除附件','撤销',()=>{if(S.ed===e&&!e.files.some(x=>x.id===id)){e.files.push(f);renderEdAtts();touch()}});setTimeout(()=>{if(!e.files.some(x=>x.id===id))Store.del('photos',id).catch(()=>{})},7000)}
+  else if(t.dataset.fopen){openAtt(e.files.find(x=>x.id===t.dataset.fopen))}});
 $('#edTools').addEventListener('click',ev=>{const t=ev.target.closest('[data-t]');if(!t)return;const k=t.dataset.t;
   if(['h','b','li','mk'].includes(k))return fmtText(k);if(k==='pv')return togglePreview();
-  if(k==='photo')$('#filePhoto').click();else if(k==='ocr')$('#fileOcr').click();else if(k==='mic')toggleMic();else if(k==='ai')aiSuggest(t)});
+  if(k==='photo')$('#filePhoto').click();else if(k==='att')$('#fileAtt').click();else if(k==='ocr')$('#fileOcr').click();else if(k==='mic')toggleMic();else if(k==='ai')aiSuggest(t)});
 /* formatting buttons work on the selection (or the current line) */
 function fmtText(k){const ta=$('#edText');if(!ta||ta.hidden)return;const v=ta.value;let a=ta.selectionStart,b=ta.selectionEnd;
   if(k==='b'||k==='mk'){const w=k==='b'?'**':'==';const sel=v.slice(a,b)||'';const ins=w+(sel||'文字')+w;ta.setRangeText(ins,a,b,'end');if(!sel){ta.selectionStart=a+w.length;ta.selectionEnd=a+w.length+2}}
@@ -210,3 +213,19 @@ function toggleMic(){
   try{rec.start();listening=true;wantMic=true;$('#micBtn').classList.add('on')}catch(e){toast('无法开始语音输入')}
 }
 function stopMic(){wantMic=false;if(caps.dict&&listening){caps.dict.stop().catch(()=>{})}if(rec){try{rec.stop()}catch(e){}rec=null}listening=false}
+
+/* ---------- attachments (pdf, word, anything) ---------- */
+const ATT_MAX=3*1024*1024;
+function fmtSize(n){return n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'}
+function fileExt(n){const m=/\.([A-Za-z0-9]{1,5})$/.exec(n||'');return m?m[1].toUpperCase():'文件'}
+function renderEdAtts(){const e=S.ed,box=$('#edAtts');if(!box)return;const fs=e.files||[];box.style.display=fs.length?'':'none';
+  box.innerHTML=fs.map(f=>`<div class="att"><button type="button" class="ao" data-fopen="${esc(f.id)}"><span class="ex">${esc(fileExt(f.name))}</span><span class="nm"><b>${esc(f.name)}</b><small>${fmtSize(f.size)}</small></span></button><button type="button" class="ax" data-fdel="${esc(f.id)}" aria-label="移除附件">✕</button></div>`).join('')}
+function readFile(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('读不了这个文件'));r.readAsDataURL(file)})}
+$('#fileAtt').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;const e=S.ed;let n=0;
+  for(const f of fs){if(f.size>ATT_MAX){toast(`「${f.name}」超过 3 MB，放不进去`);continue}
+    try{const data=await readFile(f),id=uid();await Store.put('photos',{id,data,file:1});e.files.push({id,name:f.name,size:f.size,type:f.type||''});n++}catch(err){toast('添加失败：'+(err.message||err))}}
+  if(n){renderEdAtts();touch();toast('已添加 '+n+' 个附件')}};
+async function openAtt(f){if(!f)return;let d=null;try{const o=await Store.get('photos',f.id);d=o&&o.data}catch(e){}if(!d)return toast('附件还没加载');
+  const b=await (await fetch(d)).blob();const blob=new Blob([b],{type:f.type||b.type||'application/octet-stream'});
+  if(caps.dl){try{await caps.dl.save({filename:f.name,data:blob});return}catch(e){if(e&&(e.code==='dismissed'||e.code==='cancelled'))return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}

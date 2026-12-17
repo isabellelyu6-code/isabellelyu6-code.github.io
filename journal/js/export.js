@@ -180,7 +180,7 @@ function askPw(msg){return new Promise(res=>{modal(`<h3>恢复备份</h3><p clas
 /* plain files can be read by anyone who gets them, so ask before making one */
 async function plainExport(fn){if(await ask('导出不加密的文件？','这个文件里的日记是明文，谁拿到都能直接看。存到网盘、发给别人之前，建议改用「下载加密备份」。','仍然导出'))fn()}
 async function exportJson(pw){toast('正在打包照片…',10000);const photos=[];
-  for(const e of S.entries)for(const p of e.photos){let d=S.photos.get(p);if(!d){try{const o=await Store.get('photos',p);d=o&&o.data}catch(err){}}if(d)photos.push({id:p,data:d})}
+  for(const e of S.entries)for(const p of [...e.photos,...(e.files||[]).map(f=>f.id)]){let d=S.photos.get(p);if(!d){try{const o=await Store.get('photos',p);d=o&&o.data}catch(err){}}if(d)photos.push({id:p,data:d})}
   const obj={app:'ego-journal',version:1,exported:new Date().toISOString(),notebooks:S.notebooks,entries:S.entries,photos,reports:[...S.reports.values()]};
   if(pw){await saveFile(`lyra-journal-${dayKey(new Date())}.lyra.json`,await sealBackup(JSON.stringify(obj),pw),'application/json');try{localStorage.setItem('lyra-lastbak',String(Date.now()))}catch(e){}toast('加密备份已下载 ✓');return}
   await saveFile(`ego-journal-${dayKey(new Date())}.json`,JSON.stringify(obj),'application/json')}

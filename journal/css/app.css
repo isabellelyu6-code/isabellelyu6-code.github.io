@@ -687,3 +687,12 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
   body.editing #editor:not(.entering):not(.leaving) .sh-top{position:fixed;left:0;right:0;top:env(safe-area-inset-top);transform:translateZ(0)}
   body.editing #editor .sh-top{padding-top:31px!important;flex:none}
 }
+
+.atts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.att{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.att .ao{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:9px 10px;text-align:left}
+.att .ex{flex:none;min-width:40px;height:32px;padding:0 6px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;letter-spacing:.3px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.att .nm{min-width:0;display:flex;flex-direction:column}
+.att .nm b{font-weight:500;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att .nm small{color:var(--mut);font-size:12px}
+.att .ax{flex:none;width:40px;align-self:stretch;color:var(--mut);font-size:15px}

@@ -154,7 +154,7 @@ let _bkBusy=false;
 async function autoBackup(){if(S.mode==='local'||S.mode==='memory'||_bkBusy||!S.account||!S.entries.length)return;_bkBusy=true;
   try{let idx=null;try{idx=await Store.get('meta','backups')}catch(e){return}idx=idx||{id:'backups',list:[]};
     const id='jb-'+dayKey(new Date());if(idx.list.some(x=>x.id===id))return;
-    const strip=e=>{const c={...e,photos:[]};delete c.thumbs;return c};
+    const strip=e=>{const c={...e,photos:[],files:[]};delete c.thumbs;return c};
     try{await Store.put('journalBackup',{id,at:Date.now(),notebooks:S.notebooks,entries:S.entries.map(strip)})}catch(e){return}
     const all=[{id,at:Date.now(),n:S.entries.length},...idx.list.filter(x=>x.id!==id)].sort((a,b)=>b.at-a.at);const kept=keepBackups(all);
     for(const o of all)if(!kept.includes(o))Store.del('journalBackup',o.id).catch(()=>{});
@@ -182,7 +182,7 @@ async function restoreJournal(){let idx=null;try{idx=await Store.get('meta','bac
     for(const nb of snap.notebooks)if(!S.notebooks.some(x=>x.id===nb.id)){S.notebooks.push(nb);await Store.put('notebooks',nb)}
     for(const en of snap.entries){const i=S.entries.findIndex(x=>x.id===en.id);
       if(i<0){const x=fixEntry({...en});S.entries.push(x);await Store.put('entries',x);n++}
-      else if(full){const cur=S.entries[i];const x=fixEntry({...cur,...en,photos:cur.photos,thumbs:cur.thumbs,updated:Date.now()});const sig=o=>JSON.stringify(['title','body','mood','tags','place','date','nb','fav','also'].map(k=>o[k]));if(sig(x)!==sig(cur)){S.entries[i]=x;await Store.put('entries',x);m++}}}
+      else if(full){const cur=S.entries[i];const x=fixEntry({...cur,...en,photos:cur.photos,files:cur.files,thumbs:cur.thumbs,updated:Date.now()});const sig=o=>JSON.stringify(['title','body','mood','tags','place','date','nb','fav','also'].map(k=>o[k]));if(sig(x)!==sig(cur)){S.entries[i]=x;await Store.put('entries',x);m++}}}
     closeModal();render();toast(n||m?[n?`加回了 ${n} 篇`:'',m?`换回了 ${m} 篇`:''].filter(Boolean).join('，'):'没有需要恢复的')}}
 /* data saved by the first version (no accounts, not encrypted) moves into the first new account */
 async function migrateLegacy(){const L=Sys.legacy;if(!L)return 0;
@@ -206,4 +206,4 @@ async function deleteAccount(){
   toast('正在删除…',20000);
   try{for(const k of KINDS){if(Store.raw.clear){await Store.raw.clear(k);continue}const rows=await Store.raw.all(k);for(const r of rows)await Store.raw.del(k,r.id)}await Sys.accounts.del('accounts',S.account.id);toast('账号已删除')}catch(e){toast('删除没有完成，请再试')}
   logout()}
-function fixEntry(e){return Object.assign({title:'',body:'',mood:null,tags:[],place:'',photos:[],thumbs:{},fav:false},e,{also:Array.isArray(e.also)?[...e.also]:[],tags:[...(e.tags||[])],photos:[...(e.photos||[])],thumbs:{...(e.thumbs||{})}})}
+function fixEntry(e){return Object.assign({title:'',body:'',mood:null,tags:[],place:'',photos:[],files:[],thumbs:{},fav:false},e,{also:Array.isArray(e.also)?[...e.also]:[],tags:[...(e.tags||[])],photos:[...(e.photos||[])],files:(Array.isArray(e.files)?e.files:[]).map(f=>({...f})),thumbs:{...(e.thumbs||{})}})}
