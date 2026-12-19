@@ -717,9 +717,9 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 .ed-wrap textarea.ed-text{position:relative;display:block;width:100%;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:var(--ink);background:none!important}
 .ed-wrap textarea.ed-text::placeholder{-webkit-text-fill-color:var(--mut);color:var(--mut)}
 .ed-wrap textarea.ed-text::selection{background:color-mix(in srgb,var(--acc) 38%,transparent);-webkit-text-fill-color:transparent}
-.ed-hl .mk{font-style:normal;opacity:.32}
-.ed-hl .bd{font-weight:inherit;-webkit-text-stroke:.7px currentColor;color:var(--ink)}
-.ed-hl .hd{color:var(--acc);-webkit-text-stroke:.7px currentColor}
+.ed-hl .mk{font-style:normal;opacity:.16}
+.ed-hl .bd{font-weight:inherit;-webkit-text-stroke:1.25px currentColor;paint-order:stroke fill;color:#fff;text-shadow:0 0 .5px currentColor}
+.ed-hl .hd{color:var(--acc);-webkit-text-stroke:1px currentColor}
 .ed-hl mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px;padding:0}
 #undoBtn:disabled,#redoBtn:disabled{opacity:.3}
 #edTools #undoBtn svg,#edTools #redoBtn svg{width:18px;height:18px}
