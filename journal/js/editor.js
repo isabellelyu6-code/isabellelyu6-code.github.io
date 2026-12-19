@@ -52,7 +52,7 @@ async function autoPlace(){try{if(navigator.permissions){const st=await navigato
 function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button class="chip" data-tagdel="${i}">#${esc(t)} ✕</button>`).join('')+`<input type="text" id="edTagIn" placeholder="标签">`}
 function renderEdPhotos(){const e=S.ed;$('#edPhotos').innerHTML=e.photos.map(p=>`<figure><img src="${esc(S.photos.get(p)||e.thumbs[p]||'')}" data-view="${esc(p)}" alt="照片"><button class="x" data-pdel="${esc(p)}" aria-label="移除照片">✕</button></figure>`).join('');$('#edPhotos').style.display=e.photos.length?'':'none'}
 let saveT=null;
-function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);saveT=setTimeout(persist,1200)}
+function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);saveT=setTimeout(persist,500)}
 async function persist(){
   clearTimeout(saveT);const e=S.ed;if(!e||!S.dirty)return;
   if(!e.title.trim()&&!e.body.trim()&&!e.photos.length&&!(e.files||[]).length)return;
@@ -108,7 +108,7 @@ async function forceUpdate(){toast('正在检查更新…');try{const t=await (a
 const buildLabel=()=>{const d=new Date(+BUILD*1000);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open('lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
-  if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',()=>location.reload())}catch(e){}}
+  if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',async()=>{try{await persist()}catch(e){}location.reload()})}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
 /* iPad / phone keyboard: keep the editor inside the visible area so the top bar doesn't slide away */
@@ -259,6 +259,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#attView')&&!$
 function edLiveHtml(v){const e=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   return v.split('\n').map(l=>{let h=e(l);const hd=/^(#{1,3}\s+)(.*)$/.exec(h);
     h=h.replace(/\*\*([^*\n]+?)\*\*/g,'<i class="mk">**</i><b class="bd">$1</b><i class="mk">**</i>').replace(/==([^=\n]+?)==/g,'<i class="mk">==</i><mark>$1</mark><i class="mk">==</i>');
+    h=h.replace(/([。，、！？；：…．]+)/g,'<span class="pn">$1</span>');
     if(hd)h='<span class="hd"><i class="mk">'+hd[1]+'</i>'+h.slice(hd[1].length)+'</span>';return h}).join('\n')+'\n'}
 function edLive(){const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;o.innerHTML=edLiveHtml(ta.value);const w=$('#edWrap');if(w)w.classList.toggle('empty',!ta.value)}
 const EH={u:[],r:[],last:'',sel:[0,0],burst:false,t:null};

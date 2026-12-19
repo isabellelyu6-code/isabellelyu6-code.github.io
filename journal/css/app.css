@@ -724,3 +724,6 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 #undoBtn:disabled,#redoBtn:disabled{opacity:.3}
 #edTools #undoBtn svg,#edTools #redoBtn svg{width:18px;height:18px}
 .ed-wrap textarea.ed-text[hidden],.ed-wrap .ed-hl[hidden]{display:none!important}
+
+.ed-hl .pn{-webkit-text-stroke:0;font-weight:400}
+.ed-wrap .ed-hl,.ed-wrap textarea.ed-text{text-spacing-trim:space-all;font-kerning:none;font-feature-settings:"palt" 0,"halt" 0,"chws" 0}

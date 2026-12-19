@@ -63,7 +63,7 @@ document.addEventListener('keydown',ev=>{
     if((ev.metaKey||ev.ctrlKey)&&!$('#editor').hidden){ev.preventDefault();closeEditor();toast('已保存');return}}
   if(ev.key==='Escape'){if(!$('#viewer').hidden)$('#viewerX').click();else if(!$('#modal').hidden)closeModal();else if(!$('#editor').hidden){if(document.body.classList.contains('edfull'))setFull(false);else closeEditor()}}});
 $('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal'&&!$('#impProg')){$('#modalBox').onclick=null;closeModal()}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});addEventListener('pagehide',()=>{persist()});addEventListener('beforeunload',()=>{persist()});
 
 init();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
