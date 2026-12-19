@@ -10,11 +10,11 @@ function openEditor(e,isNew=false){
    <input type="text" class="ed-title" id="edTitle" placeholder="标题" value="${esc(S.ed.title)}">
    <div class="photos" id="edPhotos"></div>
    <div class="atts" id="edAtts"></div>
-   <textarea class="ed-text" id="edText" placeholder="开始写…">${esc(S.ed.body)}</textarea>
+   <div class="ed-wrap" id="edWrap"><div class="ed-text ed-hl" id="edHl" aria-hidden="true"></div><textarea class="ed-text" id="edText" placeholder="开始写…" spellcheck="false">${esc(S.ed.body)}</textarea></div>
    <div class="moods" id="edMoods"></div>
    <div class="field"><label for="edPlace">地点</label><div class="placein"><input type="text" id="edPlace" value="${esc(S.ed.place)}" placeholder="地点"><button type="button" class="btn line" id="edLoc" title="用现在的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>定位</span></button></div></div>
    <div class="field" style="display:none"><div class="tagin" id="edTags"></div></div>`;
-  $('#edTools').innerHTML=`<span class="fmt"><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="att">${IC.clip}附件</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
+  $('#edTools').innerHTML=`<span class="fmt"><button data-t="undo" id="undoBtn" title="撤销（Ctrl+Z）" aria-label="撤销"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button data-t="redo" id="redoBtn" title="重做（Ctrl+Shift+Z）" aria-label="重做"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="att">${IC.clip}附件</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
   renderEdPhotos();renderEdAtts();renderEdMoods();renderEdTags();renderEdFav();
   $('#edStatus').textContent=isNew?'新日记':'';
   {const b=$('#edBody');if(b&&motionOk()&&innerWidth>=900){b.classList.remove('rv');void b.offsetWidth;b.classList.add('rv');setTimeout(()=>b.classList.remove('rv'),600)}}
@@ -28,11 +28,11 @@ function openEditor(e,isNew=false){
   if(phone){const mt=$('#edBody .ed-meta'),dI=$('#edDate');if(mt){$('#editor .sh-top').appendChild(mt);
     const up=()=>{if(S.ed&&dI.value&&dI.value.slice(0,16)!==S.ed.date){S.ed.date=dI.value.slice(0,16);touch()}};dI.addEventListener('input',up);dI.addEventListener('change',up);dI.addEventListener('blur',up)}}
   if(isNew&&!S.ed.place)autoPlace();
-  autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
+  histReset();autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
 }
 /* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
 let edRO=null,edW=0;
-function autosize(){const t=$('#edText');if(!t)return;const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
+function autosize(){const t=$('#edText');if(!t)return;histSync();edLive();const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
   t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*.4)+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
   if(!edRO&&window.ResizeObserver){edRO=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w!==edW){edW=w;requestAnimationFrame(autosize)}})}
   if(edRO&&t.dataset.ro!=='1'){edRO.disconnect();edRO.observe(t);t.dataset.ro='1';edW=Math.round(t.getBoundingClientRect().width)}}
@@ -140,17 +140,17 @@ $('#edBody').addEventListener('click',async ev=>{const t=ev.target.closest('butt
   else if(t.dataset.fdel){const id=t.dataset.fdel,f=e.files.find(x=>x.id===id);e.files=e.files.filter(x=>x.id!==id);renderEdAtts();touch();toastAct('已移除附件','撤销',()=>{if(S.ed===e&&!e.files.some(x=>x.id===id)){e.files.push(f);renderEdAtts();touch()}});setTimeout(()=>{if(!e.files.some(x=>x.id===id))Store.del('photos',id).catch(()=>{})},7000)}
   else if(t.dataset.fopen){previewAtt(e.files.find(x=>x.id===t.dataset.fopen))}});
 $('#edTools').addEventListener('click',ev=>{const t=ev.target.closest('[data-t]');if(!t)return;const k=t.dataset.t;
-  if(['h','b','li','mk'].includes(k))return fmtText(k);if(k==='pv')return togglePreview();
+  if(k==='undo')return histGo(-1);if(k==='redo')return histGo(1);if(['h','b','li','mk'].includes(k))return fmtText(k);if(k==='pv')return togglePreview();
   if(k==='photo')$('#filePhoto').click();else if(k==='att')$('#fileAtt').click();else if(k==='ocr')$('#fileOcr').click();else if(k==='mic')toggleMic();else if(k==='ai')aiSuggest(t)});
 /* formatting buttons work on the selection (or the current line) */
-function fmtText(k){const ta=$('#edText');if(!ta||ta.hidden)return;const v=ta.value;let a=ta.selectionStart,b=ta.selectionEnd;
+function fmtText(k){const ta=$('#edText');if(!ta||ta.hidden)return;EH.burst=false;const v=ta.value;let a=ta.selectionStart,b=ta.selectionEnd;
   if(k==='b'||k==='mk'){const w=k==='b'?'**':'==';const sel=v.slice(a,b)||'';const ins=w+(sel||'文字')+w;ta.setRangeText(ins,a,b,'end');if(!sel){ta.selectionStart=a+w.length;ta.selectionEnd=a+w.length+2}}
   else{const ls=v.lastIndexOf('\n',a-1)+1;let le=v.indexOf('\n',b);if(le<0)le=v.length;const pre=k==='h'?'## ':'- ';
     const lines=v.slice(ls,le).split('\n');const on=lines.every(l=>l.startsWith(pre));const out=lines.map(l=>on?l.slice(pre.length):(k==='h'?l.replace(/^#{1,3}\s+/,''):l.replace(/^\s*[-•·]\s+/,''))).map(l=>on?l:pre+l).join('\n');
     ta.setRangeText(out,ls,le,'end')}
   ta.focus();S.ed.body=ta.value;autosize();touch()}
 function togglePreview(){const ta=$('#edText');if(!ta)return;let pv=$('#edPv');const on=!pv;
-  if(on){pv=document.createElement('div');pv.id='edPv';pv.className='ed-text mdv';pv.innerHTML=mdHtml(ta.value)||'<p class="muted">（空）</p>';ta.after(pv);ta.hidden=true;pv.onclick=()=>togglePreview()}else{pv.remove();ta.hidden=false;ta.focus()}
+  if(on){pv=document.createElement('div');pv.id='edPv';pv.className='ed-text mdv';pv.innerHTML=mdHtml(ta.value)||'<p class="muted">（空）</p>';ta.after(pv);ta.hidden=true;$('#edHl').hidden=true;pv.onclick=()=>togglePreview()}else{pv.remove();ta.hidden=false;$('#edHl').hidden=false;ta.focus()}
   $('#pvBtn')?.classList.toggle('on',on)}
 $('#filePhoto').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;toast('正在处理照片…',8000);for(const f of fs)await attachPhoto(S.ed,f);renderEdPhotos();touch();toast('已添加 '+fs.length+' 张照片')};
 $('#fileOcr').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const e=S.ed;
@@ -254,3 +254,20 @@ async function previewAtt(f){if(!f)return;const v=$('#attView'),bd=$('#avBody');
   catch(err){bd.innerHTML='<div class="av-msg">预览失败：'+esc(err.message||String(err))+'<br><button class="btn" id="avDl2">下载</button></div>'}}
 $('#attView').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;if(t.id==='avX')closeAtt();else if(t.id==='avDl'||t.id==='avDl2'){const f=$('#attView')._f;if(f)dlAtt(f)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#attView')&&!$('#attView').hidden)closeAtt()});
+
+/* ---------- live formatting layer + undo/redo ---------- */
+function edLiveHtml(v){const e=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return v.split('\n').map(l=>{let h=e(l);const hd=/^(#{1,3}\s+)(.*)$/.exec(h);
+    h=h.replace(/\*\*([^*\n]+?)\*\*/g,'<i class="mk">**</i><b class="bd">$1</b><i class="mk">**</i>').replace(/==([^=\n]+?)==/g,'<i class="mk">==</i><mark>$1</mark><i class="mk">==</i>');
+    if(hd)h='<span class="hd"><i class="mk">'+hd[1]+'</i>'+h.slice(hd[1].length)+'</span>';return h}).join('\n')+'\n'}
+function edLive(){const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;o.innerHTML=edLiveHtml(ta.value);const w=$('#edWrap');if(w)w.classList.toggle('empty',!ta.value)}
+const EH={u:[],r:[],last:'',sel:[0,0],burst:false,t:null};
+function histReset(){EH.u=[];EH.r=[];EH.last=S.ed?S.ed.body:'';EH.burst=false;clearTimeout(EH.t);histBtns()}
+function histBtns(){const a=$('#undoBtn'),b=$('#redoBtn');if(a)a.disabled=!EH.u.length;if(b)b.disabled=!EH.r.length}
+function histSync(){const ta=$('#edText');if(!ta||EH.busy)return;if(ta.value!==EH.last){if(!EH.burst){EH.u.push({v:EH.last,s:EH.sel});if(EH.u.length>200)EH.u.shift();EH.r=[]}EH.burst=true;clearTimeout(EH.t);EH.t=setTimeout(()=>EH.burst=false,700);EH.last=ta.value}histBtns()}
+function histGo(d){const ta=$('#edText');if(!ta||ta.hidden)return;const from=d<0?EH.u:EH.r,to=d<0?EH.r:EH.u;if(!from.length)return;
+  const st=from.pop();to.push({v:ta.value,s:[ta.selectionStart,ta.selectionEnd]});EH.busy=true;ta.value=st.v;const p=Math.min(st.s?st.s[1]:st.v.length,st.v.length);ta.setSelectionRange(p,p);EH.last=st.v;EH.burst=false;clearTimeout(EH.t);EH.busy=false;
+  S.ed.body=st.v;autosize();touch();ta.focus();histBtns()}
+document.addEventListener('selectionchange',()=>{const ta=document.activeElement;if(ta&&ta.id==='edText')EH.sel=[ta.selectionStart,ta.selectionEnd]});
+$('#edBody').addEventListener('keydown',ev=>{if(ev.target.id!=='edText')return;const m=ev.ctrlKey||ev.metaKey;if(!m||ev.altKey)return;const k=ev.key.toLowerCase();
+  if(k==='z'&&!ev.shiftKey){ev.preventDefault();histGo(-1)}else if((k==='z'&&ev.shiftKey)||k==='y'){ev.preventDefault();histGo(1)}});
