@@ -723,3 +723,4 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 .ed-hl mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px;padding:0}
 #undoBtn:disabled,#redoBtn:disabled{opacity:.3}
 #edTools #undoBtn svg,#edTools #redoBtn svg{width:18px;height:18px}
+.ed-wrap textarea.ed-text[hidden],.ed-wrap .ed-hl[hidden]{display:none!important}
