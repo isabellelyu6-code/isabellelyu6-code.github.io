@@ -727,3 +727,5 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 
 .ed-hl .pn{-webkit-text-stroke:0;font-weight:400}
 .ed-wrap .ed-hl,.ed-wrap textarea.ed-text{text-spacing-trim:space-all;font-kerning:none;font-feature-settings:"palt" 0,"halt" 0,"chws" 0}
+/* keep consecutive full-width punctuation (。。。) evenly spaced everywhere */
+body,.card,.mdv,.ed-text{text-spacing-trim:space-all;font-kerning:none;font-feature-settings:"palt" 0,"halt" 0,"chws" 0}

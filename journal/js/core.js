@@ -93,8 +93,12 @@ const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout|ECONN/i.
 function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)throw r.error;return r.data};return{
   async open(){return this},
   async cachedRows(k){try{return await RowCache.get('all:'+k)}catch(e){return null}},
-  async all(k){await this.flush().catch(()=>{});try{const out=[];for(let f=0;f<100000;f+=500){const d=chk(await T().select('id,iv,ct').eq('kind',k).order('id').range(f,f+499));out.push(...d);if(d.length<500)break}RowCache.set('all:'+k,out);OFFLINE=false;return out}
+  async all(k){await this.flush().catch(()=>{});try{const out=[];for(let f=0;f<100000;f+=500){const d=chk(await T().select('id,iv,ct').eq('kind',k).order('id').range(f,f+499));out.push(...d);if(d.length<500)break}RowCache.set('all:'+k,out);RowCache.set('full:'+k,Date.now());RowCache.set('sync:'+k,Date.now());OFFLINE=false;return out}
     catch(e){const c=await RowCache.get('all:'+k);if(c){OFFLINE=true;return c}throw e}},
+  /* only the rows changed since the last sync (full re-read at most once an hour, which also notices deletions) */
+  async changedSince(k){try{const full=await RowCache.get('full:'+k),sync=await RowCache.get('sync:'+k);if(!full||!sync||Date.now()-full>36e5)return null;
+    const iso=new Date(sync-3e5).toISOString(),out=[];for(let f=0;f<10000;f+=500){const d=chk(await T().select('id,iv,ct').eq('kind',k).gt('updated_at',iso).order('id').range(f,f+499));out.push(...d);if(d.length<500)break}
+    const c=await RowCache.get('all:'+k);if(c&&out.length){for(const r of out){const j=c.findIndex(x=>x.id===r.id);if(j>=0)c[j]=r;else c.push(r)}RowCache.set('all:'+k,c)}RowCache.set('sync:'+k,Date.now());return out}catch(e){return null}},
   async get(k,id){try{const r=chk(await T().select('id,iv,ct').eq('kind',k).eq('id',id).maybeSingle());RowCache.set('one:'+k+'/'+id,r);return r}
     catch(e){const c=await RowCache.get('one:'+k+'/'+id);if(c!==null){OFFLINE=true;return c}throw e}},
   /* writes made without internet wait in this browser and are sent when the connection comes back */
@@ -124,6 +128,7 @@ function makeEncrypted(raw,key){return{
   async dec(r){try{return JSON.parse(TD.decode(await open_(key,r)))}catch(e){return null}},
   async all(k,prog){const rows=await raw.all(k,prog);const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);if(rows.length&&!out.length)throw new Error('decrypt');return out},
   async get(k,id){const r=await raw.get(k,id);return r?this.dec(r):null},
+  async changed(k){if(!raw.changedSince)return null;const rows=await raw.changedSince(k);if(!rows)return null;return (await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean)},
   async cachedAll(k){if(!raw.cachedRows)return null;const rows=await raw.cachedRows(k);if(!rows||!rows.length)return null;const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);return out.length?out:null},
   async put(k,o){const e=await seal(key,TE.encode(JSON.stringify(o)));return raw.put(k,{id:o.id,v:1,...e})},
   del(k,id){return raw.del(k,id)}

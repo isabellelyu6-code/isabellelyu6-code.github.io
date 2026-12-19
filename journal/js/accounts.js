@@ -79,11 +79,17 @@ async function enterAccount(acc,key,isNew){
   let moved=0;if(isNew)moved=await migrateLegacy();
   if(!S.notebooks.length){const nb={id:uid(),name:'我的日记',color:COLORS[0],created:Date.now(),order:0};S.notebooks.push(nb);Store.put('notebooks',nb).catch(()=>{})}
   render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
-  if(fromCache)setTimeout(()=>refreshFromCloud(acc),400);
+  if(fromCache)setTimeout(()=>refreshFromCloud(acc),30);
   if(OFFLINE&&!fromCache)toast('离线模式：显示的是这台设备上次同步的内容',4000);
   applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);
 }
-async function refreshFromCloud(acc){try{const [nbs,ens,meta]=await Promise.all([Store.all('notebooks'),Store.all('entries'),Store.all('meta')]);if(S.account!==acc||OFFLINE)return;
+async function refreshFromCloud(acc,force){try{
+    if(!force&&Store.changed){const fast=await Store.changed('entries').catch(()=>null);
+      if(fast){if(S.account!==acc||OFFLINE)return;let ch=false;const open=S.ed&&S.ed.id;
+        for(const raw of fast){const e=fixEntry(raw);if(e.id===open)continue;const i=S.entries.findIndex(x=>x.id===e.id),cur=i>=0?S.entries[i]:null;
+          if(cur&&JSON.stringify({...cur,thumbs:0})===JSON.stringify({...e,thumbs:0}))continue;if(i>=0)S.entries[i]=e;else S.entries.push(e);ch=true}
+        if(ch){const y=scrollY;render();scrollTo(0,y)}return}}
+    const [nbs,ens,meta]=await Promise.all([Store.all('notebooks'),Store.all('entries'),Store.all('meta')]);if(S.account!==acc||OFFLINE)return;
     const sig=x=>JSON.stringify(x.map(o=>JSON.stringify(o)).sort());
     const a=sig(S.notebooks)+sig(S.entries.map(e=>({...e,thumbs:undefined}))),b=sig(nbs)+sig(ens.map(fixEntry).map(e=>({...e,thumbs:undefined})));
     const st=meta.find(m=>m.id==='settings');
