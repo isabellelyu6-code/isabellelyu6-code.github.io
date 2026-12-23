@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>日地月模型</title>
+<meta name="claude:search" content="可以拖动的太阳、地球、月亮 3D 模型，用来理解月相，能在示意图和真实比例之间切换。选城市、日期和时间，就能看到月亮几点升起落下、在天空哪个方向、是什么形状和倾斜角度，还有整月的月升月落图、接下来能看到的日食月食和世界各地同一时刻的对比。深青色夜空画面，中文界面。也叫月相模拟器、月亮日历、moon phase simulator、orrery。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--space:#04191f;--bg:#0a333d;--ink:#f5eedc;--soft:#b5cbcb;--line:#2b5963;--ivory:#f3ead4;--dark:#0b2a32;--hot:#ff8061}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"ZCOOL XiaoWei","Songti SC","Noto Serif SC",serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(28px,4vw,40px)}p{margin:0}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,select,input[type=date],input[type=number]{min-height:44px;border:1px solid var(--line);background:#0d3d49;border-radius:8px;padding:0 12px}
+button{cursor:pointer}button:hover{background:#15505e}
+button[aria-pressed=true]{background:var(--ivory);color:var(--dark);border-color:var(--ivory)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#hero{background:var(--space);display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+#stage{position:relative;height:min(76vh,720px);min-height:460px;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#stage header{position:absolute;left:max(16px,3vw);top:20px;pointer-events:none}
+#mode{position:absolute;right:max(16px,2vw);top:20px;display:flex;background:#0d3d49;border-radius:24px;padding:4px}
+#mode button{border:0;border-radius:20px;background:none;min-height:44px;padding:0 16px}#mode button[aria-pressed=true]{background:var(--hot);color:#2b0d05}
+.tag{all:unset;position:absolute;left:0;top:0;width:0;height:0}.tag[hidden]{display:none}
+.tag span{position:absolute;white-space:nowrap;font-size:15px;line-height:1.3;padding:3px 10px 12px;text-shadow:0 0 4px #04191f,0 0 4px #04191f,0 0 8px #04191f}
+button.tag{cursor:pointer}button.tag:hover{background:none}button.tag:hover span{text-decoration:underline;text-underline-offset:4px}button.tag:focus-visible span{outline:3px solid var(--hot);border-radius:6px}
+.tag i{position:absolute;width:18px;height:18px;left:-9px;top:-9px;border:1.5px solid var(--hot);border-radius:50%}.tag i[hidden]{display:none}
+.city{pointer-events:none}.city span{color:var(--hot);padding:0;font-size:14px}.peer{pointer-events:none}.peer span{font-size:14px}
+#low{position:absolute;left:max(16px,3vw);right:max(16px,2vw);bottom:14px;pointer-events:none}#low>*{pointer-events:auto}
+#fact{max-width:31em;margin-right:60px;font-size:16px;line-height:1.5;text-shadow:0 0 6px #04191f,0 0 6px #04191f;pointer-events:none!important}
+#bar{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;margin-bottom:4px}#bar[hidden]{display:none}#bar i{height:7px;border:1.5px solid var(--soft);border-top:0}
+#views{display:flex;gap:8px;margin-top:10px}#views button{background:#0a333de6}#views button[aria-pressed=true]{background:var(--ivory)}
+#zoom{position:absolute;right:0;bottom:56px;display:grid;gap:6px}#zoom button{width:44px;padding:0;font-size:22px;line-height:1;background:#0a333de6}
+#eye{background:var(--bg);padding:20px max(16px,2vw);display:flex;flex-direction:column;gap:12px}
+#place{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#place select{flex:1 1 180px}
+#custom{display:flex;gap:8px;width:100%}#custom[hidden]{display:none}#custom label{flex:1;font-size:14px;color:var(--soft)}#custom input{width:100%}
+#face{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:16px;align-items:center}
+#moon{width:100%;aspect-ratio:1}
+#pname{font:400 34px/1.1 "ZCOOL XiaoWei","Songti SC",serif}
+#face p{color:var(--soft);font-size:15px}
+#sky{touch-action:pan-y;cursor:ew-resize;width:100%;height:210px;border-radius:8px}
+#say{font-size:17px;min-height:3.2em}#tip{font-size:14px;color:var(--soft);margin-top:-6px}
+#rst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border-top:1px solid var(--line);padding-top:10px}
+#rst dt{font-size:14px;color:var(--soft)}#rst dd{margin:0;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}#rst small{display:block;font-size:13px;color:var(--soft)}
+@media(max-width:880px){#hero{grid-template-columns:minmax(0,1fr)}#stage{height:66vh;min-height:470px;max-height:600px}}
+@media(max-width:620px){#stage header{top:14px}#mode{top:62px;left:16px;right:auto}#views{gap:6px}#views button{flex:1;padding:0 2px;font-size:15px}#fact{font-size:15px}}
+</style>
+<section id="hero">
+ <div id="stage">
+  <canvas id="gl" aria-label="太阳、地球、月亮的 3D 模型，拖动旋转，双指或滚轮缩放"></canvas>
+  <header><h1>月亮此刻在哪</h1></header>
+  <div id="tags"></div>
+  <div id="mode" role="group" aria-label="比例"><button data-m="0">示意</button><button data-m="1">真实比例</button></div>
+  <div id="low"><div id="bar" hidden><i></i><span></span></div><p id="fact"></p><div id="views" role="group" aria-label="视角"></div>
+   <div id="zoom"><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="缩小">－</button></div></div>
+ </div>
+ <div id="eye">
+  <div id="place"><select id="city" aria-label="观察地点"></select><button id="me" hidden>我的位置</button>
+   <div id="custom" hidden><label>纬度（北正南负）<input id="lat" type="number" min="-90" max="90" step="0.1"></label><label>经度（东正西负）<input id="lon" type="number" min="-180" max="180" step="0.1"></label></div></div>
+  <div id="face"><canvas id="moon" role="img" aria-label="当地看到的月亮"></canvas><div><div id="pname"></div><p id="pinfo"></p></div></div>
+  <p id="say" aria-live="off"></p>
+  <canvas id="sky" role="img" aria-label="当地天空：月亮今天走过的路线"></canvas>
+  <p id="tip">在天空里左右拖，月亮会沿着今天的路线走。</p>
+  <dl id="rst"></dl>
+ </div>
+</section>
+
+
+<style>
+#ph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px;margin-top:28px}
+#ph button{all:unset;box-sizing:border-box;cursor:pointer;display:block;border-radius:8px}
+#ph button:focus-visible{outline:3px solid var(--hot);outline-offset:4px}
+#ph canvas{width:min(100%,120px);aspect-ratio:1;margin-bottom:10px}
+#ph b{font:400 24px/1.2 "ZCOOL XiaoWei","Songti SC",serif;display:block}
+#ph span{display:block;font-size:15px;color:var(--soft)}#ph [aria-current=true] b{color:var(--hot)}
+#ph u{font-size:15px;text-underline-offset:3px}
+.lead{max-width:44em;margin-top:12px;color:var(--soft)}
+@media(max-width:700px){#ph{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band"><div class="in"><h2>形状由夹角决定</h2>
+<p class="lead">月亮永远有一半被太阳照亮。月相变化，是因为我们从地球看过去，能看到这一半的多少在变，和地球的影子无关。下面的升落时刻是中纬度的大致规律，图按北半球画；点一个，模型会跳到下一次出现的时候。</p>
+<div id="ph"></div></div></section>
+
+<style>
+#next{background:var(--space)}
+#nx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+#nx button{height:auto;padding:16px;text-align:left;line-height:1.45;border:0;background:var(--bg);display:flex;flex-direction:column}#nx button:hover{background:#134652}
+#nx span{color:var(--soft);font-size:15px}#nx b{font:400 28px/1.25 "ZCOOL XiaoWei","Songti SC",serif;margin:4px 0}#nx .e b{color:var(--hot)}
+@media(max-width:900px){#nx{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){#nx button{padding:14px 12px}#nx b{font-size:21px}}
+</style>
+<section class="band" id="next"><div class="in"><h2 id="nt">接下来看什么</h2>
+<p class="lead">月亮的轨道比地球的轨道斜了约 5°，所以多数新月和满月都会从上面或下面错过去，不会每个月都有日食和月食。点一个就跳到那一刻。</p>
+<div id="nx"></div></div></section>
+
+<style>
+#mar{background:#8cc7d8;color:var(--dark)}#mar .lead{color:#174652}
+#mar dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:28px 0 0}
+#mar dt{font-size:16px}#mar dd{margin:0;font:400 clamp(30px,4.6vw,52px)/1.15 "ZCOOL XiaoWei","Songti SC",serif}
+#mar button{background:var(--dark);color:var(--ivory);border:0;margin-top:24px;padding:0 20px}
+@media(max-width:700px){#mar dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="mar"><div class="in"><h2>假如地球是一颗 1 厘米的弹珠</h2>
+<dl><div><dt>月亮像一粒米</dt><dd>2.7 毫米</dd></div><div><dt>月亮离弹珠</dt><dd>30 厘米</dd></div><div><dt>太阳这么宽</dt><dd>1.1 米</dd></div><div><dt>太阳离弹珠</dt><dd>117 米</dd></div></dl>
+<p class="lead">太阳比月亮大约 400 倍，也刚好远约 400 倍，所以两个在天上看起来差不多大，才会有日全食。</p>
+<button id="see">看真实比例</button></div></section>
+
+<style>
+#mon{background:var(--ivory);color:var(--dark)}#mon .lead{color:#3c5a60}
+#rows{margin-top:24px}
+.ax{display:grid;grid-template-columns:86px 34px minmax(0,1fr) 112px;gap:10px;align-items:center}
+.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:86px 34px minmax(0,1fr) 112px;gap:10px;align-items:center;width:100%;min-height:44px;cursor:pointer;border-top:1px solid #d9ceb2;font-variant-numeric:tabular-nums}
+.row:hover{background:#eadfc3}.row:focus-visible{outline:3px solid #c43d1d;outline-offset:-3px}
+.row[aria-current=true]{background:#0b2a32;color:var(--ivory)}
+.row canvas{width:34px;height:34px}
+.row .d{white-space:nowrap;font-size:16px;line-height:1.25;padding-left:6px}.row .d small{display:block;font-size:13px;opacity:.8}
+.bar{position:relative;height:26px;background:#bfe0ea;overflow:hidden;border-radius:3px}
+.bar i{position:absolute;top:0;bottom:0;background:#28535f}.bar b{position:absolute;top:8px;height:10px;background:#fff3c4;box-shadow:0 0 0 1.5px #b0401f;border-radius:5px}
+.row .t{font-size:14px;line-height:1.3}.ax{font-size:13px;color:#3c5a60;height:26px}
+.ax div{display:flex;justify-content:space-between;grid-column:3}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-top:14px}.key i{display:inline-block;width:28px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+@media(max-width:600px){.row,.ax{grid-template-columns:68px 30px minmax(0,1fr) 58px;gap:7px}.row canvas{width:30px;height:30px}.row .d{padding-left:4px;font-size:14px}.row .t{font-size:13px}}
+</style>
+<section class="band" id="mon"><div class="in"><h2 id="mt"></h2>
+<p class="lead">一行是一天，从 0 点到 24 点。往下看，月亮的亮条每天往右挪：平均每天晚升起约 50 分钟。点一行就跳到那天。</p>
+<div class="key"><span><i style="background:#fff3c4;box-shadow:0 0 0 1.5px #b0401f"></i>月亮在地平线上</span><span><i style="background:#28535f"></i>太阳落山后</span><span><i style="background:#bfe0ea"></i>白天</span></div>
+<div id="rows"></div></div></section>
+
+<style>
+#wd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+#wd button{padding:16px 12px;border:0;display:block;text-align:center;border-radius:8px;height:auto;line-height:1.4}
+#wd button[aria-pressed=true]{color:inherit;outline:3px solid var(--hot)}
+#wd canvas{width:min(100%,104px);aspect-ratio:1;margin:0 auto 10px}
+#wd b{font-size:18px;font-weight:600;display:block}#wd span{font-size:14px;display:block}
+#why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:36px}
+#why p{border-top:1px solid var(--line);padding-top:12px}#why b{display:block;font-size:18px;color:var(--ink)}#why p{color:var(--soft)}
+footer{background:var(--space);color:var(--soft);font-size:14px}
+@media(max-width:700px){#wd{grid-template-columns:repeat(2,minmax(0,1fr))}#why{grid-template-columns:minmax(0,1fr);gap:18px}}
+</style>
+<section class="band"><div class="in"><h2>同一时刻，各地抬头看</h2>
+<p class="lead">亮的部分几乎一样多，但倾斜的方向不同，有的地方月亮还没升起。</p>
+<div id="wd"></div>
+<div id="why"><p><b>形状：全世界几乎相同</b>月相只看太阳、地球、月亮的夹角，同一时刻在哪里看都差不多。</p>
+<p><b>角度：由纬度决定</b>南半球看到的月亮和北半球上下颠倒，所以上弦月亮的是左边；赤道附近，弯月常像一条小船。</p>
+<p><b>时间：由经度和纬度决定</b>地球自转让各地先后看到月出。到了北极圈里，月亮有时整天不落，有时整天不出来。</p></div>
+</div></section>
+<style>
+#time{position:sticky;bottom:0;z-index:5;background:var(--hot);color:#2b0d05;padding:10px max(5vw,16px)}
+#time .in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+#time button,#time select,#time input[type=date]{background:#ffe9dc;border-color:#ffe9dc;color:#2b0d05;color-scheme:light}
+#time button:hover{background:#fff}
+#time .r{display:flex;gap:8px;align-items:center}
+#time output{font-size:20px;font-variant-numeric:tabular-nums;min-width:3em}
+#play{min-width:76px}#time input[type=range]{accent-color:#2b0d05}
+#time :focus-visible{outline-color:#2b0d05}
+@media(max-width:880px){#time{padding-block:8px}#time .in{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}#time .r{display:contents}
+#time button,#time select,#time input[type=date]{padding:0 6px;min-width:0;width:100%}#dm,#dp,#now{grid-column:span 2}#date{grid-column:span 6}#now{order:1}#clock,#mins,#play,#speed{order:2}
+#time output{grid-column:span 2;font-size:18px;min-width:0}#mins{grid-column:span 5}#play{grid-column:span 2}#speed{grid-column:span 3}
+#time.mini :is(#dm,#date,#dp,#now){display:none}}
+</style>
+<div id="time"><div class="in">
+ <div class="r"><button id="dm" aria-label="前一天">−1天</button><input type="date" id="date" aria-label="日期"><button id="dp" aria-label="后一天">+1天</button></div>
+ <div class="r"><output id="clock" for="mins"></output><input type="range" id="mins" min="0" max="1439" step="5" aria-label="当地时间"></div>
+ <div class="r"><button id="play">播放</button><select id="speed" aria-label="播放速度"><option value="1">1小时/秒</option><option value="6">6小时/秒</option><option value="24" selected>1天/秒</option><option value="120">5天/秒</option></select><button id="now">现在</button></div>
+</div></div>
+<footer class="band" style="padding-block:28px"><div class="in">位置和升落时刻由 Astronomy Engine 实时计算，按平坦地平线算，山和楼会让你晚一点看到。「示意」里方向是真实的，大小和距离压缩过；「真实比例」里两者都按实际来，只有地球绕太阳的轨道画成了正圆。海岸线来自 Natural Earth。</div></footer>
+
+<script src="land.js"></script>
+<script src="vendor/astronomy-2.1.19.min.js"></script>
+<script src="vendor/three-0.160.0.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),A=window.Astronomy,D=Math.PI/180,DAY=864e5;
+const CITY=[['伦敦',51.5,-0.13,'Europe/London'],['上海',31.23,121.47,'Asia/Shanghai'],['北京',39.9,116.4,'Asia/Shanghai'],['新加坡',1.35,103.82,'Asia/Singapore'],['东京',35.68,139.69,'Asia/Tokyo'],['孟买',19.08,72.88,'Asia/Kolkata'],['迪拜',25.2,55.27,'Asia/Dubai'],['开罗',30.04,31.24,'Africa/Cairo'],['巴黎',48.86,2.35,'Europe/Paris'],['奥斯陆',59.91,10.75,'Europe/Oslo'],['特罗姆瑟（北极圈内）',69.65,18.96,'Europe/Oslo'],['雷克雅未克',64.15,-21.94,'Atlantic/Reykjavik'],['纽约',40.71,-74.01,'America/New_York'],['洛杉矶',34.05,-118.24,'America/Los_Angeles'],['基多（赤道）',-0.18,-78.47,'America/Guayaquil'],['布宜诺斯艾利斯',-34.6,-58.38,'America/Argentina/Buenos_Aires'],['开普敦',-33.92,18.42,'Africa/Johannesburg'],['悉尼',-33.87,151.21,'Australia/Sydney'],['奥克兰',-36.85,174.76,'Pacific/Auckland']].map(([name,lat,lon,tz])=>({name,lat,lon,tz}));
+const WORLD=['伦敦','上海','新加坡','纽约','特罗姆瑟（北极圈内）','基多（赤道）','开普敦','悉尼'];
+const PH=[['新月','和太阳一起升落，看不见'],['蛾眉月','傍晚在西边，天黑后不久落下'],['上弦月','中午升起，傍晚最高，半夜落下'],['盈凸月','下午升起，后半夜落下'],['满月','日落时升起，日出时落下'],['亏凸月','入夜后升起，上午落下'],['下弦月','半夜升起，清晨最高，中午落下'],['残月','日出前在东边，白天被阳光盖住']];
+let T=Date.now(),S=T,T0=T,C=CITY[0],playing=false,speed=24; /* T=各处显示的时刻；S=3D 里平滑前进的时刻 */
+
+/* ---------- 时区与日期 ---------- */
+const fm={};
+function parts(ms,tz){const f=fm[tz]??=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});const o={};for(const p of f.formatToParts(ms))o[p.type]=+p.value;return o}
+const off=(ms,tz)=>{const p=parts(ms,tz);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000};
+function zoned(y,m,d,min,tz){const u=Date.UTC(y,m-1,d,0,min);let t=u-off(u,tz);return u-off(t,tz)}
+const p2=n=>String(n).padStart(2,'0'),hm=(ms,tz)=>{const p=parts(ms,tz);return p2(p.hour)+':'+p2(p.minute)};
+const CN='一二三四五六七八九十';
+const lunarF=(()=>{try{return new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{timeZone:'UTC',month:'long',day:'numeric'})}catch{return null}})();
+function lunar(y,m,d){try{const q=lunarF.formatToParts(Date.UTC(y,m-1,d,12)),n=parseInt(q.find(p=>p.type=='day').value),mo=q.find(p=>p.type=='month').value;if(!(n>0&&n<31)||!/月/.test(mo))return'';return n==1?mo:n<11?'初'+CN[n-1]:n<20?'十'+CN[n-11]:n==20?'二十':n<30?'廿'+CN[n-21]:'三十'}catch{return''}}
+
+/* ---------- 天文 ---------- */
+const V={dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],x:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],n:a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},sub:(a,b)=>a.map((v,i)=>v-b[i])};
+const time=ms=>A.MakeTime(new Date(ms)),obs=c=>new A.Observer(c.lat,c.lon,0);
+/* 站在 c 地看：地平坐标 x=北 y=西 z=天顶 */
+function look(ms,c){const t=time(ms),o=obs(c),R=A.Rotation_EQJ_HOR(t,o),ov=A.ObserverVector(t,o,false),h=v=>{const r=A.RotateVector(R,v);return[r.x,r.y,r.z]};
+ const top=b=>{const g=A.GeoVector(b,t,true);return h(new A.Vector(g.x-ov.x,g.y-ov.y,g.z-ov.z,t))},m=top('Moon'),s=top('Sun');
+ const aa=v=>{const u=V.n(v),alt=Math.asin(u[2])/D;return{alt:alt+(alt>-1?A.Refraction('normal',alt):0),az:(Math.atan2(-u[1],u[0])/D+360)%360}};
+ const f=V.n(m),z=[0,0,1],d=V.dot(z,f),up=V.n(V.sub(z,f.map(v=>v*d))),rt=V.x(f,up),view=v=>[V.dot(v,rt),V.dot(v,up),-V.dot(v,f)];
+ /* 地球影子：月亮中心到影子中心的偏移（以月球半径计），及本影、半影半径 */
+ const gm=A.GeoVector('Moon',t,true),gs=A.GeoVector('Sun',t,true),sd=gs.Length(),ax=[-gs.x/sd,-gs.y/sd,-gs.z/sd],g3=[gm.x,gm.y,gm.z],al=V.dot(g3,ax),q=AU/1737.4;let E=null;
+ if(al>0){const o=view(h(new A.Vector(...g3.map((v,i)=>(ax[i]*al-v)*q),t))),u=(6371*1.02-al/sd*(695700-6371))/1737.4,p=(6371*1.02+al/sd*(695700+6371))/1737.4,c=Math.hypot(o[0],o[1]);if(c<p+1)E={x:o[0],y:o[1],u,p,c}}
+ const mr=1737.4/(Math.hypot(...m)*AU),sv=view(V.n(s)),Q={x:sv[0]/mr,y:sv[1]/mr,r:695700/(Math.hypot(...s)*AU)/mr};Q.on=sv[2]<0&&Math.hypot(Q.x,Q.y)<1+Q.r;
+ return{Q,E,moon:aa(m),sun:aa(s),L:view(V.n(V.sub(s,m))),N:view(h(A.RotationAxis('Moon',t).north))}}
+const phase=ms=>A.MoonPhase(time(ms));
+const pidx=a=>{for(let i=0;i<4;i++){const d=Math.abs((a-i*90+540)%360-180);if(d<6.1)return i*2}return Math.floor(a/90)*2+1};
+function spans(body,a,b,c){const o=obs(c),ev=[];for(const dir of[1,-1]){let t=a;while(t<b){const r=A.SearchRiseSet(body,o,dir,time(t),(b-t)/DAY);if(!r)break;const m=r.date.getTime();if(m>=b)break;ev.push([m,dir]);t=m+6e4}}
+ ev.sort((p,q)=>p[0]-q[0]);let s=null;const out=[];if(ev.length?ev[0][1]<0:look(a,c)[body=='Moon'?'moon':'sun'].alt>0)s=a;
+ for(const[m,d]of ev)if(d>0)s=m;else if(s!=null){out.push([s,m]);s=null}if(s!=null)out.push([s,b]);return{out,ev}}
+const DIR=['北','东北','东','东南','南','西南','西','西北'],dir=a=>DIR[Math.round(a/45)%8];
+
+/* ---------- 月面 ---------- */
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const moonTex=document.createElement('canvas');moonTex.width=1024;moonTex.height=512;
+const mx=moonTex.getContext('2d',{willReadFrequently:true});
+{const g=mx;g.fillStyle='#d9d3c4';g.fillRect(0,0,1024,512);
+ const blob=(la,lo,r,col,al)=>{const k=1/Math.max(.25,Math.cos(la*D)),x=(lo+180)/360*1024,y=(90-la)/180*512,q=r/360*1024;g.save();g.translate(x,y);g.scale(k,1);g.globalAlpha=al;const G=g.createRadialGradient(0,0,q*.55,0,0,q);G.addColorStop(0,col);G.addColorStop(1,col+'00');g.fillStyle=G;g.beginPath();g.arc(0,0,q,0,7);g.fill();g.restore()};
+ for(let i=0;i<900;i++)blob(Math.asin(rnd()*2-1)/D,rnd()*360-180,1+rnd()*5,rnd()>.5?'#f0eadb':'#b9b2a3',.28);
+ for(const[la,lo,r]of[[33,-16,19],[28,17,12],[8,31,14],[17,59,9],[-8,51,11],[-15,35,7],[-21,-17,12],[-24,-39,8],[18,-57,17],[2,-48,14],[38,-58,10],[13,4,6],[-10,-23,8],[56,-20,6],[57,5,6],[55,28,6],[-3,-30,8]]){blob(la,lo,r,'#7d7b78',.85);for(let i=0;i<6;i++)blob(la+(rnd()-.5)*r*1.3,lo+(rnd()-.5)*r*1.3,r*.45,'#85827c',.6)}
+ for(const[la,lo,r,n]of[[-43,-11,30,13],[10,-20,9,17],[8,-38,7,15],[24,-47,5,13]]){for(let i=0;i<n;i++){const a=i/n*6.28+rnd()*.4;for(let j=1;j<14;j++)blob(la+Math.sin(a)*r*j/14,lo+Math.cos(a)*r*j/14/Math.cos(la*D),1.5,'#f7f1e3',.2*(1-j/15))}blob(la,lo,2.2,'#fffaf0',.8)}
+ for(let i=0;i<260;i++){const la=Math.asin(rnd()*2-1)/D,lo=rnd()*360-180,r=.7+rnd()*1.6;blob(la,lo,r,'#8f897d',.55);blob(la+r*.35,lo-r*.35,r*.6,'#f3eddf',.6)}}
+const MD=mx.getImageData(0,0,1024,512).data;
+/* 逐像素画球面：L=阳光方向，N=月球北极，坐标为 右/上/朝向观察者 */
+function drawMoon(cv,L,N,max=360,E=null){const css=cv.clientWidth||+cv.dataset.w||60,s=Math.min(max,Math.round(css*(devicePixelRatio||1)));if(cv.width!==s){cv.width=cv.height=s}
+ const g=cv.getContext('2d'),im=g.createImageData(s,s),o=im.data,R=s/2-1,X=[0,0,1],Y=V.n([N[0],N[1],0]),Z=V.x(X,Y);
+ for(let j=0;j<s;j++)for(let i=0;i<s;i++){const x=(i+.5-s/2)/R,y=(s/2-j-.5)/R,q=x*x+y*y;if(q>1.04)continue;const z=Math.sqrt(Math.max(0,1-q)),la=Math.asin(Math.max(-1,Math.min(1,x*Y[0]+y*Y[1]))),lo=Math.atan2(-(x*Z[0]+y*Z[1]),z),
+  k=((Math.min(511,(.5-la/Math.PI)*512|0))*1024+((lo/6.2832+.5)*1024&1023))*4,l=x*L[0]+y*L[1]+z*L[2],b=.1+1.02*Math.min(1,Math.max(0,l*3.2+.06))*(.72+.28*Math.max(0,l)),p=(j*s+i)*4;
+  if(E){const d=Math.hypot(x-E.x,y-E.y),pe=1-.45*Math.min(1,Math.max(0,(E.p-d)/(E.p-E.u))),m=Math.min(1,Math.max(0,(E.u-d)*9+.5)),dp=.55+.45*d/E.u;o[p]=MD[k]*b*(pe+(.62*dp-pe)*m)+4;o[p+1]=MD[k+1]*b*(pe+(.25*dp-pe)*m)+6;o[p+2]=MD[k+2]*b*(pe+(.16*dp-pe)*m)+8;o[p+3]=255*Math.max(0,Math.min(1,(1-Math.sqrt(q))*R+1));continue}
+  o[p]=MD[k]*b+4;o[p+1]=MD[k+1]*b+10;o[p+2]=MD[k+2]*b+14;o[p+3]=255*Math.max(0,Math.min(1,(1-Math.sqrt(q))*R+1))}
+ g.putImageData(im,0,0)}
+/* 日食：太阳在后，月亮在前。R 为太阳半径（像素） */
+function drawSol(g,x,y,R,Q){const m=R/Q.r;g.save();g.beginPath();g.arc(x,y,R,0,7);g.fillStyle='#ffd27a';g.fill();g.clip();g.beginPath();g.arc(x-Q.x*m,y+Q.y*m,m,0,7);g.fillStyle='#10252c';g.fill();g.restore();if(Math.hypot(Q.x,Q.y)<1-Q.r){g.beginPath();g.arc(x,y,R*1.06,0,7);g.lineWidth=R*.1;g.strokeStyle='rgba(255,244,220,.8)';g.stroke()}}
+const flat=a=>[Math.sin(a*D),0,-Math.cos(a*D)];
+
+/* ---------- 3D ----------
+   地球永远在原点，半径 .85。k=0 示意，k=1 真实比例；中间按对数插值，所以切换时能看到天体"缩小、拉开"。 */
+let G3=null,go=()=>{},zoom=()=>{};
+const VIEWS={sys:'三者同框',near:'地月近看',top:'正上方看',year:'一年公转'},KM=6371/.85,AU=149597870.7,MDIST=384400;
+let view='sys',mode=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+/* 每个视角：看哪里 / 俯角 / 画面半宽、半高（示意，真实） */
+const SHOT={sys:['mid',24,[6.9,4],[17200,10000]],near:['earth',28,[4,3.5],[60,52]],top:['earth',89,[4,3.5],[60,56]],year:['sun',42,[11.6,8.5],[29000,21500]],earth:['earth',20,[1.7,1.5],[1.7,1.5]],moon:['moon',12,[.75,.65],[.62,.52]],sun:['sun',14,[3,2.4],[230,170]]};
+function init3(){const W=window.THREE,cv=$('gl'),r=new W.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setClearColor(0x04191f);
+ const sc=new W.Scene(),ca=new W.PerspectiveCamera(32,1,.1,400),TN=Math.tan(16*D),mixl=(a,b,k)=>a*Math.pow(b/a,k);
+ const tex=c=>{const t=new W.CanvasTexture(c);t.colorSpace=W.SRGBColorSpace;t.anisotropy=8;return t};
+ const ec=document.createElement('canvas');ec.width=2048;ec.height=1024;const e=ec.getContext('2d'),px=(a,b)=>[(a+180)/360*2048,(90-b)/180*1024];
+ e.fillStyle='#1c6e8c';e.fillRect(0,0,2048,1024);e.beginPath();for(const p of window.LAND||[]){for(let i=0;i<p.length;i+=2){const q=px(p[i],p[i+1]);i?e.lineTo(...q):e.moveTo(...q)}e.closePath()}
+ e.save();e.clip('evenodd');const lg=e.createLinearGradient(0,0,0,1024);for(const[a,c]of[[90,'#fff'],[74,'#f4f6f2'],[66,'#a9b58e'],[50,'#6f9a5c'],[32,'#c2ae71'],[20,'#d8bd7c'],[8,'#5e9450'],[-8,'#4f8c48'],[-24,'#c0a765'],[-40,'#7ea05f'],[-60,'#eef3f1'],[-90,'#fff']])lg.addColorStop((90-a)/180,c);e.fillStyle=lg;e.fillRect(0,0,2048,1024);
+ e.fillStyle='#f4f6f2';e.beginPath();for(const q of[[-60,83],[-20,83],[-18,72],[-42,60],[-55,68],[-72,78]])e.lineTo(...px(...q));e.fill();e.restore();
+ const suc=document.createElement('canvas');suc.width=512;suc.height=256;const su=suc.getContext('2d');su.fillStyle='#ffd27a';su.fillRect(0,0,512,256);for(let i=0;i<1400;i++){su.fillStyle=rnd()>.5?'rgba(255,240,190,.3)':'rgba(245,160,80,.22)';su.beginPath();su.ellipse(rnd()*512,rnd()*256,2+rnd()*5,2+rnd()*3,0,0,7);su.fill()}
+ const sun=new W.Mesh(new W.SphereGeometry(1,64,48),new W.MeshBasicMaterial({map:tex(suc)}));sc.add(sun);
+ const gc=document.createElement('canvas');gc.width=gc.height=256;const gg=gc.getContext('2d'),gr=gg.createRadialGradient(128,128,40,128,128,128);gr.addColorStop(0,'rgba(255,200,110,.85)');gr.addColorStop(.35,'rgba(255,150,90,.28)');gr.addColorStop(1,'rgba(255,128,97,0)');gg.fillStyle=gr;gg.fillRect(0,0,256,256);
+ const glow=new W.Sprite(new W.SpriteMaterial({map:tex(gc),blending:W.AdditiveBlending,depthWrite:false}));sc.add(glow);
+ const li=new W.DirectionalLight(0xfff4e0,3.3);sc.add(li,li.target);sc.add(new W.AmbientLight(0x9fd0e0,.28));
+ const tilt=new W.Group();tilt.rotation.x=-23.44*D;sc.add(tilt);
+ const eMat=new W.MeshStandardMaterial({map:tex(ec),roughness:.9}),globe=new W.Mesh(new W.SphereGeometry(.85,64,48),eMat);tilt.add(globe);
+ const line=(pts,c,o=1)=>{const l=new W.Line(new W.BufferGeometry().setFromPoints(pts),new W.LineBasicMaterial({color:c,transparent:true,opacity:o}));l.frustumCulled=false;return l};
+ tilt.add(line([new W.Vector3(0,-1.25,0),new W.Vector3(0,1.25,0)],0xf5eedc,.8));
+ const pin=new W.Group(),disc=new W.Mesh(new W.CircleGeometry(.75,48),new W.MeshBasicMaterial({color:0xff8061,transparent:true,opacity:.26,side:W.DoubleSide,depthWrite:false}));pin.add(new W.Mesh(new W.SphereGeometry(.05,16,12),new W.MeshBasicMaterial({color:0xff8061})),disc);globe.add(pin);
+ const M=new W.Mesh(new W.SphereGeometry(1,64,48),new W.MeshStandardMaterial({map:tex(moonTex),roughness:1}));sc.add(M);
+ const c360=n=>Array.from({length:n+1},(_,i)=>new W.Vector3(Math.cos(i/n*6.2831853),0,Math.sin(i/n*6.2831853)));
+ const ring=line(c360(360),0x5d8f99,.8);sc.add(ring);const path=line(c360(90),0xf5eedc,.55);sc.add(path);let pT=0;
+ const rays=new W.Group();for(let i=-2;i<=2;i++)rays.add(new W.ArrowHelper(new W.Vector3(1,0,0),new W.Vector3(-3.9,0,i*.75),.7,0xffd27a,.18,.12));sc.add(rays);
+ const peer=new W.Mesh(globe.geometry,new W.MeshBasicMaterial({color:0x7fd0e8}));sc.add(peer);
+ const st=new Float32Array(1500);for(let i=0;i<500;i++){const u=rnd()*2-1,a=rnd()*6.283,q=Math.sqrt(1-u*u);st.set([q*Math.cos(a),u,q*Math.sin(a)],i*3)}
+ const sg=new W.BufferGeometry();sg.setAttribute('position',new W.BufferAttribute(st,3));const stars=new W.Points(sg,new W.PointsMaterial({color:0xcfe3e3,size:1.6,sizeAttenuation:false}));stars.frustumCulled=false;sc.add(stars);
+ const vec=(lo,la,d)=>new W.Vector3(d*Math.cos(la)*Math.cos(lo),d*Math.sin(la),-d*Math.cos(la)*Math.sin(lo));
+ const tags=['sun','earth','moon','city','peer'].map(f=>{const b=document.createElement(f=='city'||f=='peer'?'div':'button');b.className='tag '+f;b.innerHTML='<i></i><span></span>';if(b.tagName=='BUTTON')b.onclick=()=>go(f);$('tags').append(b);return b});
+ /* 相机状态 */
+ let k=mode,yaw=0,pit=24,z=1,an=null,cur={t:new W.Vector3(),d:20,az:0},pos={};
+ const fit=v=>{const[a,b]=SHOT[v][mode?3:2],as=ca.aspect||1;return Math.max(a/(TN*as),b/TN)};
+ const limit=()=>{const f=fit(view),lo=({sun:mode?125:1.7,moon:mode?.32:.42}[SHOT[view][0]]||1.15)/TN*.55,hi=mode?150000:70;z=Math.min(hi/f,Math.max(lo/f,z))};
+ go=(v,m=mode)=>{const same=v===view&&m===mode,hop=SHOT[v][0]!=SHOT[view][0];an={n:performance.now(),d:cur.d,az:cur.az,p:pit,t:cur.t.clone(),ref:SHOT[view][0],k,ms:calm.matches?1:m!=mode?1900:hop&&mode?2200:900};if(m!=mode)an.shift=1;view=v;mode=m;yaw=0;z=1;an.gp=SHOT[v][1];dirty=1;full=1;return same};
+ zoom=f=>{an=null;z*=f;limit();dirty=1};
+ const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+ function draw(now){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const bs=r.getSize(new W.Vector2());if(bs.x!==w||bs.y!==h)r.setSize(w,h,false);ca.aspect=w/h;
+  let e=1;if(an){const x=Math.min(1,(now-an.n)/an.ms);e=ease(Math.max(0,x));k=an.k+(mode-an.k)*e}else k=mode;
+  const t=time(S),so=A.SunPosition(t),L=(so.elon+180)*D,gm=A.EclipticGeoMoon(t),R=mixl(8,AU/KM,k),MR=mixl(2.5,MDIST/KM,k),rs=mixl(1.25,695700/KM,k),rm=mixl(.3,1737.4/KM,k);
+  const sp=vec(L,0,-R);sun.position.copy(sp);sun.scale.setScalar(rs);li.position.copy(vec(L,0,-10));
+  globe.rotation.y=A.SiderealTime(time(T))*15*D;const n=new W.Vector3(Math.cos(C.lat*D)*Math.cos(C.lon*D),Math.sin(C.lat*D),-Math.cos(C.lat*D)*Math.sin(C.lon*D));pin.position.copy(n).multiplyScalar(.86);pin.quaternion.setFromUnitVectors(new W.Vector3(0,0,1),n);
+  const md=gm.dist*AU/MDIST,mv=vec(gm.lon*D,gm.lat*D,MR*md);M.position.copy(mv);M.scale.setScalar(rm);
+  const X=mv.clone().normalize().negate(),Z=new W.Vector3().crossVectors(X,new W.Vector3(0,1,0)).normalize(),Y=new W.Vector3().crossVectors(Z,X);M.quaternion.setFromRotationMatrix(new W.Matrix4().makeBasis(X,Y,Z));
+  if(Math.abs(S-pT)>DAY){pT=S;const a=path.geometry.attributes.position;for(let i=0;i<=90;i++){const q=A.EclipticGeoMoon(time(S+(i/90-.5)*27.32*DAY)),v=vec(q.lon*D,q.lat*D,q.dist*AU/MDIST);a.setXYZ(i,v.x,v.y,v.z)}a.needsUpdate=true}
+  path.scale.setScalar(MR);ring.position.copy(sp);ring.scale.setScalar(R);ring.rotation.y=L;
+  pos={earth:new W.Vector3(),moon:mv,sun:sp,mid:sp.clone().multiplyScalar(.34*Math.min(1,z))};
+  const base=view=='year'?-90*D:L-90*D,gd=fit(view)*z,ga=base+yaw*D,gt=pos[SHOT[view][0]];
+  if(an){const te=an.shift?e:ease(Math.min(1,Math.max(0,(e-.2)/.6))),gap=an.shift?0:an.t.distanceTo(gt),hump=gap?Math.max(0,Math.log(gap*1.6)-(Math.log(an.d)+Math.log(gd))/2):0;
+   const from=an.shift?pos[an.ref]:an.t;cur.t.copy(from).lerp(gt,te);cur.d=Math.exp(Math.log(an.d)+(Math.log(gd)-Math.log(an.d))*e+hump*Math.sin(Math.PI*e));
+   const da=((ga-an.az)%6.28318+9.42478)%6.28318-Math.PI;cur.az=an.az+da*e;pit=an.p+(an.gp-an.p)*e;if(e>=1)an=null;dirty=1}
+  else{cur.t.copy(gt);cur.d=gd;cur.az=ga}
+  const dist=cur.d;ca.near=dist/150;ca.far=dist*4+R*2.6;ca.position.copy(cur.t).add(vec(cur.az,pit*D,dist));ca.lookAt(cur.t);ca.updateProjectionMatrix();
+  glow.position.copy(sp);const gs=Math.max(rs*5.1,ca.position.distanceTo(sp)*.045);glow.scale.set(gs,gs,1);
+  path.visible=!!an||view!='moon';ring.visible=!!an||!['moon','earth','sun'].includes(view);rays.visible=!an&&(view=='near'||view=='top');rays.rotation.y=L;rays.scale.setScalar(mode?15:1);stars.position.copy(ca.position);stars.scale.setScalar(ca.far*.9);
+  ca.updateMatrixWorld();const up=new W.Vector3(0,1,0).applyQuaternion(ca.quaternion),rt=new W.Vector3(1,0,0).applyQuaternion(ca.quaternion);
+  peer.visible=!an&&mode==1&&view=='sun';peer.position.copy(sp).addScaledVector(rt,rs*1.25);
+  sc.updateMatrixWorld();r.render(sc,ca);
+  const fwd=ca.getWorldDirection(new W.Vector3()),P=(p,rad)=>{const q=p.clone().project(ca),dz=p.clone().sub(ca.position).dot(fwd);return{x:(q.x+1)/2*w,y:(1-q.y)/2*h,r:rad/(dz*TN)*h/2,on:dz>0&&Math.abs(q.x)<.98&&Math.abs(q.y)<.98}};
+  const pw=pin.getWorldPosition(new W.Vector3()),a=[P(sp,rs),P(pos.earth,.85),P(mv,rm),P(pw,.05),P(peer.position,.85)],near=Math.hypot(a[1].x-a[2].x,a[1].y-a[2].y)<30;
+  eR=a[1].r;disc.visible=view!='year'&&eR>16;
+  const nm=['太阳',near&&a[1].r<6?'地球和月亮':'地球','月亮',C.name.replace(/（.*/,''),'地球放在旁边这么大'];
+  a.forEach((q,i)=>{const b=tags[i];b.hidden=!q.on||(i==2&&near)||(i==3&&(eR<16||view=='year'||pw.dot(ca.position)<.15*dist))||(i==4&&!peer.visible)||(i==1&&eR>h*.33)||(i==0&&q.r>h*.4);if(b.hidden)return;b.style.transform=`translate(${q.x}px,${q.y}px)`;b.children[0].hidden=q.r>5||i==3;b.children[1].textContent=nm[i];b.children[1].style.transform=i==3?'translate(8px,-100%)':`translate(-50%,${Math.max(8,q.r)}px)`});
+  /* 比例尺 */
+  const kpp=dist*TN*2/h*KM,goal=kpp*110,p10=10**Math.floor(Math.log10(goal)),km=[5,2,1].map(v=>v*p10).find(v=>v<=goal);$('bar').hidden=!mode||!!an;$('bar').firstElementChild.style.width=km/kpp+'px';$('bar').lastElementChild.textContent=(km>=1e8?km/1e8+' 亿公里':km>=1e4?km/1e4+' 万公里':km+' 公里')}
+ let eR=0;const ray=new W.Raycaster(),pts=new Map();let moved=0,pin0=0,vx=0;
+ const spin=()=>{if(pts.size||Math.abs(vx)<.05||calm.matches)return;yaw-=vx;vx*=.93;dirty=1;requestAnimationFrame(spin)};
+ cv.addEventListener('pointerdown',v=>{cv.setPointerCapture(v.pointerId);pts.set(v.pointerId,[v.clientX,v.clientY]);if(pts.size==1)moved=0;pin0=vx=0});
+ cv.addEventListener('pointermove',v=>{const p=pts.get(v.pointerId);if(!p)return;const dx=v.clientX-p[0],dy=v.clientY-p[1];pts.set(v.pointerId,[v.clientX,v.clientY]);moved+=Math.abs(dx)+Math.abs(dy);if(an)return;
+  if(pts.size>1){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin0)zoom((pin0/d)**(mode?2:1));pin0=d}else{vx=dx*.35;yaw-=vx;pit=Math.min(89,Math.max(-60,pit+dy*.35))}dirty=1});
+ const end=v=>{pts.delete(v.pointerId);pin0=0};cv.addEventListener('pointercancel',end);
+ cv.addEventListener('pointerup',v=>{end(v);if(moved>6)return spin();if(eR<20)return;const b=cv.getBoundingClientRect();ray.setFromCamera(new W.Vector2((v.clientX-b.left)/b.width*2-1,1-(v.clientY-b.top)/b.height*2),ca);const h=ray.intersectObject(globe,false)[0];if(h){const q=globe.worldToLocal(h.point.clone()).normalize();custom(Math.asin(q.y)/D,Math.atan2(-q.z,q.x)/D)}});
+ cv.addEventListener('wheel',v=>{v.preventDefault();zoom(Math.exp(v.deltaY*(mode?.003:.001)))},{passive:false});
+ pit=SHOT[view][1];return draw}
+function fact(){const t=time(S),m=A.EclipticGeoMoon(t).dist*AU,s=A.GeoVector('Sun',t,true).Length()*AU;
+ if(!mode)return{sys:'大小和距离都压缩过，方向是真的。点名字可以飞过去。',near:'月亮逆时针绕地球转，箭头是太阳光。点地球可以换地点。',top:'从北极上空往下看：太阳光从左边来，月亮转到哪，就是哪种月相。',year:'地轴一直朝同一个方向斜着，所以有四季。',earth:'粉色圆片是当地的地平面。点地球可以换地点。',moon:'月亮总是同一面朝着地球。',sun:'示意图里太阳缩小了约 74 倍。'}[view];
+ return{sys:`相距 ${(s/1e8).toFixed(2)} 亿公里，光要走 ${(s/299792.458/60).toFixed(1)} 分钟。按这个比例，地球小得看不见。`,near:`此刻相距 ${(m/1e4).toFixed(1)} 万公里，中间排得下约 ${Math.round((m-6371-1737)/12742)} 个地球。`,top:`此刻相距 ${(m/1e4).toFixed(1)} 万公里，一个月里在约 36 万到 41 万之间变化。`,year:'地球一年绕这一圈，约 9.4 亿公里。',earth:'地球直径 12,742 公里。缩小试试，看月亮在多远。',moon:'月亮直径 3,475 公里，约是地球的四分之一。',sun:'太阳直径 139 万公里，横着能排 109 个地球。'}[view]}
+
+/* ---------- 天空图 ---------- */
+let day=null;
+function dayData(){const p=parts(T,C.tz),k=[p.year,p.month,p.day,C.lat,C.lon].join();if(day?.k===k)return day;
+ const a=zoned(p.year,p.month,p.day,0,C.tz),b=zoned(p.year,p.month,p.day+1,0,C.tz),s=spans('Moon',a,b,C),pts=[];
+ for(let t=a;t<=b;t+=12e5){const q=look(t,C).moon;pts.push([t,q.az,q.alt])}
+ let tr=null;const h=A.SearchHourAngle('Moon',obs(C),0,time(a),1);if(h.time.date.getTime()<b)tr=[h.time.date.getTime(),h.hor.altitude];
+ return day={k,p,a,b,s,pts,tr}}
+const mini=document.createElement('canvas');mini.dataset.w=46;
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),skyC=alt=>{const n=[6,34,48],w=[52,86,112],d=[126,190,212];return alt<-14?n:alt<0?mix(n,w,(alt+14)/14):alt<10?mix(w,d,alt/10):d};
+function drawSky(q){const cv=$('sky'),w=cv.clientWidth,h=210,r=devicePixelRatio||1;if(cv.width!==Math.round(w*r)){cv.width=Math.round(w*r);cv.height=h*r}
+ const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);const c0=C.lat>=0?180:0,H=h-44,X=a=>((a-c0+540)%360)/360*w,Y=a=>H-a/90*(H-12),s=skyC(q.sun.alt),lt=q.sun.alt>4;skyXY=(a,l)=>[X(a),Y(l)];
+ const G=g.createLinearGradient(0,0,0,H);G.addColorStop(0,`rgb(${s})`);G.addColorStop(1,`rgb(${mix(s,q.sun.alt>-14&&q.sun.alt<8?[240,150,110]:s,.45)})`);g.fillStyle=G;g.fillRect(0,0,w,H);
+ g.font='13px "PingFang SC",system-ui,sans-serif';g.textAlign='center';const ink=lt?'#06222b':'#f5eedc';
+ g.strokeStyle=ink;g.globalAlpha=.75;g.lineWidth=1.5;g.setLineDash([4,4]);g.beginPath();let pv=null;for(const[,a,al]of day.pts){const x=X(a),y=Y(al);if(al<0){pv=null;continue}if(pv!=null&&Math.abs(x-pv)<w/3)g.lineTo(x,y);else g.moveTo(x,y);pv=x}g.stroke();g.setLineDash([]);
+ g.fillStyle=ink;g.globalAlpha=.9;const hrs=[];day.pts.forEach(([t,a,al],i)=>{if(i%9||al<3)return;const x=X(a),y=Y(al);g.beginPath();g.arc(x,y,2.5,0,7);g.fill();const mxp=X(q.moon.az),myp=Y(q.moon.alt),ty=y<26?y+18:y-8;if(Math.hypot(x-mxp,ty-myp)>38&&x>20&&x<w-20&&!hrs.some(k=>Math.hypot(k[0]-x,k[1]-ty)<34)){g.fillText(i==day.pts.length-1?'24:00':hm(t,C.tz),x,ty);hrs.push([x,ty])}});g.globalAlpha=1;
+ if(q.Q.on&&q.sun.alt>0)drawSol(g,X(q.sun.az),Y(q.sun.alt),18,q.Q);else if(q.sun.alt>-1){g.fillStyle='#ffd27a';g.beginPath();g.arc(X(q.sun.az),Y(q.sun.alt),13,0,7);g.fill();g.fillStyle='#6b3a08';g.fillText('日',X(q.sun.az),Y(q.sun.alt)+5)}
+ if(q.moon.alt>-4&&!q.Q.on){drawMoon(mini,q.L,q.N,120,q.E);g.globalAlpha=lt?.85:1;g.drawImage(mini,X(q.moon.az)-23,Y(q.moon.alt)-23,46,46);g.globalAlpha=1}
+ g.fillStyle='#03161b';g.fillRect(0,H,w,h-H);g.beginPath();g.moveTo(0,H+1);for(let i=0;i<=40;i++)g.lineTo(i/40*w,H-3-4*Math.abs(Math.sin(i*1.7)+Math.sin(i*.6)));g.lineTo(w,H+1);g.fill();
+ g.fillStyle='#f5eedc';for(let k=0;k<8;k++){const x=X(k*45);if(x>14&&x<w-14)g.fillText(DIR[k],x,h-15)}}
+
+/* ---------- 文字与列表 ---------- */
+let skyXY=null;
+function skyDrag(v){const b=$('sky').getBoundingClientRect(),x=v.clientX-b.left,y=v.clientY-b.top;let m=1e9,t=T;for(const[ms,a,al]of day.pts){if(al<-6||ms>=day.b)continue;const q=skyXY(a,al),d=Math.hypot(q[0]-x,(q[1]-y)*.35);if(d<m){m=d;t=ms}}if(t!==T){playing=false;T=t;jump()}}
+function nextEv(d){const r=A.SearchRiseSet('Moon',obs(C),d,time(T),30);return r&&r.date.getTime()}
+const rel=ms=>{const a=parts(ms,C.tz),b=parts(T,C.tz),n=Math.round((Date.UTC(a.year,a.month-1,a.day)-Date.UTC(b.year,b.month-1,b.day))/DAY);return(n==0?'今天':n==1?'明天':n==2?'后天':`${a.month}月${a.day}日`)+' '+hm(ms,C.tz)};
+function panel(q){const a=phase(T),i=pidx(a),il=A.Illumination('Moon',time(T)).phase_fraction;
+ const sol=q.Q.on&&q.moon.alt>0;drawMoon($('moon'),q.L,q.N,360,q.E);if(sol){const c=$('moon'),g=c.getContext('2d'),w=c.width;g.clearRect(0,0,w,w);drawSol(g,w/2,w/2,w*.44,q.Q)};const cen=Math.hypot(q.Q.x,q.Q.y)<Math.abs(1-q.Q.r);$('pname').textContent=sol?(!cen?'日偏食':q.Q.r<1?'日全食':'日环食'):PH[i][0];$('pinfo').textContent=`照亮 ${Math.round(il*100)}%，月龄约 ${(a/360*29.53).toFixed(1)} 天。这是当地抬头看到的样子。`;
+ const nm=C.name.replace(/（.*/,'');let s;if(q.moon.alt>0){const e=nextEv(-1);s=`在${nm}，月亮正在${dir(q.moon.az)}方，高 ${Math.max(1,Math.round(q.moon.alt))}°，${e?rel(e)+' 落下':'最近一直不落'}。`+(i==0?'太靠近太阳，看不见。':q.sun.alt>0?'现在是白天，月亮会比较淡。':'')}
+ else{const e=nextEv(1);s=`在${nm}，月亮在地平线下，现在看不到。${e?`${rel(e)} 从${dir(look(e,C).moon.az)}方升起。`:'最近一直不升起。'}`}
+ if(q.E&&q.E.c<q.E.u+1)s=(q.E.c<q.E.u-1?'正在月全食，月亮整个在地球影子里，发红。':'正在月偏食，地球的影子遮住了一部分月亮。')+s;
+ if(sol)s=`在${nm}，月亮正挡住一部分太阳。千万别直接看，要戴日食眼镜。`;
+ $('say').textContent=s;
+ const d=day,f=k=>d.s.ev.find(e=>e[1]==k),never=!d.s.ev.length,cell=(n,m,sub)=>`<div><dt>${n}</dt><dd>${m}<small>${sub}</small></dd></div>`,az=e=>'方向：'+dir(look(e[0],C).moon.az),no=never?(d.s.out.length?'整天不落':'整天不出'):'这天没有';
+ $('rst').innerHTML=cell('月出',f(1)?hm(f(1)[0],C.tz):'—',f(1)?az(f(1)):no)+cell('最高',d.tr?hm(d.tr[0],C.tz):'—',d.tr?(d.tr[1]>0?`高 ${Math.round(d.tr[1])}°`:'在地平线下'):'这天没有')+cell('月落',f(-1)?hm(f(-1)[0],C.tz):'—',f(-1)?az(f(-1)):no);
+ document.querySelectorAll('#ph button').forEach((b,k)=>b.setAttribute('aria-current',k==i))}
+let mk='',mw=0;
+function month(){const{p}=dayData(),k=[p.year,p.month,C.lat,C.lon].join();
+ if(k!==mk){mk=k;const n=new Date(Date.UTC(p.year,p.month,0)).getUTCDate(),z=d=>zoned(p.year,p.month,d,0,C.tz),a=z(1),b=z(n+1),mo=spans('Moon',a,b,C),su=spans('Sun',a,b,C),qs={};
+  let mq=A.SearchMoonQuarter(time(a));while(mq.time.date.getTime()<b){qs[parts(mq.time.date.getTime(),C.tz).day]=mq.quarter*2;mq=A.NextMoonQuarter(mq)}
+  $('mt').textContent=`${C.name.replace(/（.*/,'')}，${p.year} 年 ${p.month} 月`;
+  const clip=(l,s,e)=>l.filter(([x,y])=>y>s&&x<e).map(([x,y])=>{const u=Math.max(0,(x-s)/(e-s))*100,v=Math.min(1,(y-s)/(e-s))*100;return[u,v-u]}),sh=[];
+  $('rows').innerHTML='<div class="ax"><div><span>0点</span><span>6点</span><span>12点</span><span>18点</span><span>24点</span></div></div>'+Array.from({length:n},(_,i)=>{const d=i+1,s=z(d),e=z(d+1),t=(s+e)/2,ph=phase(t);sh.push([t,ph]);const day_=clip(su.out,s,e);let c=0,ni='';for(const[u,v]of[...day_,[100,0]]){if(u>c)ni+=`<i style="left:${c}%;width:${u-c}%"></i>`;c=u+v}
+   const ev=k=>{const x=mo.ev.find(x=>x[1]==k&&x[0]>=s&&x[0]<e);return x?hm(x[0],C.tz):'—'},wk='日一二三四五六'[new Date(Date.UTC(p.year,p.month-1,d)).getUTCDay()];
+   let nm=PH[qs[d]]?.[0];const ln=lunar(p.year,p.month,d);
+   return`<button class="row" data-d="${d}"><span class="d">${d}日 周${wk}<small>${nm||ln||PH[Math.floor(ph/90)*2+1][0]}</small></span><canvas></canvas><span class="bar">${ni}${clip(mo.out,s,e).map(([u,v])=>`<b style="left:${u}%;width:${v}%"></b>`).join('')}</span><span class="t">升 ${ev(1)}<br>落 ${ev(-1)}</span></button>`}).join('');
+  document.querySelectorAll('#rows canvas').forEach((c,i)=>drawMoon(c,flat(sh[i][1]).map((v,k)=>k==0&&C.lat<0?-v:v),[0,C.lat<0?-1:1,0]))}
+ for(const r of document.querySelectorAll('.row'))r.setAttribute('aria-current',+r.dataset.d===p.day)}
+function world(){document.querySelectorAll('#wd button').forEach(b=>{const c=CITY[b.dataset.i],q=look(T,c),up=q.moon.alt>0,s=skyC(q.sun.alt),p=parts(T,c.tz);b.style.background=`rgb(${s})`;const lt=q.sun.alt>4;b.style.color=lt?'#04191f':'#f5eedc';b.setAttribute('aria-pressed',c===C);const cv=b.querySelector('canvas');drawMoon(cv,q.L,q.N,220,q.E);cv.style.opacity=up?1:.22;
+ b.children[2].textContent=`${p.day}日 ${hm(T,c.tz)}`;b.children[3].textContent=up?`${dir(q.moon.az)}方，高 ${Math.max(1,Math.round(q.moon.alt))}°`:'在地平线下'})}
+
+/* ---------- 接下来 ---------- */
+let nk='';
+function upcoming(){const k=[Math.floor(T/DAY),C.lat,C.lon].join();if(k===nk)return;nk=k;const t0=time(T+6e4),o=obs(C),L=[],Yr=parts(T,C.tz).year,when=ms=>{const p=parts(ms,C.tz);return`${p.year!==Yr?p.year+'年':''}${p.month}月${p.day}日`};
+ for(const[a,n]of[[180,'满月'],[0,'新月']]){const m=A.SearchMoonPhase(a,t0,40).date.getTime(),d=A.EclipticGeoMoon(time(m)).dist*AU;L.push([m,'下一次'+n,`${hm(m,C.tz)}，${a?(d<360000?'离得很近，是超级月亮':`相距 ${(d/1e4).toFixed(1)} 万公里`):'前后几天适合看星星'}`,''])}
+ let e=A.SearchLunarEclipse(t0);for(let i=0;i<40;i++,e=A.NextLunarEclipse(e.peak)){if(e.kind=='penumbral')continue;const m=e.peak.date.getTime(),al=look(m,C).moon.alt;if(al>1){L.push([m,e.kind=='total'?'能看到的月全食':'能看到的月偏食',`${hm(m,C.tz)} 最深，月亮高 ${Math.round(al)}°`,'e']);break}}
+ let q=A.SearchLocalSolarEclipse(t0,o);for(let i=0;i<40&&!(q.peak.altitude>1);i++)q=A.NextLocalSolarEclipse(q.peak.time,o);
+ if(q.peak.altitude>1)L.push([q.peak.time.date.getTime(),'能看到的'+({total:'日全食',annular:'日环食'}[q.kind]||'日偏食'),`${hm(q.peak.time.date.getTime(),C.tz)} 最深，遮住太阳 ${Math.min(100,Math.max(1,Math.round(q.obscuration*100)))}%`,'e']);
+ L.sort((a,b)=>a[0]-b[0]);
+ $('nt').textContent=`在${C.name.replace(/（.*/,'')}，接下来看什么`;
+ $('nx').innerHTML=L.map(([m,n,d,c])=>`<button class="${c}" data-t="${m}"><span>${n}</span><b>${when(m)}</b><span>${d}</span></button>`).join('')}
+
+/* ---------- 刷新 ---------- */
+let shown=0,stale=1;const seen=()=>{$('time').classList.toggle('mini',$('hero').getBoundingClientRect().bottom<innerHeight*.35);const b=$('wd').getBoundingClientRect();if(stale&&b.top<innerHeight+200&&b.bottom>-200){stale=0;world()}};addEventListener('scroll',seen,{passive:true});
+let dirty=1,full=1,lastW=0,mt=0,last=0;
+const touch=()=>{dirty=1;full=1},jump=()=>{S=T0=T;touch()};
+/* 每秒 1 天以上时，各处只显示“每天同一时刻”，画面不会昼夜狂闪 */
+function sync(){const p=parts(T,C.tz);if(document.activeElement!==$('date')||playing)$('date').value=`${p.year}-${p2(p.month)}-${p2(p.day)}`;$('mins').value=p.hour*60+p.minute;$('clock').textContent=p2(p.hour)+':'+p2(p.minute);$('city').value=CITY.indexOf(C);$('custom').hidden=CITY.includes(C);$('play').textContent=playing?'暂停':'播放';document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===mode));$('fact').textContent=fact()}
+function frame(n){requestAnimationFrame(frame);const dt=Math.min(.1,(n-last)/1000);last=n;if(playing){S+=dt*speed*36e5;if(S>Date.UTC(2099,11,1)){playing=false}T=speed<24?S:T0+Math.floor((S-T0)/DAY)*DAY;dirty=1;if(T!==shown)full=1}
+ if(dirty){dirty=0;G3?.(n)}
+ if(full&&(!playing||n-lastW>90)){full=0;lastW=n;shown=T;const q=look(T,C);dayData();panel(q);drawSky(q);sync();clearTimeout(mt);mt=setTimeout(()=>{month();if(!playing)upcoming();stale=1;seen()},playing?0:60)}}
+function setCity(c){C=c;touch();try{localStorage.setItem('moon-city',JSON.stringify(c))}catch{}}
+function custom(la,lo,tz,name){la=Math.max(-89.5,Math.min(89.5,+la||0));lo=Math.max(-180,Math.min(180,+lo||0));const n=Math.round(lo/15);$('lat').value=la.toFixed(1);$('lon').value=lo.toFixed(1);setCity({name:name||`${Math.abs(la).toFixed(1)}°${la<0?'S':'N'} ${Math.abs(lo).toFixed(1)}°${lo<0?'W':'E'}`,lat:la,lon:lo,tz:tz||(n?`Etc/GMT${n>0?'-':'+'}${Math.abs(n)}`:'UTC')})}
+const clampT=()=>{T=Math.max(Date.UTC(1900,0,2),Math.min(Date.UTC(2100,0,1),T))};
+function step(d){const p=parts(T,C.tz);T=zoned(p.year,p.month,p.day+d,p.hour*60+p.minute,C.tz);clampT();jump()}
+$('city').innerHTML=CITY.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('')+'<option value="-1">自定义经纬度（按经度估算时区）</option>';
+$('views').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('');
+$('ph').innerHTML=PH.map(p=>`<button><canvas></canvas><b>${p[0]}</b><span>${p[1]}</span><u>跳到下一次</u></button>`).join('');
+$('wd').innerHTML=WORLD.map(n=>`<button data-i="${CITY.findIndex(c=>c.name==n)}"><canvas></canvas><b>${n}</b><span></span><span></span></button>`).join('');
+const phDraw=()=>document.querySelectorAll('#ph canvas').forEach((c,i)=>drawMoon(c,flat(i*45),[0,1,0],240));phDraw();
+$('views').onclick=e=>{const v=e.target.dataset.v;if(v)go(v)};
+$('see').onclick=()=>{$('hero').scrollIntoView({behavior:calm.matches?'auto':'smooth'});setTimeout(()=>go('near',1),calm.matches?0:500)};
+$('mode').onclick=e=>{const m=e.target.dataset.m;if(m!=null&&+m!==mode)go(view,+m)};
+$('zi').onclick=()=>zoom(mode?.5:.75);$('zo').onclick=()=>zoom(mode?2:1.33);
+{const k=$('sky');let on=0;k.onpointerdown=v=>{on=1;k.setPointerCapture(v.pointerId);skyDrag(v)};k.onpointermove=v=>{if(on)skyDrag(v)};k.onpointerup=k.onpointercancel=()=>{on=0}}
+addEventListener('keydown',e=>{if(e.target.closest('input,select,button')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==' '){e.preventDefault();$('play').click()}else if(e.key=='ArrowLeft')step(-1);else if(e.key=='ArrowRight')step(1)});
+$('city').onchange=e=>{const i=+e.target.value;i<0?custom(C.lat,C.lon):setCity(CITY[i])};
+$('lat').onchange=$('lon').onchange=()=>custom($('lat').value,$('lon').value);
+$('date').onchange=e=>{const[y,m,d]=e.target.value.split('-').map(Number);if(y>=1900&&y<=2099){const p=parts(T,C.tz);T=zoned(y,m,d,p.hour*60+p.minute,C.tz);jump()}};
+$('mins').oninput=e=>{playing=false;const{p}=dayData();T=zoned(p.year,p.month,p.day,+e.target.value,C.tz);jump()};
+$('dm').onclick=()=>step(-1);$('dp').onclick=()=>step(1);$('now').onclick=()=>{playing=false;T=Date.now();jump()};
+$('play').onclick=()=>{playing=!playing;jump()};$('speed').onchange=e=>{speed=+e.target.value;jump()};
+$('ph').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=[...$('ph').children].indexOf(b),r=A.SearchMoonPhase(i*45,time(T+36e5),40);if(r){playing=false;T=r.date.getTime();jump();$('hero').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+$('nx').onclick=e=>{const b=e.target.closest('button');if(b){playing=false;T=+b.dataset.t;jump();$('hero').scrollIntoView({behavior:calm.matches?'auto':'smooth'})}};
+$('rows').onclick=e=>{const b=e.target.closest('.row');if(b){playing=false;const{p}=dayData();step(b.dataset.d-p.day)}};
+$('wd').onclick=e=>{const b=e.target.closest('button');if(b)setCity(CITY[b.dataset.i])};
+const ro=new ResizeObserver(()=>{phDraw();touch()});ro.observe($('stage'));ro.observe($('sky'));
+function start(s){try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;C=CITY.find(c=>c.tz===z)||C;const v=JSON.parse(localStorage.getItem('moon-city'));if(v&&isFinite(v.lat)&&isFinite(v.lon)){const k=CITY.find(c=>c.name===v.name);k?C=k:custom(v.lat,v.lon,v.tz,v.name)}}catch{}
+ if(s?.T){S=T0=T=s.T;view=s.view;mode=s.mode?1:0;const k=CITY.find(c=>c.name===s.C.name);k?C=k:custom(s.C.lat,s.C.lon,s.C.tz,s.C.name)}
+ try{G3=init3()}catch(e){console.error(e);$('low').textContent='这个浏览器没能打开 3D 画面，其余部分照常可用。';$('low').id='';$('mode').remove()}
+ requestAnimationFrame(frame)}
+/* 单独打开（GitHub Pages）时：可定位、可离线、可加到主屏幕 */
+if(self===top&&location.protocol=='https:'){
+ document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><meta name="theme-color" content="#04191f">');
+ navigator.serviceWorker?.register('sw.js').catch(()=>{});
+ if(navigator.geolocation){$('me').hidden=false;$('me').onclick=()=>{$('me').textContent='定位中…';navigator.geolocation.getCurrentPosition(p=>{$('me').textContent='我的位置';custom(p.coords.latitude,p.coords.longitude,Intl.DateTimeFormat().resolvedOptions().timeZone,'我的位置')},()=>{$('me').textContent='没定位到'},{timeout:15000,maximumAge:36e5})}}}
+window.claude?.hot?.snapshot(()=>({T,C,view,mode}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
