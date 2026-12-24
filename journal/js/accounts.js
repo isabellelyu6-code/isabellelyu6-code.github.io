@@ -81,12 +81,14 @@ async function enterAccount(acc,key,isNew){
   render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
   if(fromCache)setTimeout(()=>refreshFromCloud(acc),30);
   if(OFFLINE&&!fromCache)toast('离线模式：显示的是这台设备上次同步的内容',4000);
-  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);
+  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);setTimeout(findLost,7000);
 }
+/* never let an older copy replace what is on screen */
+const newer=(a,b)=>(+a.updated||0)>(+b.updated||0);
 async function refreshFromCloud(acc,force){try{
     if(!force&&Store.changed){const fast=await Store.changed('entries').catch(()=>null);
       if(fast){if(S.account!==acc||OFFLINE)return;let ch=false;const open=S.ed&&S.ed.id;
-        for(const raw of fast){const e=fixEntry(raw);if(e.id===open)continue;const i=S.entries.findIndex(x=>x.id===e.id),cur=i>=0?S.entries[i]:null;
+        for(const raw of fast){const e=fixEntry(raw);if(e.id===open)continue;const i=S.entries.findIndex(x=>x.id===e.id),cur=i>=0?S.entries[i]:null;if(cur&&newer(cur,e))continue;
           if(cur&&JSON.stringify({...cur,thumbs:0})===JSON.stringify({...e,thumbs:0}))continue;if(i>=0)S.entries[i]=e;else S.entries.push(e);ch=true}
         if(ch){const y=scrollY;render();scrollTo(0,y)}return}}
     const [nbs,ens,meta]=await Promise.all([Store.all('notebooks'),Store.all('entries'),Store.all('meta')]);if(S.account!==acc||OFFLINE)return;
@@ -94,7 +96,7 @@ async function refreshFromCloud(acc,force){try{
     const a=sig(S.notebooks)+sig(S.entries.map(e=>({...e,thumbs:undefined}))),b=sig(nbs)+sig(ens.map(fixEntry).map(e=>({...e,thumbs:undefined})));
     const st=meta.find(m=>m.id==='settings');
     if(a===b&&JSON.stringify(st||{})===JSON.stringify(S.settings))return;
-    nbs.forEach(n=>{if(OLDCOL[n.color])n.color=OLDCOL[n.color]});S.notebooks=nbs.sort((x,y)=>(x.order??0)-(y.order??0)||x.created-y.created);S.entries=ens.map(fixEntry);if(st)S.settings=st;
+    nbs.forEach(n=>{if(OLDCOL[n.color])n.color=OLDCOL[n.color]});S.notebooks=nbs.sort((x,y)=>(x.order??0)-(y.order??0)||x.created-y.created);S.entries=ens.map(fixEntry).map(e=>{const c=S.entries.find(x=>x.id===e.id);return c&&newer(c,e)?c:e});if(st)S.settings=st;
     meta.forEach(m=>{if(typeof m.id==='string'&&m.id.startsWith('rep:')&&typeof m.text==='string')S.reports.set(m.id,m)});
     const y=scrollY;render();scrollTo(0,y)}catch(e){}}
 /* titles that are just a date (2025.3.12 / 2025年3月12日 周三 / 3-12 / 20250312 / March 12, 2025 …) are diary entries; everything else is an essay */
@@ -147,10 +149,10 @@ async function startRealtime(){if(S.mode!=='supa'||!sb||RT)return;let id=null;tr
   RT=sb.channel('lyra-j-'+id).on('postgres_changes',{event:'*',schema:'public',table:'records',filter:'user_id=eq.'+id},async p=>{
     const row=p.eventType==='DELETE'?p.old:p.new;if(!row)return;
     if(row.kind==='hubMeta'&&row.id==='settings')return applyHubTheme();
-    if(row.kind!=='entries'&&row.kind!=='notebooks')return;if(S.ed&&S.ed.id===row.id)return;
+    if(row.kind!=='entries'&&row.kind!=='notebooks')return;if(S.ed&&S.ed.id===row.id)return;if(isPending(row.kind,row.id))return;
     const L=row.kind==='entries'?'entries':'notebooks';
     if(p.eventType==='DELETE'){S[L]=S[L].filter(x=>x.id!==row.id)}
-    else{const o=await Store.dec(p.new);if(!o)return;const v=L==='entries'?fixEntry(o):o;const i=S[L].findIndex(x=>x.id===v.id);if(i>=0&&JSON.stringify(S[L][i])===JSON.stringify(v))return;if(i<0)S[L].push(v);else S[L][i]=v}
+    else{const o=await Store.dec(p.new);if(!o)return;const v=L==='entries'?fixEntry(o):o;const i=S[L].findIndex(x=>x.id===v.id);if(i>=0&&(newer(S[L][i],v)||JSON.stringify(S[L][i])===JSON.stringify(v)))return;if(i<0)S[L].push(v);else S[L][i]=v}
     clearTimeout(startRealtime.t);startRealtime.t=setTimeout(()=>{if($('#editor').hidden&&$('#modal').hidden)render()},400)}).subscribe()}
 /* daily text-only backup (photos excluded), encrypted like every other record and kept in the Lyra cloud.
    Kept: one per day for the last 14 days, then one per week for 8 more weeks. */
@@ -177,6 +179,20 @@ async function conflictsModal(){let rows=[];try{rows=await Store.raw.all('confli
     $('#modalBox').onclick=null;
     if(b.dataset.cr){const n=fixEntry({...it.o,id:uid(),title:(it.o.title||'')+'（冲突的版本）',updated:Date.now()});S.entries.push(n);await Store.put('entries',n);await Store.del('conflicts',rid);closeModal();render();toast('已另存为一篇新日记')}
     else{if(!(await ask('删除这个版本？','删除后就找不回来了。','删除',true)))return conflictsModal();await Store.del('conflicts',rid);conflictsModal()}}}
+/* once per device: look through the conflict copies and the daily backups for versions that hold more text than the diary does now */
+async function findLost(){const K='lyra-findlost1';try{if(S.mode!=='supa'||localStorage.getItem(K)||!S.account)return}catch(e){return}
+  try{if(!(await SBRAW.signedIn()))return;const best=new Map();
+    const look=(o,from)=>{if(!o||!o.id||typeof o.body!=='string')return;const c=S.entries.find(x=>x.id===o.id);if(!c&&from!=='c')return;const a=(c?c.body:'').trim(),b=o.body.trim();if(b.length<a.length+8||b.length<a.length*1.4)return;const p=best.get(o.id);if(!p||p.body.trim().length<b.length)best.set(o.id,o)};
+    const rows=await Store.raw.all('conflicts');if(!SBRAW.fresh)return;for(const r of rows){const o=await Store.dec(r);if(o)look(o,'c')}
+    const idx=await Store.get('meta','backups');for(const b of (idx?idx.list:[]).slice(0,4)){const s=await Store.get('journalBackup',b.id);if(s)for(const o of s.entries)look(o,'b')}
+    if(!best.size){localStorage.setItem(K,'1');return}
+    if(!$('#editor').hidden||!$('#modal').hidden){setTimeout(findLost,60000);return}
+    localStorage.setItem(K,'1');const L=[...best.values()].sort((a,b)=>a.date<b.date?1:-1);
+    modal(`<h3>找到更完整的版本</h3>${L.map(o=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(o.title||'无标题')}</b> <span class="muted">${esc(o.date.slice(0,10))}</span><div class="muted" style="margin:4px 0 8px">${esc(o.body.replace(/\s+/g,' ').slice(0,80))}</div><button class="btn pri" data-fl="${esc(o.id)}">恢复正文</button></div>`).join('')}<div class="row"><button class="btn line" data-a="no">关闭</button></div>`);
+    $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;closeModal();return render()}
+      const b=e.target.closest('[data-fl]');if(!b||b.disabled)return;const o=best.get(b.dataset.fl),i=S.entries.findIndex(x=>x.id===o.id),c=i>=0?S.entries[i]:null;
+      const n=c?{...c,body:o.body,title:(c.title||'').length>=(o.title||'').length?c.title:o.title,updated:Date.now()}:fixEntry({...o,updated:Date.now()});if(i>=0)S.entries[i]=n;else S.entries.push(n);await Store.put('entries',structuredClone(n));b.disabled=true;b.textContent='已恢复'}
+  }catch(e){}}
 async function restoreJournal(){let idx=null;try{idx=await Store.get('meta','backups')}catch(e){}const list=idx?idx.list:[];
   modal(`<h3>自动备份</h3><p class="muted">每天打开日记时自动加密备份一份文字（不含照片），存在 Lyra 云端：最近 14 天每天一份，再往前每周一份，保留 8 周。</p>${list.length?list.map(b=>`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${new Date(b.at).toLocaleString('zh-CN',{hour12:false})} · ${b.n} 篇</span><span style="display:flex;gap:6px"><button class="btn line" data-rb="${esc(b.id)}">补回缺的</button><button class="btn line" data-rr="${esc(b.id)}">恢复成那时的文字</button></span></div>`).join(''):'<p class="muted">还没有备份。</p>'}<div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);
   $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;return closeModal()}

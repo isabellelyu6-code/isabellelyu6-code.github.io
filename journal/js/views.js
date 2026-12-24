@@ -86,6 +86,9 @@ function renderAside(){const now=new Date(),st=streaks();
 /* ---------- journal view ---------- */
 /* the list is drawn in pieces: the first screenfuls right away, the rest as you scroll, so opening and switching never stalls */
 const LIST_STEP=36;
+/* entries still waiting to be uploaded carry a small mark */
+const UPIC='<span class="upl" title="还没上传" aria-label="还没上传"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A5.5 5.5 0 0 1 17 9.5 4.25 4.25 0 0 1 17.5 18"/><path d="M12 20v-7M9.3 15.4L12 12.7l2.7 2.7"/></svg></span>';
+function markPending(){document.querySelectorAll('.card[data-open]').forEach(c=>{const p=isPending('entries',c.dataset.open),m=c.querySelector('.meta'),u=m&&m.querySelector('.upl');if(p&&m&&!u)m.insertAdjacentHTML('afterbegin',UPIC);else if(!p&&u)u.remove()});if(typeof edSaved==='function')edSaved()}
 function listChunk(list,from,to,toks){const parts=[];let cur=from>0?(d=>`${d.getFullYear()}年${d.getMonth()+1}月`)(parseDate(list[from-1].date)):'';
   const mcount={};for(const x of list){const k=x.date.slice(0,7);mcount[k]=(mcount[k]||0)+1}
   for(const e of list.slice(from,to)){
@@ -94,8 +97,8 @@ function listChunk(list,from,to,toks){const parts=[];let cur=from>0?(d=>`${d.get
       const nb=nbById(e.nb);
       const th=e.photos.slice(0,5).map(p=>e.thumbs[p]?`<img src="${esc(e.thumbs[p])}" alt="">`:'').join('');
       parts.push(`<button class="card${S.sel&&S.sel.has(e.id)?' picked':''}${S.ed&&S.ed.id===e.id&&!$('#editor').hidden?' active':''}" style="--c:${esc(nbColor(e.nb))}" data-open="${esc(e.id)}"><div class="d"><b>${d.getDate()}</b><span>周${WD[d.getDay()]}</span></div><div>
-        ${e.title?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||'<i>（只有照片）</i>'}</p>
-        <div class="meta">${nbsOf(e).map(nbById).filter(Boolean).map(n=>`<span class="pill" style="--c:${esc(n.color)}">${nbLabel(n)}</span>`).join('')}
+        ${e.title?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||`<i>${e.photos.length?'只有照片':(e.files||[]).length?'只有附件':'还没有正文'}</i>`}</p>
+        <div class="meta">${isPending('entries',e.id)?UPIC:''}${nbsOf(e).map(nbById).filter(Boolean).map(n=>`<span class="pill" style="--c:${esc(n.color)}">${nbLabel(n)}</span>`).join('')}
         ${e.mood?`<span><i class="dot" style="background:${MOODS[e.mood-1].c}"></i>${MOODS[e.mood-1].n}</span>`:''}
         ${e.tags.slice(0,4).map(t=>`<span>#${hl(t,toks)}</span>`).join('')}
         ${e.fav?`<span style="width:15px;height:15px">${IC.starF}</span>`:''}<span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>

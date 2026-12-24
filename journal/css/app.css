@@ -715,7 +715,22 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 .ed-wrap{position:relative}
 .ed-wrap .ed-hl{position:absolute;left:0;right:0;top:0;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;color:var(--ink);overflow:hidden;height:100%;min-height:0!important;margin:0}
 .ed-wrap textarea.ed-text{position:relative;display:block;width:100%;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:var(--ink);background:none!important}
-.ed-wrap textarea.ed-text::placeholder{-webkit-text-fill-color:var(--mut);color:var(--mut)}
+.ed-wrap textarea.ed-text::placeholder{-webkit-text-fill-color:var(--mut);color:var(--mut);opacity:.75}
+.ed-wrap.typing .ed-hl{visibility:hidden}
+.ed-wrap.typing textarea.ed-text{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)}
+.ed-wrap.typing textarea.ed-text::placeholder{-webkit-text-fill-color:var(--mut)}
+.ed-title::placeholder,#edPlace::placeholder{color:var(--mut);opacity:.75}
+/* iPhone draws textarea text 3px further in than normal text */
+@supports(-webkit-touch-callout:none){.ed-wrap .ed-hl{padding-left:3px!important;padding-right:3px!important}.ed-wrap{margin:0 -3px}}
+.upl{display:inline-flex;color:var(--mut)}
+@media(max-width:899px){
+  body.editing #editor .sh-top .nbtoggle{flex:none!important;padding:0 11px!important;gap:5px}
+  body.editing #editor .sh-top #edDate{flex:1 1 0!important;min-width:0;width:0!important}
+  body.editing #editor .sh-top .st{display:block;position:absolute;left:0;right:0;bottom:-20px;font-size:11.5px;line-height:18px;text-align:center;pointer-events:none;color:var(--mut);opacity:.85}
+  body.editing #editor .sh-top .st.wait{color:var(--acc)}
+  body.editing #editor .ed-text{min-height:30vh}
+  body.editing #editor #edPlace{font-size:16px}
+}
 .ed-wrap textarea.ed-text::selection{background:color-mix(in srgb,var(--acc) 38%,transparent);-webkit-text-fill-color:transparent}
 .ed-hl .mk{font-style:normal;opacity:.16}
 .ed-hl .bd{font-weight:inherit;-webkit-text-stroke:1.25px currentColor;paint-order:stroke fill;color:#fff;text-shadow:0 0 .5px currentColor}

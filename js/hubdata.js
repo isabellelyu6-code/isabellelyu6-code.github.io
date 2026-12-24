@@ -150,7 +150,7 @@ const SY={pending:0,last:null,err:false,retry:[]};
 function track(fn){SY.pending++;renderSync();return fn().then(r=>{SY.last=Date.now();SY.err=false;return r},e=>{SY.err=true;SY.retry.push(fn);throw e}).finally(()=>{SY.pending--;renderSync()})}
 async function retrySync(){const q=SY.retry.splice(0);SY.err=false;renderSync();for(const fn of q){try{await track(fn)}catch(e){}}}
 function renderSync(){const el=$('#sync');if(!el)return;const local=S.mode==='local'||S.mode==='memory';
-  let t,c='';if(!navigator.onLine||OFFLINE){t='离线 · 联网后自动同步';c='warn'}else if(SY.err){t='同步失败 · 点这里重试';c='bad'}else if(SY.pending){t='同步中…';c='busy'}
+  let t,c='';if(!navigator.onLine||OFFLINE){t='离线 · 联网后自动同步';c='warn'}else if(SY.err){t='同步失败 · 点这里重试';c='bad'}else if(SY.pending||pendingCount()){t='同步中…';c='busy'}
   else t=local?'只存在这台设备':`已同步${SY.last?' · '+new Date(SY.last).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}`;
   const m=$('#syncM');if(m){m.className='sync '+c;m.textContent=t}el.className='sync '+c;el.textContent=t;el.title=S.mode==='supa'?'云端（Supabase），内容加密':S.mode==='cloud'?'Claude 账户里的私人数据库，内容加密':'只保存在这个浏览器'}
 addEventListener('online',()=>{OFFLINE=false;renderSync();retrySync();if(S.account)enterAccount(S.account,S.key,false,true)});addEventListener('offline',renderSync);

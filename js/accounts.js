@@ -61,13 +61,14 @@ const DB={
   del(k,id){return track(()=>Store.del(HK[k],id)).catch(()=>{})}
 };
 const S={mode:'memory',account:null,key:null,tt:[],trip:null,sites:[],plans:[],work:[],meta:[],editing:false,wf:'todo',wc:'all',showDone:false,ready:false};
+let _nl=0;function needLogin(){if(Date.now()-_nl<6e5||!S.account)return;_nl=Date.now();toast('登录过期了，重新登录才能同步',{label:'去登录',fn:()=>showAuth()})}
 async function boot(){
   let db=null,user=null;
   if(window.claude&&typeof window.claude.use==='function'){const u=n=>window.claude.use(n).catch(()=>null);[db,user]=await Promise.all([u('db'),u('user')])}
   let id=null;if(db&&user){try{id=await user.id()}catch(e){}}
   let cloudFail=false;
   if(!(db&&id)&&SUPABASE_URL&&SUPABASE_ANON_KEY){try{await loadSupabase();sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,SB_OPTS)}catch(e){sb=null;cloudFail=true}}
-  if(sb){S.mode='supa';const raw=makeSupa(sb);addEventListener('online',()=>raw.flush().catch(()=>{}));setInterval(()=>{if(navigator.onLine)raw.flush().catch(()=>{})},60000);
+  if(sb){S.mode='supa';const raw=SBRAW=makeSupa(sb);addEventListener('lyra-needlogin',needLogin);addEventListener('lyra-pending',()=>renderSync());addEventListener('lyra-synced',()=>renderSync());
     Sys.accounts={async all(){try{const r=await raw.get('sys','account');return r?[JSON.parse(r.ct)]:[]}catch(e){return[]}},put:(k,a)=>raw.put('sys',{id:'account',iv:'',ct:JSON.stringify(a)}),del:()=>raw.del('sys','account')};
     Sys.mkData=()=>Promise.resolve(raw)}
   else if(db&&id){S.mode='cloud';const root='data/users/'+id;INBOX=db.doc(root+'/hub').collection('inbox');Sys.accounts=makeRemote(db.doc(root+'/system'));Sys.mkData=acc=>makeRemote(db.doc(root+'/acc-'+acc.id)).open()}

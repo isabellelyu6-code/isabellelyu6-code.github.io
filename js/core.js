@@ -51,8 +51,6 @@ const REGISTRATION_CLOSED=true; // set true once the owner's cloud account exist
 const toEmail=n=>n.includes('@')?n:n.toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@'+ACCOUNT_DOMAIN; // the project's "anon public" key (safe to publish; rows are protected by RLS)
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('无法加载 '+src));document.head.appendChild(s)})}
 /* the cloud library is kept in this site (vendor/) so it loads wherever the site loads; the CDN is only a fallback (e.g. inside Claude) */
-/* the default cross-tab lock can stay held by a page that was just left (iPhone home-screen app), and the next page then waits on it forever: run without it */
-const SB_OPTS={auth:{lock:async(n,t,fn)=>await fn()}};
 async function loadSupabase(){if(window.supabase&&window.supabase.createClient)return;try{await loadScript('vendor/supabase.js')}catch(e){await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')}if(!(window.supabase&&window.supabase.createClient))throw new Error('no supabase')}
 /* cloud is set up but could not be reached: say so and offer a retry, instead of offering to create a local account */
 function cloudDown(){const f=document.getElementById('authForm');document.getElementById('auth').hidden=false;const a=document.getElementById('app');if(a)a.hidden=true;
@@ -86,34 +84,7 @@ function makeRemote(base){return{
   put(k,o){const body=JSON.parse(JSON.stringify(o));return this.q(k+'/'+o.id,()=>this.col(k).doc(o.id).set(body))},
   del(k,id){return this.q(k+'/'+id,()=>this.col(k).doc(id).delete())}
 }}
-/* encrypted rows are cached in this browser so the app still opens offline */
-/* iPhone can leave an IndexedDB request pending forever after a page switch: give up after 3 s instead of hanging the whole page */
-const idbTimeout=(p,ms=3000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('indexedDB timeout')),ms))]);
-const RowCache={db:null,async open(){if(this.db)return this.db;this.db=await idbTimeout(new Promise((res,rej)=>{const r=indexedDB.open('lyra-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kinds');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));return this.db},
-  async get(k){try{const d=await this.open();return await new Promise(res=>{const q=d.transaction('kinds').objectStore('kinds').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)})}catch(e){return null}},
-  async set(k,v){try{const d=await this.open();d.transaction('kinds','readwrite').objectStore('kinds').put(v,k)}catch(e){}}};
-let OFFLINE=false;
-const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout|ECONN/i.test(String((e&&(e.message||e.details))||e));
-function makeSupa(sb){const T=()=>sb.from('records');const chk=r=>{if(r.error)throw r.error;return r.data};return{
-  async open(){return this},
-  async cachedRows(k){try{return await RowCache.get('all:'+k)}catch(e){return null}},
-  async all(k){await this.flush().catch(()=>{});try{const out=[];for(let f=0;f<100000;f+=500){const d=chk(await T().select('id,iv,ct').eq('kind',k).order('id').range(f,f+499));out.push(...d);if(d.length<500)break}RowCache.set('all:'+k,out);OFFLINE=false;return out}
-    catch(e){const c=await RowCache.get('all:'+k);if(c){OFFLINE=true;return c}throw e}},
-  async get(k,id){try{const r=chk(await T().select('id,iv,ct').eq('kind',k).eq('id',id).maybeSingle());RowCache.set('one:'+k+'/'+id,r);return r}
-    catch(e){const c=await RowCache.get('one:'+k+'/'+id);if(c!==null){OFFLINE=true;return c}throw e}},
-  /* writes made without internet wait in this browser and are sent when the connection comes back */
-  async flush(){if(this._fl)return this._fl;this._fl=(async()=>{let q=(await RowCache.get('outbox'))||[];if(!q.length||!navigator.onLine)return;
-      while(q.length){const op=q[0];try{let stale=false;if(op.op==='put'){try{const cur=await T().select('updated_at').eq('kind',op.k).eq('id',op.row.id).maybeSingle();if(cur&&cur.data&&cur.data.updated_at&&new Date(cur.data.updated_at)>new Date(op.at))stale=true}catch(e){}}
-        if(stale){}else if(op.op==='put')chk(await T().upsert({kind:op.k,id:op.row.id,iv:op.row.iv,ct:op.row.ct,updated_at:op.at},{onConflict:'user_id,kind,id'}));else chk(await T().delete().eq('kind',op.k).eq('id',op.id))}
-        catch(e){if(isNetErr(e))break;}q.shift();await RowCache.set('outbox',q)}
-      if(!q.length){OFFLINE=false;try{window.dispatchEvent(new Event('lyra-synced'))}catch(e){}}})().finally(()=>{this._fl=null});return this._fl},
-  async queue(op){const q=(await RowCache.get('outbox'))||[];const i=q.findIndex(x=>x.k===op.k&&(x.row?x.row.id:x.id)===(op.row?op.row.id:op.id));if(i>=0)q.splice(i,1);q.push(op);await RowCache.set('outbox',q);
-    const c=(await RowCache.get('all:'+op.k))||[];const id=op.row?op.row.id:op.id;const j=c.findIndex(x=>x.id===id);if(op.op==='put'){if(j>=0)c[j]=op.row;else c.push(op.row)}else if(j>=0)c.splice(j,1);await RowCache.set('all:'+op.k,c);OFFLINE=true;try{window.dispatchEvent(new Event('lyra-offline-write'))}catch(e){}},
-  async put(k,o){const row={id:o.id,iv:o.iv||'',ct:o.ct};try{chk(await T().upsert({kind:k,...row,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}))}catch(e){if(!isNetErr(e))throw e;await this.queue({op:'put',k,row,at:new Date().toISOString()})}},
-  async del(k,id){try{chk(await T().delete().eq('kind',k).eq('id',id))}catch(e){if(!isNetErr(e))throw e;await this.queue({op:'del',k,id})}},
-  async clear(k){chk(await T().delete().eq('kind',k))}
-}}
-let sb=null;
+let sb=null,SBRAW=null;
 /* ---------- encryption (AES-GCM 256, key wrapped by PBKDF2-SHA256 of the password) ---------- */
 const TE=new TextEncoder(),TD=new TextDecoder();
 const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
@@ -159,7 +130,11 @@ async function autoLogin(){
   if(AutoLock.locked||AutoLock.stale()){AutoLock.locked=true;return false}
   const rem=await Device.load();if(!rem||!rem.key)return false;
   try{
-    if(S.mode==='supa'){const {data}=await sb.auth.getSession();if(!data||!data.session){await Device.clear();return false}}
-    const acc=(await listAccounts()).find(a=>a.id===rem.accId);if(!acc){await Device.clear();return false}
+    if(S.mode==='supa'){
+      /* open straight from this device; the login is checked in the background and never thrown away because of a bad connection */
+      const c=await SBRAW.cachedAccount();
+      if(c&&c.id===rem.accId&&hasSession()){await enterAccount(c,rem.key,false);setTimeout(()=>SBRAW.signedIn(),1500);return true}
+      if(!hasSession()){await Device.clear();return false}}
+    const accs=await listAccounts(),acc=accs.find(a=>a.id===rem.accId);if(!acc){if(accs.length)await Device.clear();return false}
     await enterAccount(acc,rem.key,false);return true;
   }catch(e){return false}}

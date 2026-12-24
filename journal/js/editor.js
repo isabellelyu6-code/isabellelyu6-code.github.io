@@ -33,7 +33,8 @@ function openEditor(e,isNew=false){
 /* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
 let edRO=null,edW=0;
 function autosize(){const t=$('#edText');if(!t)return;histSync();edLive();const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
-  t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*.4)+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
+  /* collapsing the box to measure it makes the page jump: only needed when the text got shorter or the width changed */
+  const n=t.value.length,w0=t.clientWidth;if(!(n>=(t._n||0)&&t._w===w0&&t.style.height))t.style.height='auto';t._n=n;t._w=w0;if(t.style.height==='auto'||t.scrollHeight>t.clientHeight)t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*(innerWidth<900?.3:.4))+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
   if(!edRO&&window.ResizeObserver){edRO=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w!==edW){edW=w;requestAnimationFrame(autosize)}})}
   if(edRO&&t.dataset.ro!=='1'){edRO.disconnect();edRO.observe(t);t.dataset.ro='1';edW=Math.round(t.getBoundingClientRect().width)}}
 try{document.fonts.ready.then(()=>autosize())}catch(e){}
@@ -51,18 +52,19 @@ async function fillPlace(quiet){const id=S.ed&&S.ed.id,b=$('#edLoc');if(b)b.clas
 async function autoPlace(){try{if(navigator.permissions){const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='denied')return}}catch(e){}fillPlace(true)}
 function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button class="chip" data-tagdel="${i}">#${esc(t)} ✕</button>`).join('')+`<input type="text" id="edTagIn" placeholder="标签">`}
 function renderEdPhotos(){const e=S.ed;$('#edPhotos').innerHTML=e.photos.map(p=>`<figure><img src="${esc(S.photos.get(p)||e.thumbs[p]||'')}" data-view="${esc(p)}" alt="照片"><button class="x" data-pdel="${esc(p)}" aria-label="移除照片">✕</button></figure>`).join('');$('#edPhotos').style.display=e.photos.length?'':'none'}
-let saveT=null;
-function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);saveT=setTimeout(persist,500)}
+let saveT=null,touchT0=0,saveQ=Promise.resolve();
+/* what the status says once the text is safe: on this device, or in the cloud too */
+function edSaved(){const s=$('#edStatus');if(!s||!S.ed||S.dirty||S.edNew)return;const p=isPending('entries',S.ed.id);s.textContent=p?(OFFLINE?'已存手机，待上传':'上传中…'):'已保存';s.classList.toggle('wait',p&&OFFLINE)}
+function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);if(!touchT0)touchT0=Date.now();saveT=setTimeout(persist,Date.now()-touchT0>1500?0:400)}
 async function persist(){
-  clearTimeout(saveT);const e=S.ed;if(!e||!S.dirty)return;
+  clearTimeout(saveT);touchT0=0;const e=S.ed;if(!e||!S.dirty)return saveQ;
   if(!e.title.trim()&&!e.body.trim()&&!e.photos.length&&!(e.files||[]).length)return;
   S.dirty=false;e.updated=Date.now();const copy=structuredClone(e);
   const i=S.entries.findIndex(x=>x.id===e.id);if(i<0)S.entries.push(copy);else S.entries[i]=copy;S.edNew=false;
-  $('#edStatus').textContent='保存中…';
-  try{await Store.put('entries',copy);if(S.ed&&S.ed.id===copy.id)$('#edStatus').textContent='已保存'}
-  catch(err){S.dirty=true;$('#edStatus').textContent='保存失败';toast(err&&err.code==='quota_exceeded'?'存储已满：请导出备份并删除一些照片':'保存失败，稍后会再试');saveT=setTimeout(persist,5000)}
+  const st=Store;return saveQ=saveQ.catch(()=>{}).then(()=>st.put('entries',copy)).then(()=>{if(S.ed&&S.ed.id===copy.id)edSaved()})
+  .catch(err=>{S.dirty=!!S.ed;$('#edStatus').textContent='保存失败';toast(err&&err.code==='quota_exceeded'?'存储已满：请导出备份并删除一些照片':'保存失败，稍后会再试');saveT=setTimeout(persist,5000)})
 }
-async function closeEditor(){if(document.body.classList.contains('edfull'))setFull(false);await persist();const ed=$('#editor');
+async function closeEditor(){if(document.body.classList.contains('edfull'))setFull(false);await Promise.race([persist(),new Promise(r=>setTimeout(r,700))]);const ed=$('#editor');
   if(innerWidth<900&&motionOk()&&!ed.hidden&&!document.body.classList.contains('nomo-once')){ed.classList.add('leaving');S.ed=null;stopMic();render();scrollTo(0,S._ly||0);
     await new Promise(r=>{ed.addEventListener('animationend',r,{once:true});setTimeout(r,400)});ed.hidden=true;ed.classList.remove('leaving');document.body.style.overflow='';tripSync().catch(()=>{});return}
   ed.hidden=true;document.body.style.overflow='';S.ed=null;stopMic();render();if(innerWidth<900)scrollTo(0,S._ly||0);tripSync().catch(()=>{})}
@@ -102,12 +104,12 @@ document.addEventListener('mousemove',()=>{if(document.body.classList.contains('
 let lastChk=0;
 async function forceUpdate(){toast('正在检查更新…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]===BUILD){toast('已经是最新版');return}
-  try{for(const k of await caches.keys())if(k.startsWith('lyra'))await caches.delete(k)}catch(e){}
+  try{for(const k of await caches.keys())if(/^lyra-v\d/.test(k))await caches.delete(k)}catch(e){}
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}
   location.replace(location.pathname+'?r='+Date.now())}catch(e){toast('没连上网，稍后再试')}}
 const buildLabel=()=>{const d=new Date(+BUILD*1000);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
-  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open('lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
+  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!S.ed&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open((await caches.keys()).filter(k=>/^lyra-v\d/.test(k)).pop()||'lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
   if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',async()=>{try{await persist()}catch(e){}location.reload()})}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
@@ -261,7 +263,10 @@ function edLiveHtml(v){const e=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').r
     h=h.replace(/\*\*([^*\n]+?)\*\*/g,'<i class="mk">**</i><b class="bd">$1</b><i class="mk">**</i>').replace(/==([^=\n]+?)==/g,'<i class="mk">==</i><mark>$1</mark><i class="mk">==</i>');
     h=h.replace(/([。，、！？；：…．]+)/g,'<span class="pn">$1</span>');
     if(hd)h='<span class="hd"><i class="mk">'+hd[1]+'</i>'+h.slice(hd[1].length)+'</span>';return h}).join('\n')+'\n'}
-function edLive(){const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;o.innerHTML=edLiveHtml(ta.value);const w=$('#edWrap');if(w)w.classList.toggle('empty',!ta.value)}
+function edLive(){const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;if(o.hidden||TOUCH&&document.activeElement===ta)return;o.innerHTML=edLiveHtml(ta.value)}
+/* phones: while typing, the real text is shown (so the caret always matches); the formatted view appears when the keyboard closes */
+const TOUCH=matchMedia('(hover:none)').matches;
+if(TOUCH){$('#edBody').addEventListener('focusin',ev=>{if(ev.target.id==='edText')$('#edWrap').classList.add('typing')});$('#edBody').addEventListener('focusout',ev=>{if(ev.target.id==='edText'){$('#edWrap')?.classList.remove('typing');setTimeout(edLive,0)}})}
 const EH={u:[],r:[],last:'',sel:[0,0],burst:false,t:null};
 function histReset(){EH.u=[];EH.r=[];EH.last=S.ed?S.ed.body:'';EH.burst=false;clearTimeout(EH.t);histBtns()}
 function histBtns(){const a=$('#undoBtn'),b=$('#redoBtn');if(a)a.disabled=!EH.u.length;if(b)b.disabled=!EH.r.length}
