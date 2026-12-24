@@ -38,6 +38,11 @@ function autosize(){const t=$('#edText');if(!t)return;histSync();edLive();const 
   if(!edRO&&window.ResizeObserver){edRO=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w!==edW){edW=w;requestAnimationFrame(autosize)}})}
   if(edRO&&t.dataset.ro!=='1'){edRO.disconnect();edRO.observe(t);t.dataset.ro='1';edW=Math.round(t.getBoundingClientRect().width)}}
 try{document.fonts.ready.then(()=>autosize())}catch(e){}
+/* the box must always be as tall as its text: measure again whenever a font arrives late, and whenever the text no longer fits */
+let fitT=0;function refit(){clearTimeout(fitT);fitT=setTimeout(()=>{const t=$('#edText');if(t&&!t.hidden&&S.ed){t._w=-1;autosize()}},80)}
+try{document.fonts.addEventListener('loadingdone',refit)}catch(e){}
+document.addEventListener('scroll',ev=>{const t=ev.target;if(t&&t.id==='edText'&&t.scrollTop>0){t.scrollTop=0;refit()}},true);
+setInterval(()=>{const t=$('#edText');if(t&&S.ed&&!t.hidden&&t.scrollHeight>t.clientHeight+2)refit()},1000);
 function renderEdFav(){$('#edFav').innerHTML=S.ed.fav?IC.starF:IC.star;$('#edFav').setAttribute('aria-pressed',S.ed.fav)}
 function renderEdMoods(){$('#edMoods').innerHTML=`<span class="muted" style="margin-right:4px">心情</span>`+MOODS.map((m,i)=>`<button data-mood-set="${i+1}" style="background:${m.c}" aria-pressed="${S.ed.mood===i+1}" aria-label="${m.n}" title="${m.n}"></button>`).join('')+`<span class="muted" id="moodName">${S.ed.mood?MOODS[S.ed.mood-1].n:''}</span>`}
 /* place: read where you are now and turn it into a readable name (OpenStreetMap) */
