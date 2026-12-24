@@ -94,13 +94,14 @@ async function deriveKek(pw,salt,iter){const base=await crypto.subtle.importKey(
 async function seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);return{iv:b64(iv),ct:b64(ct)}}
 async function open_(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
 const importDataKey=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
-function makeEncrypted(raw,key){return{
+function makeEncrypted(raw,key){if(raw.changedSince)raw.dec=async r=>{try{return JSON.parse(TD.decode(await open_(key,r)))}catch(e){return null}};return{
   raw,
   async dec(r){try{return JSON.parse(TD.decode(await open_(key,r)))}catch(e){return null}},
   async all(k,prog){const rows=await raw.all(k,prog);const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);if(rows.length&&!out.length)throw new Error('decrypt');return out},
   async get(k,id){const r=await raw.get(k,id);return r?this.dec(r):null},
   async cachedAll(k){if(!raw.cachedRows)return null;const rows=await raw.cachedRows(k);if(!rows)return null;const out=(await Promise.all(rows.map(r=>this.dec(r)))).filter(Boolean);return rows.length&&!out.length?null:out},
-  async put(k,o){const e=await seal(key,TE.encode(JSON.stringify(o)));return raw.put(k,{id:o.id,v:1,...e})},
+  /* base: the version (its `updated`) this change was made from */
+  async put(k,o,base){const e=await seal(key,TE.encode(JSON.stringify(o)));return raw.put(k,{id:o.id,v:1,...e},k==='entries'?base:undefined)},
   del(k,id){return raw.del(k,id)}
 }}
 let Store=makeMem();

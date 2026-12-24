@@ -74,14 +74,14 @@ async function enterAccount(acc,key,isNew){
   meta.forEach(m=>{if(typeof m.id==='string'&&m.id.startsWith('rep:')&&typeof m.text==='string')S.reports.set(m.id,m)});
   /* remove empty duplicate notebooks (same name) */
   const used=new Set(S.entries.map(e=>e.nb)),seen=new Set();
-  for(const n of [...S.notebooks]){if(seen.has(n.name)&&!used.has(n.id)){S.notebooks=S.notebooks.filter(x=>x!==n);Store.del('notebooks',n.id).catch(()=>{})}else seen.add(n.name)}
+  if(!fromCache&&!OFFLINE)for(const n of [...S.notebooks]){if(seen.has(n.name)&&n.icon!=='plane'&&!used.has(n.id)){S.notebooks=S.notebooks.filter(x=>x!==n);Store.del('notebooks',n.id).catch(()=>{})}else seen.add(n.name)}
   /* entries whose notebook vanished go to the first notebook */
   let moved=0;if(isNew)moved=await migrateLegacy();
   if(!S.notebooks.length){const nb={id:uid(),name:'我的日记',color:COLORS[0],created:Date.now(),order:0};S.notebooks.push(nb);Store.put('notebooks',nb).catch(()=>{})}
   render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
   if(fromCache)setTimeout(()=>refreshFromCloud(acc),30);
   if(OFFLINE&&!fromCache)toast('离线模式：显示的是这台设备上次同步的内容',4000);
-  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,3000);setTimeout(findLost,7000);
+  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,fromCache?6000:3000);setTimeout(findLost,7000);
 }
 /* never let an older copy replace what is on screen */
 const newer=(a,b)=>(+a.updated||0)>(+b.updated||0);
@@ -90,6 +90,8 @@ async function refreshFromCloud(acc,force){try{
       if(fast){if(S.account!==acc||OFFLINE)return;let ch=false;const open=S.ed&&S.ed.id;
         for(const raw of fast){const e=fixEntry(raw);if(e.id===open)continue;const i=S.entries.findIndex(x=>x.id===e.id),cur=i>=0?S.entries[i]:null;if(cur&&newer(cur,e))continue;
           if(cur&&JSON.stringify({...cur,thumbs:0})===JSON.stringify({...e,thumbs:0}))continue;if(i>=0)S.entries[i]=e;else S.entries.push(e);ch=true}
+        const [nn,mm]=await Promise.all([Store.all('notebooks'),Store.all('meta')]);if(S.account!==acc)return;const js=x=>JSON.stringify([...x].sort((a,b)=>a.id<b.id?-1:1)),ns=mm.find(m=>m.id==='settings');
+        nn.forEach(n=>{if(OLDCOL[n.color])n.color=OLDCOL[n.color]});if(nn.length&&js(nn)!==js(S.notebooks)){S.notebooks=nn.sort((x,y)=>(x.order??0)-(y.order??0)||x.created-y.created);ch=true}if(ns&&JSON.stringify(ns)!==JSON.stringify(S.settings)){S.settings=ns;ch=true}
         if(ch){const y=scrollY;render();scrollTo(0,y)}return}}
     const [nbs,ens,meta]=await Promise.all([Store.all('notebooks'),Store.all('entries'),Store.all('meta')]);if(S.account!==acc||OFFLINE)return;
     const sig=x=>JSON.stringify(x.map(o=>JSON.stringify(o)).sort());
@@ -180,8 +182,8 @@ async function conflictsModal(){let rows=[];try{rows=await Store.raw.all('confli
     if(b.dataset.cr){const n=fixEntry({...it.o,id:uid(),title:(it.o.title||'')+'（冲突的版本）',updated:Date.now()});S.entries.push(n);await Store.put('entries',n);await Store.del('conflicts',rid);closeModal();render();toast('已另存为一篇新日记')}
     else{if(!(await ask('删除这个版本？','删除后就找不回来了。','删除',true)))return conflictsModal();await Store.del('conflicts',rid);conflictsModal()}}}
 /* once per device: look through the conflict copies and the daily backups for versions that hold more text than the diary does now */
-async function findLost(){const K='lyra-findlost1';try{if(S.mode!=='supa'||localStorage.getItem(K)||!S.account)return}catch(e){return}
-  try{if(!(await SBRAW.signedIn()))return;const best=new Map();
+async function findLost(){const K='lyra-findlost2';try{if(S.mode!=='supa'||localStorage.getItem(K)||!S.account)return}catch(e){return}
+  try{if(!(await SBRAW.signedIn()))return;if(pendingCount('entries')){setTimeout(findLost,15000);return}const best=new Map();
     const look=(o,from)=>{if(!o||!o.id||typeof o.body!=='string')return;const c=S.entries.find(x=>x.id===o.id);if(!c&&from!=='c')return;const a=(c?c.body:'').trim(),b=o.body.trim();if(b.length<a.length+8||b.length<a.length*1.4)return;const p=best.get(o.id);if(!p||p.body.trim().length<b.length)best.set(o.id,o)};
     const rows=await Store.raw.all('conflicts');if(!SBRAW.fresh)return;for(const r of rows){const o=await Store.dec(r);if(o)look(o,'c')}
     const idx=await Store.get('meta','backups');for(const b of (idx?idx.list:[]).slice(0,4)){const s=await Store.get('journalBackup',b.id);if(s)for(const o of s.entries)look(o,'b')}

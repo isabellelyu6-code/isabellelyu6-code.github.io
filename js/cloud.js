@@ -30,7 +30,7 @@ const isPending=(k,id)=>{const o=PEND.get(k+'/'+id);return !!(o&&!o.sent)};
 const pendingCount=k=>{let n=0;for(const o of PEND.values())if(!o.sent&&(!k||o.k===k))n++;return n};
 const LSOB='lyra-ob:';
 const obKey=o=>o.k+'/'+o.id;
-async function obSave(o){PEND.set(obKey(o),o);if(await RowCache.set('ob:'+obKey(o),o)){try{localStorage.removeItem(LSOB+obKey(o))}catch(e){}return true}
+async function obSave(o){const w=PEND.get(obKey(o));if(w&&!w.sent&&w.base!==undefined&&o.op==='put')o.base=Math.min(w.base,o.base===undefined?w.base:o.base);PEND.set(obKey(o),o);if(await RowCache.set('ob:'+obKey(o),o)){try{localStorage.removeItem(LSOB+obKey(o))}catch(e){}return true}
   try{localStorage.setItem(LSOB+obKey(o),JSON.stringify(o));return true}catch(e){return false}}
 /* forget a change only if it is still the same one (it may have been edited again meanwhile) */
 async function obDrop(o){const key=obKey(o);if(PEND.get(key)&&PEND.get(key).n===o.n)PEND.delete(key);
@@ -56,16 +56,27 @@ function makeSupa(sb){
     for(const k in by)try{await RowCache.tx('readwrite',s=>{const g=s.get('all:'+k);g.onsuccess=()=>{const c=g.result;if(c){const m=new Map(c.map(r=>[r.id,r]));for(const o of by[k]){if(o.op==='put')m.set(o.id,{...o.row,u:o.u||0});else m.delete(o.id)}s.put([...m.values()],'all:'+k)}
         for(const o of by[k]){if(o.op==='put')s.put(o.row,'one:'+k+'/'+o.id);else s.delete('one:'+k+'/'+o.id);const q=s.get('ob:'+obKey(o));q.onsuccess=()=>{if(q.result&&q.result.n===o.n)s.delete('ob:'+obKey(o))}}};return g});
       for(const o of by[k])if(PEND.get(obKey(o))===o)PEND.delete(obKey(o))}catch(e){}},800)};
+  const SENT=new Map(); /* what this page itself last uploaded, so its own version is never mistaken for someone else's */
+  const copyRow=async(id,at,row)=>{chk(await T().upsert({kind:'conflicts',id:id+'~'+at,iv:row.iv||'',ct:row.ct,updated_at:new Date().toISOString()},{onConflict:'user_id,kind,id'}));fire('lyra-conflict')};
+  /* before a diary replaces the cloud's version, look at that version: text written on another device is never overwritten silently.
+     Returns true when the cloud's version is the newer one and stays. */
+  async function clash(o){const cur=chk(await T().select('id,iv,ct,updated_at').eq('kind',o.k).eq('id',o.id).maybeSingle());if(!cur||Date.parse(cur.updated_at)===SENT.get(o.id))return false;
+    if(cur.iv===o.row.iv){o.u=Date.parse(cur.updated_at);return true}
+    const c=await api.dec(cur),m=await api.dec(o.row);if(!c||!m)return false;const cb=(c.body||'').trim(),mb=(m.body||'').trim(),cu=+c.updated||0,mu=+m.updated||0;
+    if(cu>mu){if(mb&&!cb.includes(mb))await copyRow(o.id,mu||Date.parse(o.at),o.row);o.lost=true;return true}
+    if(o.base!==undefined&&cu>o.base&&cb&&!mb.includes(cb))await copyRow(o.id,cu,cur);
+    return false}
   async function send(o){
     if(o.op==='del'){chk(await T().delete().eq('kind',o.k).eq('id',o.id));return}
     let u=new Date().toISOString();
-    if(Date.now()-Date.parse(o.at)>20000){const cur=chk(await T().select('iv,updated_at').eq('kind',o.k).eq('id',o.id).maybeSingle());
+    if(o.k==='entries'&&api.dec){if(await clash(o))return}
+    else if(Date.now()-Date.parse(o.at)>20000){const cur=chk(await T().select('iv,updated_at').eq('kind',o.k).eq('id',o.id).maybeSingle());
       if(cur&&cur.iv&&cur.iv===o.row.iv){o.u=Date.parse(cur.updated_at);return}/* an earlier try did arrive */
       if(cur&&Date.parse(cur.updated_at)>Date.parse(o.at)){
         /* the cloud already holds a newer version: keep this older one as a conflict copy instead of dropping it */
         if(o.k==='entries'){chk(await T().upsert({kind:'conflicts',id:o.id+'~'+Date.parse(o.at),iv:o.row.iv,ct:o.row.ct,updated_at:u},{onConflict:'user_id,kind,id'}));fire('lyra-conflict')}
         o.lost=true;return}}
-    chk(await T().upsert({kind:o.k,id:o.id,iv:o.row.iv||'',ct:o.row.ct,updated_at:u},{onConflict:'user_id,kind,id'}));o.u=Date.parse(u)}
+    chk(await T().upsert({kind:o.k,id:o.id,iv:o.row.iv||'',ct:o.row.ct,updated_at:u},{onConflict:'user_id,kind,id'}));o.u=Date.parse(u);if(o.k==='entries')SENT.set(o.id,o.u)}
   const RANK=o=>o.k==='entries'?0:o.k==='journalBackup'||o.k==='hubBackup'?3:o.k==='photos'?2:1;
   let retry=null,wait=5000;
   const later=()=>{clearTimeout(retry);retry=setTimeout(()=>api.flush().catch(()=>{}),wait);wait=Math.min(60000,wait*1.7)};
@@ -86,7 +97,7 @@ function makeSupa(sb){
   async changedSince(k){await obLoad();try{const full=await RowCache.get('full:'+k),sync=await RowCache.get('sync:'+k),t0=Date.now();if(!full||!sync||t0-full>36e5)return null;
     const iso=new Date(sync-3e5).toISOString(),out=[];for(let f=0;f<10000;f+=100){const d=chk(await T().select(COLS).eq('kind',k).gt('updated_at',iso).order('id').range(f,f+99));out.push(...d.map(slim));if(d.length<100)break}
     if(!out.length)await sure();else await RowCache.tx('readwrite',s=>{const g=s.get('all:'+k);g.onsuccess=()=>{if(!g.result)return;const m=new Map(g.result.map(r=>[r.id,r]));out.forEach(r=>m.set(r.id,r));s.put([...m.values()],'all:'+k)};return g});
-    RowCache.set('sync:'+k,t0);return out.filter(r=>!PEND.has(k+'/'+r.id))}catch(e){return isNetErr(e)?[]:null}},
+    RowCache.set('sync:'+k,t0);api.fresh=true;return out.filter(r=>!PEND.has(k+'/'+r.id))}catch(e){api.fresh=false;return isNetErr(e)?[]:null}},
   async get(k,id){await obLoad();const o=PEND.get(k+'/'+id);if(o)return o.op==='put'?o.row:null;
     try{const r=chk(await T().select('id,iv,ct').eq('kind',k).eq('id',id).maybeSingle());if(!r)await sure();RowCache.set('one:'+k+'/'+id,r);return r}
     catch(e){const c=await RowCache.get('one:'+k+'/'+id);if(c!==null){if(isNetErr(e))OFFLINE=true;return c}throw e}},
@@ -101,7 +112,7 @@ function makeSupa(sb){
           if(isNetErr(e)){OFFLINE=true;fire('lyra-offline-write');later();return}
           skip.add(o.n)/* refused for another reason: it stays on this device and is tried again next time */}}
       if(any&&!pendingCount()){OFFLINE=false;fire('lyra-synced')}})().finally(()=>{this._fl=null});return this._fl},
-  async put(k,o){const op={op:'put',k,id:o.id,row:{id:o.id,iv:o.iv||'',ct:o.ct},at:new Date().toISOString(),n:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
+  async put(k,o,base){const op={op:'put',base,k,id:o.id,row:{id:o.id,iv:o.iv||'',ct:o.ct},at:new Date().toISOString(),n:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
     if(k==='sys'){await send(op);await RowCache.set('one:sys/'+o.id,op.row);return}
     const saved=await obSave(op);fire('lyra-pending');const fl=this.flush();
     if(saved)fl.catch(()=>{});else{await fl;if(isPending(k,o.id)){const e=new Error('network');e.status=0;throw e}}},

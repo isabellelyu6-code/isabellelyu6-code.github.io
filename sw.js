@@ -2,7 +2,7 @@
 // Scripts and styles carry their version (?v=…), so a saved copy is always the right one and is used at once, without the network.
 // The pages themselves come from the network when it answers within about a second, otherwise from the saved copy.
 // Data never goes through here.
-const CACHE = 'lyra-v56', V = '1798134949', CDN = 'lyra-cdn';
+const CACHE = 'lyra-v57', V = '1798137074', CDN = 'lyra-cdn';
 const PAGES = ['./', './journal/', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/supabase.js'];
 const CODE = ['./css/app.css', './css/ux.css', './journal/css/app.css', './journal/css/ux.css', './journal/js/accounts.js', './journal/js/boot.js', './journal/js/changes.js', './journal/js/core.js', './journal/js/data.js', './journal/js/editor.js', './journal/js/export.js', './journal/js/review.js', './journal/js/settings.js', './journal/js/tools.js', './journal/js/ux.js', './journal/js/views.js', './js/accounts.js', './js/boot.js', './js/changes.js', './js/cloud.js', './js/core.js', './js/hubdata.js', './js/menu.js', './js/school.js', './js/sites.js', './js/ui.js', './js/ux.js', './js/widgets.js'];
 self.addEventListener('install', e => {

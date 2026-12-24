@@ -5,7 +5,7 @@ function newEntry(prompt){
 }
 function openEditor(e,isNew=false){
   if(S.ed&&S.dirty)persist();
-  S.ed=fixEntry(structuredClone(e));S.edNew=isNew;S.dirty=false;
+  S.ed=fixEntry(structuredClone(e));edBase=isNew?0:+e.updated||0;S.edNew=isNew;S.dirty=false;
   $('#edBody').innerHTML=`<div class="ed-meta"><input type="datetime-local" id="edDate" value="${esc(S.ed.date)}" aria-label="日期时间"><button type="button" class="nbtoggle" id="edNbT" aria-expanded="${edNbOpen()}">${edNbSum()}</button></div><div class="ednbs" id="edNbs" role="group" aria-label="分区（可多选）" ${edNbOpen()?'':'hidden'}>${S.notebooks.map(n=>`<button type="button" data-ednb="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${inNb(S.ed,n.id)}">${nbLabel(n)}</button>`).join('')}</div>
    <input type="text" class="ed-title" id="edTitle" placeholder="标题" value="${esc(S.ed.title)}">
    <div class="photos" id="edPhotos"></div>
@@ -52,7 +52,7 @@ async function fillPlace(quiet){const id=S.ed&&S.ed.id,b=$('#edLoc');if(b)b.clas
 async function autoPlace(){try{if(navigator.permissions){const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='denied')return}}catch(e){}fillPlace(true)}
 function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button class="chip" data-tagdel="${i}">#${esc(t)} ✕</button>`).join('')+`<input type="text" id="edTagIn" placeholder="标签">`}
 function renderEdPhotos(){const e=S.ed;$('#edPhotos').innerHTML=e.photos.map(p=>`<figure><img src="${esc(S.photos.get(p)||e.thumbs[p]||'')}" data-view="${esc(p)}" alt="照片"><button class="x" data-pdel="${esc(p)}" aria-label="移除照片">✕</button></figure>`).join('');$('#edPhotos').style.display=e.photos.length?'':'none'}
-let saveT=null,touchT0=0,saveQ=Promise.resolve();
+let edBase=0,saveT=null,touchT0=0,saveQ=Promise.resolve();
 /* what the status says once the text is safe: on this device, or in the cloud too */
 function edSaved(){const s=$('#edStatus');if(!s||!S.ed||S.dirty||S.edNew)return;const p=isPending('entries',S.ed.id);s.textContent=p?(OFFLINE?'已存手机，待上传':'上传中…'):'已保存';s.classList.toggle('wait',p&&OFFLINE)}
 function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);if(!touchT0)touchT0=Date.now();saveT=setTimeout(persist,Date.now()-touchT0>1500?0:400)}
@@ -61,7 +61,7 @@ async function persist(){
   if(!e.title.trim()&&!e.body.trim()&&!e.photos.length&&!(e.files||[]).length)return;
   S.dirty=false;e.updated=Date.now();const copy=structuredClone(e);
   const i=S.entries.findIndex(x=>x.id===e.id);if(i<0)S.entries.push(copy);else S.entries[i]=copy;S.edNew=false;
-  const st=Store;return saveQ=saveQ.catch(()=>{}).then(()=>st.put('entries',copy)).then(()=>{if(S.ed&&S.ed.id===copy.id)edSaved()})
+  const st=Store,base=edBase;return saveQ=saveQ.catch(()=>{}).then(()=>st.put('entries',copy,base)).then(()=>{if(S.ed&&S.ed.id===copy.id)edSaved()})
   .catch(err=>{S.dirty=!!S.ed;$('#edStatus').textContent='保存失败';toast(err&&err.code==='quota_exceeded'?'存储已满：请导出备份并删除一些照片':'保存失败，稍后会再试');saveT=setTimeout(persist,5000)})
 }
 async function closeEditor(){if(document.body.classList.contains('edfull'))setFull(false);await Promise.race([persist(),new Promise(r=>setTimeout(r,700))]);const ed=$('#editor');
