@@ -153,6 +153,16 @@ async function saveFile(name,text,type){
 /* monthly encrypted backup file: everything (photos too), sealed with a password of her choice */
 /* trip mode: once the trip on the home page has started, its days get their own partition automatically.
    Each entry is added once; taking it out again sticks. */
+/* several devices once each made their own copy of the trip partition: show them as one (the oldest) at once, on any connection;
+   tripSync then stores that and deletes the extra ones */
+S.dupNb=new Map();S.mvNb=new Set();
+function tidyTrips(){const first=new Map(),A={...(S.settings.nbAlias||{})};let dup=false;
+  for(const n of S.notebooks.filter(x=>nbIconKey(x)==='plane').sort((a,b)=>a.created-b.created||(a.id<b.id?-1:1))){const k=(n.name||'').trim();if(first.has(k)){A[n.id]=first.get(k);S.dupNb.set(n.id,first.get(k));dup=true}else first.set(k,n.id)}
+  if(!Object.keys(A).length)return;
+  if(dup)S.notebooks=S.notebooks.filter(n=>!S.dupNb.has(n.id));
+  const fix=e=>{const L=nbsOf(e);if(!L.some(x=>A[x]))return false;const M=L.map(x=>{while(A[x]&&A[x]!==x)x=A[x];return x}).filter((x,i,a)=>a.indexOf(x)===i);e.nb=M[0];e.also=M.slice(1);return true};
+  for(const e of S.entries)if(fix(e))S.mvNb.add(e.id);if(A[S.nb])S.nb=A[S.nb];if(S.ed)fix(S.ed);
+  const box=dup&&S.ed&&$('#edNbs');if(box)box.querySelectorAll('[data-ednb]').forEach(b=>{if(S.dupNb.has(b.dataset.ednb))b.remove();else b.setAttribute('aria-pressed',inNb(S.ed,b.dataset.ednb))})}
 let _trBusy=false;
 async function tripSync(){if(S.ed||_trBusy||!S.account)return;_trBusy=true;try{await tripSync1()}finally{_trBusy=false}}
 /* only ever works on data that was just read from the cloud: adding a partition to this device's old copy of an entry
@@ -161,11 +171,11 @@ async function tripSync1(){const acc=S.account;let tr=null;try{tr=await Store.ge
   const today=dayKey(new Date());if(today<tr.start)return;const to=today<tr.end?today:tr.end;
   if(S.mode==='supa'){await refreshFromCloud(acc,true);if(!SBRAW.fresh||S.ed||S.account!==acc)return}
   const T=S.settings.trips=S.settings.trips||{};let t=T[tr.start],ch=false,n=0;const nm=((tr.name||'旅行')+' '+tr.start.slice(0,4)).slice(0,30);
-  /* two devices once each made this partition: keep the older one and move the entries over */
-  const same=S.notebooks.filter(x=>x.name===nm&&x.icon==='plane').sort((a,b)=>a.created-b.created||(a.id<b.id?-1:1));
-  if(same.length>1){const keep=same[0].id,drop=same.slice(1).map(x=>x.id);
-    for(const e of S.entries)if(drop.some(d=>inNb(e,d))){const L=nbsOf(e).map(x=>drop.includes(x)?keep:x).filter((x,i,a)=>a.indexOf(x)===i);e.nb=L[0];e.also=L.slice(1);await Store.put('entries',structuredClone(e),+e.updated||0).catch(()=>{});n++}
-    S.notebooks=S.notebooks.filter(x=>!drop.includes(x.id));for(const d of drop)await Store.del('notebooks',d).catch(()=>{});if(drop.includes(S.nb))S.nb=keep;if(t&&drop.includes(t.nb)){t.nb=keep;ch=true}n++}
+  tidyTrips();
+  if(S.dupNb&&S.dupNb.size){const A=S.settings.nbAlias=S.settings.nbAlias||{};for(const [d,k] of S.dupNb)A[d]=k;ch=true;
+    for(const e of S.entries)if(S.mvNb.has(e.id)){await Store.put('entries',structuredClone(e),+e.updated||0).catch(()=>{});n++}
+    await Store.put('meta',S.settings).catch(()=>{});for(const d of S.dupNb.keys())await Store.del('notebooks',d).catch(()=>{});S.dupNb.clear();S.mvNb.clear()}
+  if(t&&(S.settings.nbAlias||{})[t.nb]){t.nb=S.settings.nbAlias[t.nb];ch=true}
   if(!t||!nbById(t.nb)){let nb=S.notebooks.find(x=>x.name===nm||x.name===(tr.name||''));
     if(!nb){nb={id:'trip-'+tr.start,name:nm,icon:'plane',color:COLORS[S.notebooks.length%COLORS.length],created:Date.now(),order:S.notebooks.length};S.notebooks.push(nb);await Store.put('notebooks',nb).catch(()=>{});toast(`旅行开始啦：已建好「${nb.name}」分区`,4000)}
     t=T[tr.start]={nb:nb.id,seen:[]};ch=true}

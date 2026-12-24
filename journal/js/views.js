@@ -30,7 +30,7 @@ function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const go=on&&dx>110;on=false;tip.style.opacity=0;tip.style.transform='';tip.classList.remove('go');if(go){haptic();goBack()}},{passive:true});
   /* two-finger swipe on a trackpad */
   let acc=0,t=0;addEventListener('wheel',e=>{if(!ok()||Math.abs(e.deltaX)<Math.abs(e.deltaY)*1.5)return;const now=Date.now();if(now-t>300)acc=0;t=now;acc+=e.deltaX;if(acc<-160){acc=0;t=now+600;goBack()}},{passive:true})})();
-function render(){
+function render(){tidyTrips();
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
   const counts=nbCounts();
