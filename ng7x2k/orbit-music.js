@@ -64,7 +64,7 @@ function openMusicSheet(){
   const cur=Music.mode();
   const opt=(m,label,sub)=>h('li',{},h('label',{class:'item-radio item-content'},h('input',{type:'radio',name:'mm',value:m,checked:cur===m,onchange:async()=>{S.cfg.music=m;Music.stop();if(!VIEW){try{await saveCfg()}catch(e){}}if(m!=='off')Music.start()}}),h('i',{class:'icon icon-radio'}),h('div',{class:'item-inner'},h('div',{class:'item-title'},label,h('div',{class:'item-footer'},sub)))));
   sheet(h('h3',{style:'margin:0 0 8px;font-family:var(--us-serif)'},'🎵 背景音乐'),
-    h('div',{class:'list list-strong-ios list-outline-ios'},h('ul',{},opt('synth','轻柔钢琴（内置）','每次都是即兴的，不会重复'),(!VIEW||S.cfg.musicName)&&opt('file','我们的歌',S.cfg.musicName?'当前：'+S.cfg.musicName:'还没上传，下面选一首'),opt('off','关闭',''))),
+    h('div',{class:'list list-strong-ios list-outline-ios'},h('ul',{},opt('synth','轻柔钢琴（内置）','每次都是即兴的，不会重复'),(!VIEW||S.cfg.musicName)&&opt('file','我们的歌',S.cfg.musicName?'当前：'+S.cfg.musicName:'还没上传，下面选一首'),opt('off','不放音乐',''))),
     !VIEW&&h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{const f=h('input',{type:'file',accept:'audio/*'});f.onchange=async()=>{if(f.files[0]){try{await Music.upload(f.files[0]);Music.start()}catch(e){toast('上传失败：'+(e.message||e))}}};f.click()})},'＋ 上传我们的歌（mp3 / m4a，14MB 以内）'),
     !VIEW&&h('div',{class:'block-footer'},'歌曲和照片一样加密保存。只上传你们自己有权使用的音乐。手机浏览器需要点一下才会出声。'));
 }

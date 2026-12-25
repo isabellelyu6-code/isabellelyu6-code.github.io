@@ -27,17 +27,24 @@ function pump(){while(active<3&&queue.length){const f=queue.shift();active++;f()
 function blobURL(u){if(!/^data:[^,]*;base64,/.test(u))return u;const k=u.indexOf(','),b=atob(u.slice(k+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:u.slice(5,u.indexOf(';'))}))}
 /* 特别大的原图先缩到手机够看的大小 */
 function shrink(u){return new Promise(ok=>{const s=blobURL(u),i=new Image();i.onload=()=>{let r=u;try{r=scaled(i,1600,.85)}catch(e){}URL.revokeObjectURL(s);i.src='';ok(r)};i.onerror=()=>{URL.revokeObjectURL(s);ok(null)};i.src=s})}
-const tiles=new Set();
-function tileOff(el){tiles.delete(el);el.firstChild.style.backgroundImage='';el.classList.remove('ld');if(el._u)URL.revokeObjectURL(el._u);el._u=''}
+/* 小图地址按照片存一份，几个地方共用；页面重画时马上就有，不会闪一下 */
+const TH=new Map(),tiles=new Set();
+function thOn(el,id,now){const t=TH.get(id);if(!t)return;TH.delete(id);TH.set(id,t);t.n++;el._u=t.u;el.firstChild.style.backgroundImage='url("'+t.u+'")';el.classList.add('ld');if(now)el.classList.add('now');tiles.add(el)}
+function tileOff(el){tiles.delete(el);if(!el._u)return;const t=TH.get(el.dataset.id);if(t)t.n--;el._u='';el.firstChild.style.backgroundImage='';el.classList.remove('ld','now')}
+function thTrim(){if(tiles.size>70)for(const t of [...tiles]){if(tiles.size<=70)break;if(!t._on||!t.isConnected)tileOff(t)}
+  if(TH.size>110)for(const [id,t] of TH){if(TH.size<=110)break;if(t.n<=0){URL.revokeObjectURL(t.u);TH.delete(id)}}}
 const io=new IntersectionObserver(es=>{for(const e of es){const el=e.target;el._on=e.isIntersecting;
   if(!el.isConnected){tileOff(el);io.unobserve(el);continue}
-  if(!el._on||el._u||el._w)continue;el._w=1;
-  fetchPhoto('th',el.dataset.id).then(u=>{el._w=0;if(!u||!el.isConnected||!el._on)return;el._u=blobURL(u);el.firstChild.style.backgroundImage='url("'+el._u+'")';el.classList.add('ld');tiles.add(el);
-    if(tiles.size>60)for(const t of [...tiles]){if(tiles.size<=60)break;if(!t._on||!t.isConnected)tileOff(t)}
-  }).catch(()=>{el._w=0})}},{rootMargin:'300px'});
-function photoEl(id,onclick,extra){const e=h('div',{class:'us-ph','data-id':id,onclick},h('b'));if(extra)e.append(extra);io.observe(e);return e}
+  if(!el._on||el._u||el._w)continue;const id=el.dataset.id;if(TH.has(id)){thOn(el,id,true);continue}el._w=1;
+  fetchPhoto('th',id).then(u=>{el._w=0;if(!u||!el.isConnected||!el._on)return;if(!TH.has(id))TH.set(id,{u:blobURL(u),n:0});thOn(el,id);thTrim()}).catch(()=>{el._w=0})}},{rootMargin:'300px'});
+function photoEl(id,onclick,extra){const e=h('div',{class:'us-ph','data-id':id,onclick},h('b'));if(extra)e.append(extra);if(TH.has(id))thOn(e,id,true);io.observe(e);return e}
+/* 数字只在第一次出现时滚动 */
+const counted=new Set();
+function countOnce(k,el,to){if(counted.has(k)){el.textContent=to.toLocaleString('en-US');return}counted.add(k);setTimeout(()=>countUp(el,to,1200),30)}
+/* 时间线每一行只淡入一次 */
+const shown=new Set();
 /* fade-in on scroll for cards */
-const rio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}},{threshold:.05});
+const rio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');if(e.target._k)shown.add(e.target._k);rio.unobserve(e.target)}},{threshold:.05});
 
 /* ---------- small utilities ---------- */
 const sortMem=()=>S.mem.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));

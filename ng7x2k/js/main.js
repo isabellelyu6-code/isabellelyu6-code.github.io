@@ -45,3 +45,7 @@ setInterval(()=>{if(KEY)checkSpecial(false)},30000);
 
 /* status bar: iOS tints the strip under the clock from the page colour (theme-color meta removed); dark overlays set it themselves */
 window.setBar=c=>{const v=c||'';document.documentElement.style.backgroundColor=v;document.body.style.backgroundColor=v};
+
+/* iPhone 上要有这一句，按下去的反馈才会立刻出现 */
+document.addEventListener('touchstart',()=>{},{passive:true});
+setTimeout(()=>$('#app').classList.remove('boot'),1500);

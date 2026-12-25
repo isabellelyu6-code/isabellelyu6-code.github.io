@@ -59,7 +59,7 @@ function renderDates(){
   const num=h('span',{class:'hn'},'0');
   const hero=h('div',{class:'hero dthero'},h('div',{class:'eyebrow'},'我们一起出去过'),h('div',{class:'hero-n'},num,h('span',{class:'hu'},'次')),
     h('div',{class:'hero-s'},n?(since<=0?'最近一次就是今天':'最近一次是 '+since+' 天前'):(VIEW?'还没有记录':'点右上角 ＋ 记下第一次')),liveStart()&&h('div',{class:'hero-w'},'住在一起第 '+(dayNum(tdy)-dayNum(liveStart())+1)+' 天'));
-  setTimeout(()=>countUp(num,n,1400),30);
+  countOnce('dates',num,n);
   const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧 还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
   const actions=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_fill'),'放映'),
