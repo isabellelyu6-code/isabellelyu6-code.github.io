@@ -48,6 +48,15 @@ const CANDLE_SVG='<svg viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg">
  +'<g id="bdsm" class="smoke" opacity="0"><path d="M110 96c-7-12 7-22 0-34c-6-10 4-16 2-26" fill="none" stroke="#b9a29a" stroke-width="2" stroke-linecap="round"/></g>'
  +'<g id="bdfl"><circle id="bdgl" cx="110" cy="80" r="46" fill="url(#bdg)"/><g class="flk"><path d="M110 58c11 15 13 27 0 40c-13-13-11-25 0-40z" fill="#ffb347"/><path d="M110 74c5 8 6 14 0 20c-6-6-5-12 0-20z" fill="#fff3c8"/></g></g></svg>';
 
+/* 礼盒里放哪封信：先看编辑页里选的；没选就自动找——正好那天打开的 > 标题写着生日的 > 前后一周内最近的。
+   自动找的只算生日当天已经能打开的，所以预览里看到的和当天看到的一样 */
+function birthdayLetter(sp){
+  if(sp.letterId==='none')return null;
+  const pick=sp.letterId&&S.letters.find(l=>l.id===sp.letterId);if(pick)return pick;
+  const c=S.letters.filter(l=>Number(l.from)===1-Number(sp.who)&&(!l.openOn||l.openOn<=sp.occ)),gap=l=>l.openOn?dayNum(sp.occ)-dayNum(l.openOn):999;
+  const near=a=>a.sort((x,y)=>gap(x)-gap(y)||(y.created||0)-(x.created||0))[0];
+  return c.find(l=>l.openOn===sp.occ)||near(c.filter(l=>/生日|birthday|\d\s*岁/i.test(l.title||'')&&(gap(l)<=90||!l.openOn&&(l.created||0)>Date.parse(sp.occ)-90*864e5)))||near(c.filter(l=>gap(l)<=7))||null;
+}
 function showBirthday(sp){
   closeBirthday(true);
   const el=$('#bday');el.hidden=false;el.className='';el.replaceChildren();
@@ -102,14 +111,14 @@ function unbox(read=false,end=false){
     const action=(cls,name,fn,...kids)=>h('button',{class:'bx-'+cls,'aria-label':name,onclick:fn},...kids);
     const heading=h('div',{class:'bd-h'},sp.boxTitle||'有礼物哦');
     const hint=tag('hint','点一下蝴蝶结');
-    const letter=S.letters.find(l=>l.openOn===occ&&Number(l.from)===1-Number(sp.who));
+    const letter=birthdayLetter(sp);
     const note=sp.birthdayNote?.trim()||age+' 岁生日快乐呀！今年也要开开心心的';
     const detail=tag('detail');detail.hidden=true;
     const scene=tag('scene');
     const burst=()=>{const r=scene.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.58,75)};
     const mail=action('mail','拆开信封',()=>{
       mail.classList.add('read');detail.hidden=false;
-      const l=letter&&(sp.preview||!sealed(letter))?letter:null;
+      const l=letter;
       const paper=tag('paper',tag('date','♥   '+fmtDate(occ)));
       if(sp.birthdayNote?.trim()||!l)paper.append(tag('bodytext',note));
       if(l){

@@ -67,7 +67,11 @@ function openBirthdayEditor(start,fromSettings){
 
     const intro=h('textarea',{maxlength:48,placeholder:'这一页，是为你留的。',oninput:e=>{s.intro=e.target.value;later()}},s.intro||'');
     const note=h('textarea',{maxlength:5000,rows:6,placeholder:'在这里写给这个人的生日信…',oninput:e=>{s.birthdayNote=e.target.value;later()}},s.birthdayNote||'');
-    body.append(h('div',{class:'st-h'},'开场想对你说'),h('div',{class:'cake-box'},intro),h('button',{class:'cake-mode',onclick:()=>{if(!info(s))return toast('先填好生日日期');preview(prep(s,true),'play')}},'直接试玩礼盒'),h('div',{class:'st-h'},'信封里的生日信'),h('div',{class:'cake-box'},note),foot('这里写的信会放进礼盒。会同时附上信箱中写给对方的当天生日信。已有信件时可留空。'));
+    body.append(h('div',{class:'st-h'},'开场想对你说'),h('div',{class:'cake-box'},intro),h('button',{class:'cake-mode',onclick:()=>{if(!info(s))return toast('先填好生日日期');preview(prep(s,true),'play')}},'直接试玩礼盒'),h('div',{class:'st-h'},'信封里的生日信'));
+    const name=l=>(l.title||'一封信')+(l.openOn?' · '+fmtDate(l.openOn):''),sort=S.letters.slice().sort((a,b)=>(b.openOn||'').localeCompare(a.openOn||''));
+    const tip=foot(''),say=()=>{const i=info(s),l=i&&birthdayLetter(prep(s,true));tip.textContent=l?'现在放的是「'+name(l)+'」'+(s.letterId?'，生日那天直接能看，和信箱里的打开日期没关系。':'。换了打开日期怕找不到，就在上面直接选它。'):'现在没有放信箱里的信，只会显示下面写的。'};
+    const which=h('select',{onchange:e=>{s.letterId=e.target.value;later();say()}},[['','自动找'],...sort.map(l=>[l.id,name(l)]),['none','不放']].map(([v,t])=>h('option',{value:v,selected:(s.letterId||'')===v},t)));say();
+    body.append(list(row('放哪封信',which,true)),tip,h('div',{class:'cake-box'},note),foot('这里也可以另外写几句，会和上面那封信放在一起。不写就只放信。'));
     /* 惊喜 */
     const gift=h('textarea',{maxlength:120,placeholder:'比如：礼物藏在背包夹层里',oninput:e=>{s.gift=e.target.value;later();refresh()}},s.gift||'');
     body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),gmsg,foot('这段短留言会在礼物弹出后显示。'));
