@@ -388,30 +388,35 @@ function pickImages(onDone){
 /* tap a photo in a chapter: full-screen viewer, swipe or arrows between the chapter's photos, a note under each; saves by itself, nothing reloads */
 function openChPhoto(c,ids,at,onNote){
   const N=ids.length,wrap=k=>((k%N)+N)%N;
-  let i=Math.max(0,at),dirty=false,busy=false,x0=null,y0=null,dx=0,drag=false;
+  const from=tileFor();let ay='',dy=0,i=Math.max(0,at),dirty=false,busy=false,x0=null,y0=null,dx=0,drag=false;
   const flipBtn=h('button',{class:'back-switch',onclick:async()=>{if(busy)return;await save();CardBack.open(ids[i],c)}},'背后的故事'),cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写下这张照片背后的故事…',oninput:()=>{dirty=true}});
   const save=async()=>{if(!dirty)return;dirty=false;const id=ids[i],t=ta.value.trim();try{await PhotoStory.setText(id,t,c)}catch(e){toast('没存上：'+(e.message||e))}onNote&&onNote(id,t)};
   /* three panes side by side (prev | current | next); sliding moves them, nothing is reloaded so there is no flash */
   const mk=()=>{const im=h('img',{class:'cpv-img',alt:''});return{el:h('div',{class:'cpv-p'},im),im,id:null}};
   const P=[mk(),mk(),mk()],track=h('div',{class:'cpv-tr'},P.map(x=>x.el));
-  const fill=(pn,id)=>{if(pn.id===id)return;pn.id=id;pn.im.removeAttribute('src');
+  const fill=(pn,id,mid)=>{if(pn.id===id){if(mid&&!pn.full)big(pn,id);return}pn.id=id;pn.im.removeAttribute('src');pn.full=false;
     fetchPhoto('th',id).then(t=>{if(pn.id===id&&t&&!pn.full)pn.im.src=t}).catch(()=>{});
-    pn.full=false;fetchPhoto('ph',id).then(u=>{if(pn.id===id&&u){pn.full=true;pn.im.src=u}}).catch(()=>{})};
+    if(mid)big(pn,id)};
+  const big=(pn,id)=>fetchPhoto('ph',id).then(async u=>{if(!u||pn.id!==id)return;const q=new Image();q.src=u;try{await q.decode()}catch(e){}if(pn.id===id&&pn===P[1]){pn.full=true;pn.im.src=u}}).catch(()=>{});
   const place=(x,anim)=>{track.style.transition=anim?'transform .3s cubic-bezier(.22,.8,.3,1)':'none';track.style.transform='translate3d(calc(-100% + '+x+'px),0,0)'};
-  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=PhotoStory.text(ids[i]);flipBtn.style.display=VIEW&&!PhotoStory.has(ids[i])?'none':'';if(VIEW){ta.readOnly=true;const d=ta.value?'':'none';ta.style.display=d;if(ta.parentElement)ta.parentElement.style.display=d}fill(P[1],ids[i]);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
+  const show=()=>{cnt.textContent=(i+1)+' / '+N;ta.value=PhotoStory.text(ids[i]);flipBtn.style.display=VIEW&&!PhotoStory.has(ids[i])?'none':'';if(VIEW){ta.readOnly=true;const d=ta.value?'':'none';ta.style.display=d;if(ta.parentElement)ta.parentElement.style.display=d}fill(P[1],ids[i],true);if(N>1){fill(P[0],ids[wrap(i-1)]);fill(P[2],ids[wrap(i+1)])}};
   const go=d=>{
     if(busy||N<2)return;busy=true;save();place(d>0?-track.clientWidth:track.clientWidth,true);
     setTimeout(()=>{
       if(d>0){const f=P.shift();P.push(f);track.append(f.el)}else{const l=P.pop();P.unshift(l);track.prepend(l.el)}
       i=wrap(i+d);place(0,false);show();busy=false},310)};
-  const close=async()=>{await save();ov.remove()};
+  let shutting=false;
+  const close=async()=>{if(shutting)return;shutting=true;await save();const im=P[1].im,t=from&&from.isConnected&&[...document.querySelectorAll('.mc[data-id="'+CSS.escape(ids[i])+'"]')].find(onScreen),to=t&&!calm()&&im.getAttribute('src')&&shapeOf(im,t),cur=im.style.transform||'none';
+    ov.style.pointerEvents='none';ov.classList.add('bye');if(to){st.style.overflow='visible';await play(im,[{transform:cur,clipPath:FLAT.clipPath},to],290)}else await play(im,[{transform:cur,opacity:1},{transform:'translateY(30px) scale(.9)',opacity:0}],200);ov.remove()};
   const st=h('div',{class:'cpv-st',
-    ontouchstart:e=>{if(busy||N<2)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=false},
-    ontouchmove:e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2)drag=true;if(drag){dx=mx;place(dx,false)}},
-    ontouchend:()=>{if(x0==null)return;const d=dx,was=drag;x0=null;drag=false;if(was&&Math.abs(d)>56){go(d<0?1:-1)}else place(0,true)}},
+    ontouchstart:e=>{if(busy)return;ay='';x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=false},
+    ontouchmove:e=>{if(x0==null)return;const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;if(!ay&&Math.hypot(mx,my)>9)ay=Math.abs(mx)>Math.abs(my)?'x':'y';if(ay==='x'&&N>1){drag=true;dx=mx;place(dx,false)}else if(ay==='y'&&my>0){if(e.cancelable)e.preventDefault();dy=my;const m=P[1].im;m.style.transition='none';m.style.transform='translate('+mx*.8+'px,'+my+'px) scale('+(1-Math.min(.4,my/900))+')';ov.style.setProperty('--dim',Math.max(0,1-my/330))}},
+    ontouchend:()=>{if(x0==null)return;if(ay==='y'){x0=null;const m=P[1].im;if(dy>110){dy=0;close();return}dy=0;m.style.transition='transform .25s';m.style.transform='';ov.style.removeProperty('--dim');return}const d=dx,was=drag;x0=null;drag=false;if(was&&Math.abs(d)>56){go(d<0?1:-1)}else place(0,true)}},
     track,N>1&&h('a',{class:'cpv-a l',href:'#',onclick:tap(()=>go(-1))},'‹'),N>1&&h('a',{class:'cpv-a r',href:'#',onclick:tap(()=>go(1))},'›'));
   const ov=h('div',{class:'cpv'},h('div',{class:'cpv-top'},cnt,flipBtn,h('a',{class:'cpv-x',href:'#',onclick:tap(close)},h('i',{class:'f7-icons'},'xmark'))),st,h('div',{class:'cpv-n'},ta));
   document.body.append(ov);place(0,false);show();
+  const src=tileSrc(from);if(src&&onScreen(from)&&!calm()){const m=P[1].im;(async()=>{const q=new Image();q.src=src;try{await Promise.race([q.decode(),new Promise(r=>setTimeout(r,140))])}catch(e){}
+    if(!m.getAttribute('src'))m.src=src;try{await m.decode()}catch(e){}const s=shapeOf(m,from);if(!s||!ov.isConnected)return;st.style.overflow='visible';await play(m,[s,FLAT],320);stopAnim(m);st.style.overflow=''})()}
 }
 function editChapter(i,after){
   const c=S.story.chapters[i];const imgs=(c.imgs||[]).slice();

@@ -79,14 +79,13 @@ function openDate(x){
   const isNew=!x;x=x||{id:uid(),date:todayStr(),photos:[],created:Date.now()};
   const photos=x.photos.slice(),pending=[];
   const date=h('input',{type:'date',value:x.date}),endD=h('input',{type:'date',value:x.end||''}),title=h('input',{type:'text',value:x.title||'',placeholder:'比如：第一次去格林威治',maxlength:80}),place=h('input',{type:'text',value:x.place||'',placeholder:'地点（可选）',maxlength:60}),text=h('textarea',{placeholder:'一两句话，写下那天最想记住的…',style:'min-height:100px'},x.text||'');
-  const pv=h('div',{class:'us-pv'});
-  const drawPv=()=>pv.replaceChildren(...photos.map((id,i)=>{const e=h('div',{},h('i',{onclick:()=>{photos.splice(i,1);drawPv()}},'×'));fetchPhoto('th',id).then(u=>{if(u)e.style.backgroundImage='url('+u+')'}).catch(()=>{});return e}),...pending.map((p,i)=>h('div',{style:'background-image:url('+p.url+')'},h('i',{onclick:()=>{pending.splice(i,1);drawPv()}},'×'))));
+  const top=(x.top||[]).filter(id=>photos.includes(id)),pad=photoPad(photos,pending,top),pv=pad.el,drawPv=pad.draw;
   const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files)pending.push({f,url:URL.createObjectURL(f)});e.target.value='';drawPv()}});
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     if(save.dataset.b)return;save.dataset.b=1;
     try{
       const ph=await savePhotos(x,photos,pending,(a,b)=>{save.textContent=a+'/'+b});
-      const o=Object.assign({},x,{date:date.value||todayStr(),end:(endD.value&&endD.value>(date.value||todayStr()))?endD.value:'',title:title.value.trim(),place:place.value.trim(),text:text.value,photos:ph.photos,srcs:ph.srcs,pd:ph.pd,updated:Date.now()});
+      const o=Object.assign({},x,{date:date.value||todayStr(),end:(endD.value&&endD.value>(date.value||todayStr()))?endD.value:'',title:title.value.trim(),place:place.value.trim(),text:text.value,photos:ph.photos,srcs:ph.srcs,pd:ph.pd,top:ph.top(top),updated:Date.now()});
       const i=S.dates.findIndex(m=>m.id===o.id),prev=i>=0?S.dates[i]:null;if(i>=0)S.dates[i]=o;else S.dates.push(o);
       app.popup.close();render();toast(ph.again?'已记下，有 '+ph.again+' 张本来就有，没有重复放':'已记下');
       bgPut('date',o,()=>{if(prev){const j=S.dates.findIndex(m=>m.id===o.id);if(j>=0)S.dates[j]=prev}else S.dates=S.dates.filter(m=>m.id!==o.id);render()});
@@ -95,7 +94,7 @@ function openDate(x){
   })},'保存');
   popup({title:isNew?'记一次デート':'编辑',right:save,body:h('div',{},
     list(row('日期',date),row('到（旅行可选）',endD),row('标题',title),row('地点',place),row('那天',text)),
-    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},'＋ 添加照片（一两张就好）'),file),pv,
+    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},'＋ 添加照片'),file),pv,
     !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删除这一次的记录和照片？',async()=>{await Store.del('date',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.dates=S.dates.filter(m=>m.id!==x.id);app.popup.close();render()}))},'删除')))});
   drawPv();
 }

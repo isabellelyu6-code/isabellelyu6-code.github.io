@@ -171,9 +171,9 @@ async function savePhotos(x,keep,pending,step){
   if(even)(x.photos||[]).forEach((id,i)=>key.set(id,x.srcs[i]));
   for(let i=0;i<pending.length;i++){step(i+1,pending.length);const p=pending[i];if(!p.id)p.id=await uploadPhoto(p.f);ids.push(p.id);key.set(p.id,fileKey(p.f))}
   const m=await alreadyHave(ids),had=new Set(keep);let again=0;
-  for(const id of ids){const t=m.get(id)||id;if(m.has(id)){again++;if(!key.has(t))key.set(t,key.get(id))}if(!had.has(t)){had.add(t);keep.push(t)}}
+  for(const id of ids){const t=m.get(id)||id,pe=pending.find(p=>p.id===id);if(pe)pe.final=t;if(m.has(id)){again++;if(!key.has(t))key.set(t,key.get(id))}if(!had.has(t)){had.add(t);keep.push(t)}}
   const pd={};for(const id of keep)if(x.pd&&x.pd[id])pd[id]=x.pd[id];
-  return{photos:keep,srcs:keep.map(id=>key.get(id)||''),pd,again};
+  return{photos:keep,srcs:keep.map(id=>key.get(id)||''),pd,again,top:l=>[...new Set(l.map(k=>typeof k==='string'?k:k.final))].filter(id=>keep.includes(id))};
 }
 /* 某一天的照片该放进哪条记录：那天的约会 > 住在一起之后的那条 > 那天的回忆 > 新建一条 */
 function homeFor(d){
