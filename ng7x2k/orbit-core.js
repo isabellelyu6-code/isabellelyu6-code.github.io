@@ -151,11 +151,20 @@ function queueRender(){clearTimeout(liveT);liveT=setTimeout(()=>UI.render(),400)
 /* ---------- data ---------- */
 let DSIG='';
 let pendingRead=null;
+/* 先只问一句「有没有变」：每条的编号和更新时间都一样，就不用把全部内容重新下载一遍 */
+let CSIG='';
+async function cloudSig(){
+  if(isOff()||!sb)return '';
+  try{const out=[];for(;;){const p=chk(await T().select('kind,id,updated_at').in('kind',Object.keys(LIVE)).order('kind').order('id').range(out.length,out.length+999));out.push(...p);if(p.length<1000)break}
+    return out.length?out.map(r=>r.kind+'|'+r.id+'|'+r.updated_at).join('\n'):''}catch(e){return ''}
+}
+async function syncIfChanged(){if(Store.ready&&!Store.offline&&CSIG&&await cloudSig()===CSIG)return false;return loadAll()}
 function loadAll(){
   if(!pendingRead)pendingRead=readSnapshot().finally(()=>pendingRead=null);
   return pendingRead
 }
 async function readSnapshot(){
+  const sig0=await cloudSig();CSIG='';
   try{
     Store.bad=0;Store.offline=false; if(!isOff()&&sb){const sess=(await sb.auth.getSession()).data.session;if(sess?.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙')}
     const[c,m,l,st,dt,home]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter'),Store.list('story'),Store.list('date'),Store.list('home')]);
@@ -164,6 +173,7 @@ async function readSnapshot(){
     S.mem=m;S.letters=l;S.story=st.find(x=>x.id==='main')||null;S.dates=dt;
     if(Store.offline&&!S.mem.length&&!S.dates.length&&!S.story&&!S.letters.length)toast('这台设备还没有离线数据，请联网打开一次');
     if(Store.bad)toast('有 '+Store.bad+' 条内容解不开，可能是密码和保险箱对不上');
+    if(!Store.offline&&!Store.bad)CSIG=sig0;
   }catch(e){Store.ready=false;throw e}
   /* 数据没变就返回 false，调用方就不用整个界面重画 */
   let sig;try{sig=JSON.stringify([S.cfg,S.mem,S.letters,S.story,S.dates,S.home])}catch(e){return true}
@@ -201,7 +211,7 @@ async function enter(key){
   }
   UI.enter();
   try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)loadAll().then(ch=>{if(ch)UI.render()}).catch(()=>toast("同步中断，已保留当前内容"))});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)syncIfChanged().then(ch=>{if(ch)UI.render()}).catch(()=>toast("同步中断，已保留当前内容"))});
   window.addEventListener('online',()=>{if(KEY){loadAll().then(ch=>{if(ch)UI.render();toast('网络回来了')}).catch(()=>toast('请重新登录后同步'))}});
   if(Store.offline)setTimeout(()=>toast('离线模式：可以看，暂时不能保存'),900);
 }

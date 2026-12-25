@@ -54,8 +54,8 @@ body{-webkit-tap-highlight-color:transparent}
 .us-ph{position:relative;overflow:hidden;cursor:pointer;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 70%) 0 0/200% 100%;}
 .us-ph.ld{animation:none;background:rgba(255,255,255,.06)}
 @keyframes us-sk{to{background-position:-200% 0}}
-.us-ph>b{position:absolute;inset:0;background:center/cover;opacity:0;transform:scale(1.06);transition:opacity .6s,transform .7s}
-.us-ph.ld>b{opacity:1;transform:none}
+.us-ph>b{position:absolute;inset:0;background:center/cover;opacity:0;transition:opacity .3s}
+.us-ph.ld>b{opacity:1}
 .us-mos{display:grid;gap:3px;margin-top:10px;border-radius:14px;overflow:hidden}
 .us-mos.n1{grid-template-columns:1fr}.us-mos.n1 .us-ph{aspect-ratio:4/3}
 .us-mos.n2{grid-template-columns:1fr 1fr}.us-mos.n2 .us-ph{aspect-ratio:1}
@@ -76,12 +76,14 @@ body{-webkit-tap-highlight-color:transparent}
 .us-sheet .us-big{border-radius:16px;overflow:hidden;margin:6px 0 10px}.us-sheet .us-big .us-ph{aspect-ratio:4/3}
 /* viewer (photo popup with swiper) */
 .us-viewer{background:#000!important}
-.us-viewer .swiper{width:100%;height:100%}
-.us-viewer .swiper-slide{display:flex;align-items:center;justify-content:center}
-.us-viewer img{max-width:100%;max-height:100%;object-fit:contain;transition:opacity .3s}
+.us-viewer{position:fixed;left:0;right:0;top:0;height:var(--appH,100vh);z-index:15700;overflow:hidden;touch-action:none}
+.lb-st{position:absolute;inset:0;touch-action:none}.lb-tr{display:flex;width:100%;height:100%}
+.lb-p{flex:none;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.us-viewer img{max-width:100%;max-height:100%;min-width:0;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:default}
+.lb-p img:not([src]){visibility:hidden}
+.lb-n{position:absolute;left:0;right:0;top:calc(22px + env(safe-area-inset-top));text-align:center;font-size:14px;pointer-events:none;z-index:10}
 .us-viewer .us-vcap{position:absolute;left:0;right:0;bottom:calc(14px + var(--f7-safe-area-bottom));text-align:center;color:#ddd;font-size:13px;z-index:10;padding:0 56px;pointer-events:none}
 .us-viewer .us-vx{position:absolute;right:8px;top:calc(8px + var(--f7-safe-area-top));z-index:10;color:#fff;font-size:26px;width:44px;height:44px;display:grid;place-items:center}
-.us-viewer .swiper-pagination{top:calc(14px + var(--f7-safe-area-top));bottom:auto;color:#fff;font-size:13px}
 .us-fly{position:fixed;z-index:20001;pointer-events:none;font-size:22px;animation:us-fly 1.4s ease-out forwards}
 @keyframes us-fly{to{transform:translate(var(--x),var(--y)) scale(1.5) rotate(var(--r));opacity:0}}
 /* slideshow (Ken Burns) */
@@ -108,5 +110,3 @@ body{-webkit-tap-highlight-color:transparent}
 .us-storycard .ic{font-size:30px}.us-storycard b{display:block;font:700 17px var(--us-serif)}.us-storycard small{color:#cdbfe6}
 
 /* 性能：长列表里屏幕外的照片格子不参与排版和绘制 */
-.us-grid .us-ph,.us-mos .us-ph{content-visibility:auto;contain-intrinsic-size:auto 110px}
-.er{content-visibility:auto;contain-intrinsic-size:auto 220px}

@@ -23,7 +23,18 @@ function fetchPhoto(kind,id){
 function pump(){while(active<3&&queue.length){const f=queue.shift();active++;f().finally(()=>{active--;pump()})}}
 
 /* thumbnail tile: <div class="us-ph"><b/></div>, loads when scrolled near */
-const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);const el=e.target;fetchPhoto('th',el.dataset.id).then(u=>{if(u){el.firstChild.style.backgroundImage='url('+u+')';el.classList.add('ld')}}).catch(()=>{})}},{rootMargin:'300px'});
+/* 照片用临时地址显示，不用了就能马上释放；同时最多留 60 张缩略图，滑远了的先放掉，滑回来再读 */
+function blobURL(u){if(!/^data:[^,]*;base64,/.test(u))return u;const k=u.indexOf(','),b=atob(u.slice(k+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:u.slice(5,u.indexOf(';'))}))}
+/* 特别大的原图先缩到手机够看的大小 */
+function shrink(u){return new Promise(ok=>{const s=blobURL(u),i=new Image();i.onload=()=>{let r=u;try{r=scaled(i,1600,.85)}catch(e){}URL.revokeObjectURL(s);i.src='';ok(r)};i.onerror=()=>{URL.revokeObjectURL(s);ok(null)};i.src=s})}
+const tiles=new Set();
+function tileOff(el){tiles.delete(el);el.firstChild.style.backgroundImage='';el.classList.remove('ld');if(el._u)URL.revokeObjectURL(el._u);el._u=''}
+const io=new IntersectionObserver(es=>{for(const e of es){const el=e.target;el._on=e.isIntersecting;
+  if(!el.isConnected){tileOff(el);io.unobserve(el);continue}
+  if(!el._on||el._u||el._w)continue;el._w=1;
+  fetchPhoto('th',el.dataset.id).then(u=>{el._w=0;if(!u||!el.isConnected||!el._on)return;el._u=blobURL(u);el.firstChild.style.backgroundImage='url("'+el._u+'")';el.classList.add('ld');tiles.add(el);
+    if(tiles.size>60)for(const t of [...tiles]){if(tiles.size<=60)break;if(!t._on||!t.isConnected)tileOff(t)}
+  }).catch(()=>{el._w=0})}},{rootMargin:'300px'});
 function photoEl(id,onclick,extra){const e=h('div',{class:'us-ph','data-id':id,onclick},h('b'));if(extra)e.append(extra);io.observe(e);return e}
 /* fade-in on scroll for cards */
 const rio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}},{threshold:.05});

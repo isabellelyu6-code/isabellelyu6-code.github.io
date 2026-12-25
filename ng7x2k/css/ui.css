@@ -351,10 +351,7 @@ body:before{opacity:.55;background:radial-gradient(40% 28% at 12% 6%,rgba(244,19
 .er-d b{color:var(--plum);font-weight:700}
 .er-t{font-family:'Songti SC','Noto Serif SC',var(--ser);font-weight:700}
 .er-x{font-family:'Songti SC','Noto Serif SC',var(--ser);line-height:2}
-.er{transition:transform .3s var(--spring)}.er:active{transform:scale(.985)}
 .us-mos{border-radius:10px}
-.us-mos .us-ph{transition:transform .5s var(--ease)}
-.us-mos .us-ph:active{transform:scale(.98)}
 /* 标签栏：选中项底下一枚小药丸，弹簧弹出 */
 .tabbar .tab-link{position:relative}
 .tabbar .tab-link i,.tabbar .tab-link .tabbar-label{position:relative;z-index:1}
