@@ -77,7 +77,7 @@ function openStory(start){
   const intro=D.intro||{};
   const big=h('div',{class:'big rv',style:'--d:.9s'},'0');
   secs.push({theme:'rose',kind:'intro',el:h('section',{class:'hero'},
-    h('div',{class:'kick rv'},subst(intro.kicker||'')),titleEl(/^我们的(第)?一年$/.test(intro.title||'')?'一路走来':(intro.title||'一路走来')),
+    h('div',{class:'kick rv'},subst(intro.kicker||'')),titleEl(storyTitle()),
     h('div',{class:'sub rv',style:'--d:.5s'},'我们在一起的第'),big,h('div',{class:'sub rv',style:'--d:1.2s'},subst(intro.sub||'')),
     h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.replaceChildren(ndImg('heart',72))}});
   /* chapters */
@@ -95,6 +95,7 @@ function openStory(start){
     for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
     /* 手动插入的图放最前，其余这段时间的照片全部放进来，按拍的那天从早到晚 */
     ids.sort((a,b)=>(dayBy[a]||'').localeCompare(dayBy[b]||''));
+    ids.splice(0,ids.length,...uniq(ids));
     let mq=null;
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){
@@ -121,7 +122,7 @@ function openStory(start){
   /* ending: Nordic countdown */
   const e=D.ending||{},trip=e.trip||'2026-12-23',tl=daysTo(trip);
   const cd=h('div',{class:'cd rv',style:'--d:.9s'},
-    tl>0?[h('div',{},h('b',{},'0'),h('small',{},'天后出发')),h('div',{},h('b',{},''+Math.max(0,daysTo('2026-12-27'))),h('small',{},nameOf(0)+' 19 岁')),h('div',{},h('b',{},''+Math.max(0,daysTo('2027-01-02'))),h('small',{},nameOf(1)+' 19 岁'))]:null);
+    tl>0?[h('div',{},h('b',{},'0'),h('small',{},'天后出发')),...(S.cfg.specials||[]).filter(x=>/^\d\d-\d\d$/.test(x.md||'')).map(x=>prep(x,true)).sort((a,b)=>a.occ.localeCompare(b.occ)).slice(0,2).map(x=>h('div',{},h('b',{},''+Math.max(0,daysTo(x.occ))),h('small',{},nameOf(x.who)+(x.age>0?' '+x.age+' 岁':' 生日'))))]:null);
   const cdN=cd.firstChild&&cd.firstChild.querySelector&&cd.querySelector('b');
   secs.push({theme:'aurora',kind:'end',el:h('section',{class:'end'},h('div',{class:'aur'},h('i'),h('i'),h('i')),
     h('div',{class:'kick rv'},subst(e.kicker||'下一章')),titleEl(e.title||'北欧，极光，和两个 19 岁'),
@@ -440,7 +441,7 @@ function editChapter(i,after){
 }
 function editMeta(after){
   const D=S.story,I=D.intro||{},E=D.ending||{};
-  const ik=h('input',{type:'text',value:I.kicker||''}),it=h('input',{type:'text',value:I.title||''}),is=h('input',{type:'text',value:I.sub||''});
+  const ik=h('input',{type:'text',value:I.kicker||''}),it=h('input',{type:'text',value:storyTitle()}),is=h('input',{type:'text',value:I.sub||''});
   const vk=h('input',{type:'text',value:D.voicesKicker||''}),vt=h('input',{type:'text',value:D.voicesTitle||''});
   const voices=(D.voices||[]).map(v=>({...v})),vrows=h('div');
   const drawV=()=>vrows.replaceChildren(...voices.map((v,k)=>h('div',{},list(
@@ -450,7 +451,7 @@ function editMeta(after){
   drawV();
   const ek=h('input',{type:'text',value:E.kicker||''}),et=h('input',{type:'text',value:E.title||''}),el=h('textarea',{style:'min-height:110px'},(E.lines||[]).join('\n')),trip=h('input',{type:'date',value:E.trip||'2026-12-23'});
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    D.intro={kicker:ik.value,title:it.value,sub:is.value};D.voicesKicker=vk.value;D.voicesTitle=vt.value;D.voices=voices.filter(v=>(v.text||'').trim());
+    D.intro={kicker:ik.value,title:it.value,sub:is.value,own:true};D.voicesKicker=vk.value;D.voicesTitle=vt.value;D.voices=voices.filter(v=>(v.text||'').trim());
     D.ending={kicker:ek.value,title:et.value,trip:trip.value||'2026-12-23',lines:el.value.split('\n').map(t=>t.trim()).filter(Boolean)};
     await saveStory();app.popup.close();after()})},'保存');
   popup({title:'开场 · 话语 · 结尾',cls:'us-over',right:save,body:h('div',{},

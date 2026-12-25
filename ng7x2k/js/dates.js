@@ -21,8 +21,9 @@ function dateSpan(x){
 const DATE_BITS=[/[（(]\s*\d{1,4}[\/.\-]\d{1,2}(?:[\/.\-]\d{1,2})?\s*(?:[–\-—~至到]\s*(?:\d{1,2}[\/.])?\d{1,2})?\s*[）)]/g,/\d{4}\s*[年\/.\-]\s*\d{1,2}\s*(?:[月\/.\-]\s*\d{1,2}\s*[日号]?)?(?:\s*[–\-—~至到]\s*(?:\d{1,2}\s*[月\/.\-]\s*)?\d{1,2}\s*[日号]?)?/g,/\d{1,2}\s*[月\/.\-]\s*\d{1,2}\s*[日号]?(?:\s*[–\-—~至到]\s*(?:\d{1,2}\s*[月\/.\-]\s*)?\d{1,2}\s*[日号]?)?/g];
 const cleanTitle=t=>{let r=(t||'').replace(SPAN_RE,'');for(const re of DATE_BITS)r=r.replace(re,' ');return r.replace(/^[\s·,，、:：\-–—~|]+|[\s·,，、:：\-–—~|]+$/g,'').replace(/\s{2,}/g,' ').trim()};
 const dateTitle=x=>cleanTitle(x.title);
-/* 有照片的约会，不再显示「他家」「我家」这类标题，只让照片说话（只是不显示，原文都还在） */
-const lowTitle=x=>{const t=dateTitle(x);const l=S.cfg&&S.cfg.hideTitles;return !!t&&(Array.isArray(l)?l.includes(t):/^(新华名门|他家|我家)$/.test(t))};
+/* 有照片的约会，不再显示选过「不想显示」的标题，只让照片说话（只是不显示，原文都还在） */
+const thash=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h};
+const lowTitle=x=>{const t=dateTitle(x);const l=S.cfg&&S.cfg.hideTitles;return !!t&&(Array.isArray(l)?l.includes(t):[2306856446,6435429,6133122].includes(thash(t)))};
 function liveStart(){
   if(S.cfg.live)return S.cfg.live;
   const d=sortDates().find(x=>/同居/.test(x.title||''));return d?d.date:'';
@@ -84,10 +85,10 @@ function openDate(x){
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     if(save.dataset.b)return;save.dataset.b=1;
     try{
-      for(let i=0;i<pending.length;i++){save.textContent=(i+1)+'/'+pending.length;photos.push(await uploadPhoto(pending[i].f))}
-      const o=Object.assign({},x,{date:date.value||todayStr(),end:(endD.value&&endD.value>(date.value||todayStr()))?endD.value:'',title:title.value.trim(),place:place.value.trim(),text:text.value,photos,updated:Date.now()});
+      const ph=await savePhotos(x,photos,pending,(a,b)=>{save.textContent=a+'/'+b});
+      const o=Object.assign({},x,{date:date.value||todayStr(),end:(endD.value&&endD.value>(date.value||todayStr()))?endD.value:'',title:title.value.trim(),place:place.value.trim(),text:text.value,photos:ph.photos,srcs:ph.srcs,pd:ph.pd,updated:Date.now()});
       const i=S.dates.findIndex(m=>m.id===o.id),prev=i>=0?S.dates[i]:null;if(i>=0)S.dates[i]=o;else S.dates.push(o);
-      app.popup.close();render();toast('已记下');
+      app.popup.close();render();toast(ph.again?'已记下，有 '+ph.again+' 张本来就有，没有重复放':'已记下');
       bgPut('date',o,()=>{if(prev){const j=S.dates.findIndex(m=>m.id===o.id);if(j>=0)S.dates[j]=prev}else S.dates=S.dates.filter(m=>m.id!==o.id);render()});
       for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
@@ -99,9 +100,9 @@ function openDate(x){
   drawPv();
 }
 
-/* paste a whole list: one line per date, e.g. "2025-11-01 徐家汇 抽卡" / "2025.11.1 徐家汇" */
+/* paste a whole list: one line per date, e.g. "2025-01-01 公园" / "2025.1.1 公园" */
 function bulkDates(){
-  const ta=h('textarea',{style:'min-height:240px',placeholder:'每行一次，日期在前，后面是标题：\n2025-11-01 徐家汇，第一次见面\n2025.12.26 北京\n2026年2月22日 天文馆和滴水湖'});
+  const ta=h('textarea',{style:'min-height:240px',placeholder:'每行一次，日期在前，后面是标题：\n2025-11-01 公园，第一次见面\n2025.12.26 看展\n2026年2月22日 吃火锅'});
   const info=h('div',{class:'block-footer'},'');
   const parse=()=>{const out=[];for(const ln of ta.value.split('\n')){const m=/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?\s*[,，:：、\-–—]*\s*(.*)$/.exec(ln.trim());if(m){let t=m[4].trim(),end='';const r=/^[~\-–—至到]\s*(?:(\d{1,2})\s*[-./月]\s*)?(\d{1,2})\s*日?\s*[,，:：、]*\s*(.*)$/.exec(t);const d0=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);if(r){const m2=r[1]?+r[1]:+m[2];end=(m2<+m[2]?+m[1]+1:m[1])+'-'+pad(m2)+'-'+pad(+r[2]);t=r[3].trim()}out.push({date:d0,end:end>d0?end:'',title:t})}}return out};
   ta.oninput=()=>info.textContent='识别到 '+parse().length+' 条';
@@ -130,7 +131,7 @@ function openDateShow(o){
   const allPh=()=>{const o=[];S.dates.concat(S.mem).forEach(m=>(m.photos||[]).forEach(id=>o.push({id,date:m.date})));return o};
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const poolFor=x=>{
-    const base=o.pool?(x.photos||[]).filter(id=>o.pool.includes(id)):(x.photos||[]),own=shuf(base).slice(0,21),have=new Set(x.photos||[]),t=UTC(x.date),all=allPh().filter(o=>!have.has(o.id));
+    const base=uniq(o.pool?(x.photos||[]).filter(id=>o.pool.includes(id)):(x.photos||[])),own=shuf(base).slice(0,21),have=new Set(x.photos||[]),t=UTC(x.date),all=allPh().filter(o=>!have.has(o.id));
     const near=(d)=>all.filter(o=>Math.abs(UTC(o.date)-t)<=d*DAY).sort((a,b)=>Math.abs(UTC(a.date)-t)-Math.abs(UTC(b.date)-t));
     let out=own.slice();
     if(out.length<9){const m=near(2).concat(near(30)).map(o=>o.id).filter((id,i,a)=>a.indexOf(id)===i&&!out.includes(id));out=out.concat(m.slice(0,9-out.length))}

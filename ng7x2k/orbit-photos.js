@@ -43,11 +43,15 @@ const rio=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e
 const sortMem=()=>S.mem.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
 const sortAsc=()=>S.mem.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0));
 const fmtDate=s=>{const[y,m,d]=(s||'').split('-');return y?y+'.'+m+'.'+d:''};
+/* 完全一样的照片只显示一张：DUP.m 记着「多出来的 -> 留着的」，只影响显示，不动原来的内容 */
+let DUP={m:{},k:''};try{const d=JSON.parse(localStorage.getItem('orbit-dup')||'null');if(d&&d.m)DUP=d}catch(e){}
+function uniq(list){const have=new Set(list),seen=new Set(),o=[];for(const id of list){const c=DUP.m[id]||id;if(seen.has(c))continue;seen.add(c);o.push(have.has(c)?c:id)}return o}
 /* 所有照片：回忆里的 + 约会里的（约会里的按各自拍的那天算），一张只算一次 */
-const allPhotos=()=>{const seen=new Set(),o=[];
+const rawPhotos=()=>{const seen=new Set(),o=[];
   for(const x of S.mem.concat(S.dates))for(const id of x.photos||[]){if(seen.has(id))continue;seen.add(id);
     o.push({id,day:(x.pd&&x.pd[id])||x.date||'',cap:(x.title?(typeof cleanTitle==='function'?cleanTitle(x.title):x.title):''),c:x.created||0})}
   return o};
+const allPhotos=()=>{const raw=rawPhotos(),ok=new Set(uniq(raw.map(p=>p.id)));return raw.filter(p=>ok.has(p.id))};
 const slides=()=>allPhotos().sort((a,b)=>a.day.localeCompare(b.day)||a.c-b.c).map(p=>({id:p.id,cap:p.cap,date:fmtDate(p.day)}));
 function typeText(el,text,ms,done){let i=0;const t=setInterval(()=>{i+=2;el.textContent=text.slice(0,i);if(i>=text.length){clearInterval(t);done&&done()}},ms);return t}
 function countUp(el,to,ms){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e).toLocaleString('en-US');if(k<1&&el.isConnected)requestAnimationFrame(f)})(t0)}

@@ -118,17 +118,6 @@ function openShow(items){
   function next(){clearTimeout(timer);i=(i+1)%items.length;play()}
   play();
 }
-function randomMem(){
-  const t=todayStr(),pool=S.dates.filter(d=>d.date<=t);if(!pool.length){toast('还没有记录的见面日期');return}
-  const x=pool[Math.floor(Math.random()*pool.length)],ps=x.photos||[],sp=dateSpan(x);
-  const s=sheet(h('h3',{style:'margin:0 0 4px'},'🎲 '+fmtDate(x.date)+(sp.b>sp.a?' – '+fmtDate(sp.b):'')),
-    h('div',{style:'font:700 20px var(--ser);color:var(--plum);margin:0 0 4px'},dateTitle(x)||'一次见面'),
-    h('div',{class:'block-footer',style:'margin:0 0 8px'},x.place?'📍 '+x.place:(dayNum(t)-dayNum(x.date))+' 天前'),
-    ps.length&&h('div',{class:'us-big'},photoEl(ps[0],()=>{s.close();openLB(ps,0,ps.map(()=>dateTitle(x)||fmtDate(x.date)))})),
-    x.text&&h('div',{class:'txt',style:'white-space:pre-wrap'},x.text),
-    h('div',{class:'row',style:'margin-top:14px'},h('div',{class:'col'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{s.close();setTimeout(randomMem,350)})},'再来一个 🎲')),h('div',{class:'col'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{s.close();setTimeout(()=>openDate(x),350)})},'补照片和文字'))));
-}
-
 /* ---- timeline ---- */
 function together(){return S.cfg.since?dayNum(todayStr())-dayNum(S.cfg.since)+1:null}
 function ymd3(){
@@ -137,7 +126,7 @@ function ymd3(){
   return [Y&&Y+' 年',M&&M+' 个月',D+' 天'].filter(Boolean).join(' ');
 }
 function mosaic(x){
-  const ps=x.photos||[];if(!ps.length)return null;
+  const ps=uniq(x.photos||[]);if(!ps.length)return null;
   const show=ps.slice(0,4),open=i=>openLB(ps,i,ps.map(()=>x.title||fmtDate(x.date)));
   return h('div',{class:'us-mos n'+show.length},show.map((id,i)=>photoEl(id,e=>{e.stopPropagation();open(i)},i===3&&ps.length>4?h('div',{class:'us-more'},'+'+(ps.length-4)):null)));
 }
@@ -148,7 +137,7 @@ function memCard(x){
     x.place&&h('div',{class:'card-footer'},'📍 '+x.place));
   rio.observe(c);return c;
 }
-function storyTitle(){const t=S.story&&S.story.intro&&S.story.intro.title;return !t||/^我们的(第)?一年$/.test(t)?'一路走来':t}
+function storyTitle(){const I=S.story&&S.story.intro,t=I&&I.title;return t&&I.own?t:!t||/^我们的(第)?一年$/.test(t)?'一路走来':t}
 function dailyPool(){
   /* 只用我们自己说过的话：已经能打开的信里的句子、回忆录里的留言、你自己写的纸条 */
   const a=[],seen=new Set(),add=(t,w)=>{t=String(t||'').trim();if(t.length<5||t.length>60||seen.has(t))return;seen.add(t);a.push({t,w:w||''})},td=todayStr();
@@ -193,7 +182,7 @@ async function bgPut(kind,o,undo){
 }
 /* one entry on the timeline: a memory or a デート */
 function entryRow(x,isDate,no,fut,extra){
-  const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=(x.photos||[]).concat(extra||[]);
+  const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=uniq((x.photos||[]).concat(extra||[]));
   const body=h('div',{class:'er-body'},
     h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
     (()=>{const t=isDate?(lowTitle(x)&&ph.length?'':dateTitle(x)):cleanTitle(x.title);return t&&h('div',{class:'er-t'},t)})(),
@@ -292,11 +281,11 @@ function openMem(x){
     if(!text.value.trim()&&!title.value.trim()&&!photos.length&&!pending.length){toast('写点什么或放张照片吧');return}
     if(save.dataset.b)return;save.dataset.b=1;
     try{
-      for(let i=0;i<pending.length;i++){save.textContent=(i+1)+'/'+pending.length;photos.push(await uploadPhoto(pending[i].f))}
+      const ph=await savePhotos(x,photos,pending,(a,b)=>{save.textContent=a+'/'+b});
       save.textContent='保存中';
-      const o=Object.assign({},x,{date:date.value||todayStr(),title:title.value.trim(),text:text.value,place:place.value.trim(),who:+who.value,photos,updated:Date.now()});
+      const o=Object.assign({},x,{date:date.value||todayStr(),title:title.value.trim(),text:text.value,place:place.value.trim(),who:+who.value,photos:ph.photos,srcs:ph.srcs,pd:ph.pd,updated:Date.now()});
       const i=S.mem.findIndex(m=>m.id===o.id),prev=i>=0?S.mem[i]:null;if(i>=0)S.mem[i]=o;else S.mem.push(o);
-      app.popup.close();render();toast('已保存');
+      app.popup.close();render();toast(ph.again?'已保存，有 '+ph.again+' 张本来就有，没有重复放':'已保存');
       bgPut('mem',o,()=>{if(prev){const j=S.mem.findIndex(m=>m.id===o.id);if(j>=0)S.mem[j]=prev}else S.mem=S.mem.filter(m=>m.id!==o.id);render()});
       for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
@@ -305,7 +294,7 @@ function openMem(x){
     list(row('日期',date),row('谁写的',who,true)),
     list(row('标题',title),row('内容',text),row('地点',place)),
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},h('i',{class:'f7-icons',style:'font-size:18px;margin-right:6px'},'photo_on_rectangle'),'添加照片'),file),pv,
-    !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('这条回忆会移到保管箱，照片仍会保留。',async()=>{try{await Store.del('mem',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.mem=S.mem.filter(m=>m.id!==x.id);app.popup.close();render()}catch(e){toast('删除失败')}}))},'删除这条回忆')))});
+    !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('这条回忆会移到「最近删除」，可以再放回来。',async()=>{try{await Store.del('mem',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.mem=S.mem.filter(m=>m.id!==x.id);app.popup.close();render()}catch(e){toast('删除失败')}}))},'删除这条回忆')))});
   drawPv();
 }
 function openLetterEditor(l){
@@ -319,16 +308,16 @@ function openLetterEditor(l){
   pad.onpointermove=e=>{if(drawing){pen.lineTo(...point(e));pen.stroke()}};
   pad.onpointerup=pad.onpointercancel=()=>{drawing=false;ink=pad.toDataURL()};
   const clear=h('button',{type:'button',class:'button',onclick:()=>{ink='';pen.clearRect(0,0,600,160)}},'清除手写签名');
-  const sign=h('input',{value:l.sign||'',maxlength:45,placeholder:'落款'}),
+  const sign=h('input',{type:'text',value:l.sign||'',maxlength:45,placeholder:'落款'}),
     sheet=h('select',{},['奶油纸','蓝格纸','玫瑰纸'].map((s,i)=>h('option',{value:i,selected:l.sheet===i},s))),
-    photo=h('select',{},h('option',{value:''},'不附照片'),allPhotos().map((x,i)=>h('option',{value:x.id,selected:x.id===l.photo},x.day+' · '+(x.cap||'照片')+' #'+(i+1))));
+    photo=photoField(l.photo);
   const from=h('select',{},[0,1].map(i=>h('option',{value:i,selected:l.from===i},nameOf(i)+' 写的')));
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     if(save.dataset.b)return;save.dataset.b=1;
     try{const o=Object.assign({},l,{title:title.value.trim(),text:text.value,openOn:on.value,ink,sign:sign.value,sheet:+sheet.value,photo:photo.value,from:+from.value});await Store.put('letter',o);const i=S.letters.findIndex(x=>x.id===o.id);if(i>=0)S.letters[i]=o;else S.letters.push(o);app.popup.close();render();toast('已保存 💌')}catch(er){toast('保存失败');delete save.dataset.b}
   })},'保存');
   popup({title:isNew?'写一封信':'编辑信',right:save,body:h('div',{},
-    list(row('谁写的',from,true),row('哪天才能打开（可留空）',on)),list(row('标题',title),row('正文',text),row('信纸',sheet,true),row('附件照片',photo,true),row('落款',sign)),h('div',{class:'block'},'手写签名（可选）',pad,clear),
+    list(row('谁写的',from,true),row('哪天才能打开（可留空）',on)),list(row('标题',title),row('正文',text),row('信纸',sheet,true),row('附一张照片',photo.el),row('落款',sign)),h('div',{class:'block'},'手写签名（可选）',pad,clear),
     foot('到日期之前，信只会显示成一个信封。这是小小的仪式感，不是真正的加密，所以对方点「编辑」仍然能看到内容。'),
     !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('确定删除这封信吗？',async()=>{await Store.del('letter',l.id);S.letters=S.letters.filter(x=>x.id!==l.id);app.popup.close();render()}))},'删除这封信')))});
 }
@@ -355,12 +344,12 @@ function openSettings(first){
     pc.replaceChildren(h('div',{class:'st-body'},...kids));pc.scrollTop=0};
   /* 子页面 */
   const pgWe=()=>show('我们的资料',[...group('',list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))),foot('名字和日期之后都可以改。这些内容和照片一样加密保存，只有你们两个人看得到。')],true);
-  const pgPhoto=()=>show('整理照片',[...group('',box(
-      item('arrow_right_arrow_left','合并某天的照片','比如把 6.9 的并到 6.10',go(movePhotos)),
-      item('rectangle_stack','合并住在一起以来的照片','不再按天分开',go(mergeLive)),
+  const pgPhoto=()=>show('整理和导入',[...group('约会',box(
+      item('photo_on_rectangle','还没有照片的约会','点进去补照片',go(noPhotoDates)),
       item('eye_slash','不想显示的标题','有照片的约会只让照片说话',go(hideTitles)),
-      item('photo_on_rectangle','还没有照片的约会','点进去补照片',go(noPhotoDates)))),
-    foot('批量放照片请在「相册」里点「导入照片」。')],true);
+      item('doc_on_doc','合并重复的约会','同一天记了两次的合成一次',go(dedupeDates)))),
+    ...group('从文件导入',box(item('book',S.story?'重新导入回忆录':'导入回忆录',null,importStory),item('envelope','导入信件',null,go(importLetters)))),
+    foot('导入照片、删照片、找重复、改照片日期都在「相册」里。')],true);
   let hc=0,hct=0;
   function hub(){
     const nm=nameOf(0)+' ♡ '+nameOf(1),tdy=todayStr(),bits=[];
@@ -371,7 +360,7 @@ function openSettings(first){
       ...item_mode(),
       ...(VIEW?[]:[
         ...group('我们',box(item('person_2','我们的资料','名字、纪念日',pgWe),item('gift','生日','惊喜、小纸条，可以预览',go(()=>openBirthdayEditor(0,true)),'',(S.cfg.specials||[]).length?(S.cfg.specials||[]).length+' 个':''))),
-        ...group('内容',box(item('book',S.story?'重新导入回忆录':'导入回忆录',null,importStory),item('envelope','导入信件',null,go(importLetters)),item('photo_on_rectangle','整理照片',null,pgPhoto),item('doc_on_doc','约会去重','合并重复的约会记录',go(dedupeDates)))),
+        ...group('内容',box(item('tray_full','整理和导入','约会、回忆录、信件',pgPhoto),item('trash','最近删除','误删的东西在这里找回',()=>{p.close();setTimeout(()=>Nest.open('tools'),380)}))),
         ...group('安全',box(item('lock','第二道密码',S.cfg.g2?'已开启，新设备登录后还要再输一次':'登录后再输一个密码才能进',()=>setupGate2(),'',S.cfg.g2?'开':'关'))),
         ...group('备份',box(item('tray_arrow_down','导出备份','全部文字、照片和网站文件',()=>{show('导出备份',exportBackupPage(),true)}))),
         ...group('更多',box(item('square_grid_2x2','更多功能','纸条、问答、愿望、时间胶囊',()=>{p.close();setTimeout(()=>Nest.open(),380)})))
@@ -382,36 +371,12 @@ function openSettings(first){
   if(first){hub();pgWe();pc.querySelector('.st-body').prepend(foot('先填上名字和日子，点左上角「设置」返回，再点「完成」。'))}else hub();
 }
 
-/* 住在一起以来的照片：全都放进同一条「同居」记录，不按天拆开 */
 /* 选出哪些标题不想在有照片的约会上显示（只是不显示，不会删掉内容） */
 function hideTitles(){
   const cnt=new Map();S.dates.forEach(x=>{const t=dateTitle(x);if(t&&(x.photos||[]).length)cnt.set(t,(cnt.get(t)||0)+1)});
   const hid=new Set([...cnt.keys()].filter(t=>lowTitle({title:t})));const rows=h('ul');
   const draw=()=>rows.replaceChildren(...[...cnt].map(([t,n])=>{const on=hid.has(t);return h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>{if(on)hid.delete(t);else hid.add(t);S.cfg.hideTitles=[...hid];saveCfg();render();draw()})},h('div',{class:'item-inner'},h('div',{class:'item-title'},t,h('div',{class:'item-footer'},n+' 次')),h('div',{class:'item-after'},on?'已隐藏':'显示'))))}));
   draw();popup({title:'不想显示的标题',body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'有照片的约会，点一下就不再显示这个标题，只让照片说话。再点一下恢复。'),h('div',{class:'list inset st-list'},rows))});
-}
-/* 把某一天的照片并到另一天（该天有约会就并进约会，没有就并进那天的回忆） */
-function movePhotos(){
-  const a=h('input',{type:'date',value:'2026-06-09'}),b=h('input',{type:'date',value:'2026-06-10'});
-  const p=popup({title:'合并某天的照片',right:h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    const from=a.value,to=b.value;if(!from||!to||from===to){toast('选两个不一样的日子');return}
-    const src=S.mem.filter(m=>m.date===from&&(m.photos||[]).length);
-    if(!src.length){toast(from.replace(/-/g,'.')+' 没有单独的照片可以搬');return}
-    const dt=S.dates.find(x=>{const sp=dateSpan(x);return to>=sp.a&&to<=sp.b});
-    let tg=dt||S.mem.find(m=>m.date===to),kind=dt?'date':'mem',made=false;
-    if(!tg){tg={id:uid(),date:to,title:'',text:'',place:'',who:2,photos:[],srcs:[],created:Date.now()};made=true}
-    const ids=[].concat(...src.map(m=>m.photos)),sr=[].concat(...src.map(m=>m.srcs||[]));
-    p.close();const dlg=app.dialog.progress('合并中…');
-    try{
-      tg.photos=(tg.photos||[]).concat(ids);if(sr.length&&(tg.srcs||[]).length===(tg.photos.length-ids.length))tg.srcs=(tg.srcs||[]).concat(sr);
-      tg.pd=tg.pd||{};ids.forEach(id=>{tg.pd[id]=to});
-      await Store.put(kind,tg);if(made)S.mem.push(tg);
-      for(const m of src){m.photos=[];m.srcs=[];m.pd=undefined;if(!m.title&&!m.text&&!m.place){await Store.del('mem',m.id);S.mem=S.mem.filter(x=>x!==m)}else await Store.put('mem',m)}
-      dlg.close();render();toast('已把 '+ids.length+' 张并到 '+to.replace(/-/g,'.'));
-    }catch(e){dlg.close();render();toast('出错：'+(e.message||e))}
-  })},'合并'),body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'把「从」那天单独放着的照片，全部并到「到」那天。那天有约会就进约会里，没有就进那天的回忆。'),h('div',{class:'list inset st-list'},h('ul',{},
-    h('li',{},h('div',{class:'item-content'},h('div',{class:'item-inner'},h('div',{class:'item-title'},'从'),h('div',{class:'item-after'},a)))),
-    h('li',{},h('div',{class:'item-content'},h('div',{class:'item-inner'},h('div',{class:'item-title'},'并到'),h('div',{class:'item-after'},b)))))))});
 }
 /* 导入信件：选一个 json 文件，里面每一封变成一个信封（已有的不会重复） */
 function importLetters(){
@@ -459,25 +424,8 @@ function noPhotoDates(){
   const body=miss.length?h('div',{class:'list inset st-list'},h('ul',{},miss.map(x=>h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>{app.popup.close();setTimeout(()=>openDate(x),350)})},h('div',{class:'item-inner'},h('div',{class:'item-title'},fmtDate(x.date)+'　'+(dateTitle(x)||'（没有标题）'),x.place&&h('div',{class:'item-footer'},x.place)))))))):h('div',{class:'us-empty'},h('div',{class:'e'},'♡'),'每次约会都有照片啦');
   popup({title:miss.length?'还没有照片 · '+miss.length+' 次':'都有照片了',body,right:null});
 }
-function liveRec(){return S.dates.find(x=>x.date===liveStart()&&/同居/.test(x.title||''))||sortDates().find(x=>/同居/.test(x.title||''))||null}
-function mergeLive(){
-  const lv=liveStart(),rec=liveRec();
-  if(!lv||!rec){toast('先在「见面」里记一条标题带「同居」的日期');return}
-  const td=todayStr(),cand=S.mem.filter(m=>m.date>=lv&&m.date<=td&&!m.title&&!m.text&&!m.place&&(m.photos||[]).length);
-  if(!cand.length){toast('没有需要合并的：已经在一起了');return}
-  const n=cand.reduce((a,m)=>a+m.photos.length,0);
-  app.dialog.confirm('把 '+lv.replace(/-/g,'.')+' 以来按天分开的 '+cand.length+' 天、共 '+n+' 张照片，合到「'+dateTitle(rec)+'」这一条里？','合并照片',async()=>{
-    const dlg=app.dialog.progress('合并中…');
-    try{
-      rec.pd=Object.assign(rec.pd||{});cand.forEach(m=>m.photos.forEach(id=>{rec.pd[id]=m.date}));rec.photos=(rec.photos||[]).concat(...cand.map(m=>m.photos));rec.srcs=(rec.srcs||[]).concat(...cand.map(m=>m.srcs||[]));
-      await Store.put('date',rec);
-      for(const m of cand)await Store.del('mem',m.id);
-      const ids=new Set(cand.map(m=>m.id));S.mem=S.mem.filter(m=>!ids.has(m.id));
-      dlg.close();render();toast('已合并 '+n+' 张');
-    }catch(e){dlg.close();render();toast('合并出错：'+(e.message||e))}
-  });
-}
-
+/* 住在一起的那条记录：标题写了「同居」的优先，改了标题也能靠「住在一起的第一天」找到 */
+function liveRec(){const lv=liveStart(),t=x=>/同居/.test(x.title||'');return S.dates.find(x=>x.date===lv&&t(x))||sortDates().find(t)||(lv&&S.dates.find(x=>x.date===lv))||null}
 /* ---- bulk import: read the real shot time (EXIF), put each photo into the matching date; hundreds at once ---- */
 async function shotDay(file){
   try{
@@ -522,7 +470,7 @@ function bulkImport(){
     if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了（删掉的可以在最近删除里放回来）');return}
     const groups={};let k=0;
     for(const x of files){const d=await shotDay(x);(groups[d]=groups[d]||[]).push(x);if(++k%20===0)dlg.setProgress(Math.round(k/files.length*20))}
-    const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0;
+    const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0,again=0;
     try{
       for(const d of days){
         const list=groups[d],ids=[];
@@ -530,17 +478,15 @@ function bulkImport(){
           const part=await Promise.all(list.slice(i,i+4).map(uploadPhoto));ids.push(...part);done+=part.length;
           dlg.setProgress(20+Math.round(done/total*80));dlg.setTitle('正在导入 '+done+'/'+total+'（请保持屏幕常亮）');
         }
-        const srcs=list.map(fileKey);
-        const hit=S.dates.find(x=>{const sp=dateSpan(x);return d>=sp.a&&d<=sp.b})||((lv=>lv&&d>=lv&&d<=todayStr()?liveRec():null)(liveStart()));
-        if(hit){hit.pd=hit.pd||{};ids.forEach(id=>{hit.pd[id]=d});hit.photos=(hit.photos||[]).concat(ids);hit.srcs=(hit.srcs||[]).concat(srcs);await Store.put('date',hit);toDates+=ids.length}
-        else{
-          const mm=S.mem.find(x=>x.date===d);
-          if(mm){mm.photos=(mm.photos||[]).concat(ids);mm.srcs=(mm.srcs||[]).concat(srcs);await Store.put('mem',mm)}
-          else{const o={id:uid(),date:d,title:'',text:'',place:'',who:2,photos:ids,srcs,created:Date.now()};await Store.put('mem',o);S.mem.push(o)}
-          toNew+=ids.length;
-        }
+        /* 本来就有的不再放一遍 */
+        const dup=await alreadyHave(ids);again+=dup.size;
+        const keep=ids.map((id,i)=>[id,fileKey(list[i])]).filter(q=>!dup.has(q[0]));if(!keep.length)continue;
+        const [kind,x]=homeFor(d),even=(x.srcs||[]).length===(x.photos||[]).length;x.pd=x.pd||{};
+        x.photos=(x.photos||[]).concat(keep.map(q=>q[0]));if(even)x.srcs=(x.srcs||[]).concat(keep.map(q=>q[1]));keep.forEach(q=>{x.pd[q[0]]=d});
+        await Store.put(kind,x);if(!S[LIVE_ARR[kind]].includes(x))S[LIVE_ARR[kind]].push(x);
+        if(kind==='date')toDates+=keep.length;else toNew+=keep.length;
       }
-      dlg.close();render();toast((filled?'补全 '+filled+' 张日期；':'')+'导入 '+total+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped?'；跳过已导入 '+skipped+' 张':''));
+      dlg.close();render();toast((filled?'补全 '+filled+' 张日期；':'')+'导入 '+(total-again)+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped+again?'；跳过本来就有的 '+(skipped+again)+' 张':''));
     }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留，重新选一次会自动跳过）')}
   };
   f.click();

@@ -2,7 +2,7 @@
 /* 纯享模式：兜底——所有会修改内容的入口都直接拦住，编辑类按钮统一藏起来 */
 if(VIEW){
   const block=()=>toast('纯享模式下不能修改，到设置里切换成编辑模式');
-  for(const n of ['bulkImport','bulkDates','openLetterEditor','importStory','importLetters','movePhotos','mergeLive','hideTitles','noPhotoDates','openBirthdayEditor','editChapter','editMeta']){
+  for(const n of ['bulkImport','bulkDates','openLetterEditor','importStory','importLetters','hideTitles','noPhotoDates','openBirthdayEditor','editChapter','editMeta']){
     if(typeof window[n]==='function')window[n]=function(){block()};
   }
   for(const n of ['openMem','openDate']){
@@ -19,7 +19,7 @@ setInterval(()=>{if(KEY)checkSpecial(false)},30000);
 
 /* keep every device in sync: reload when the app comes back to the front, and every minute */
 (function(){let last=0;
-  const busy=()=>document.querySelector('.us-viewer,.photo-reverse,.cpv,.popup.modal-in,.sheet-modal.modal-in,.dialog.modal-in')||!$('#story').hidden||!$('#dshow').hidden||!$('#bday').hidden||!$('#show').hidden;
+  const busy=()=>document.querySelector('.us-viewer,.photo-reverse,.cpv,.pp,.popup.modal-in,.sheet-modal.modal-in,.dialog.modal-in')||!$('#story').hidden||!$('#dshow').hidden||!$('#bday').hidden||!$('#show').hidden;
   const sync=()=>{if(!KEY||document.hidden||busy()||Date.now()-last<15000)return;last=Date.now();syncIfChanged().then(ch=>{if(ch)UI.render()}).catch(()=>{})};
   document.addEventListener('visibilitychange',sync);window.addEventListener('focus',sync);setInterval(sync,60000);
 })();
