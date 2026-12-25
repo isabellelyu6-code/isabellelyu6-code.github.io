@@ -21,7 +21,7 @@ const Nest=(()=>{
  }
  function leave(fn){if(panel){panel.close();panel=null;setTimeout(fn,380)}else fn()}
  let page='main',arg=null;
- const go=(dest,data)=>{page=dest;arg=data;draw();const sc=root()?.closest?.('.page-content');if(sc)sc.scrollTop=0};
+ const go=(dest,data)=>{const dir=dest==='main'||page==='opened'?-1:1,mv=!!root()?.childNodes.length;page=dest;arg=data;draw();if(mv&&data!=='shuffle')slideIn(root(),dir);const sc=root()?.closest?.('.page-content');if(sc)sc.scrollTop=0};
  const today=()=>todayStr(),shift=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
  async function put(type,values,id=uid()){
   const row={type,at:Date.now(),who:me(),...values,id};

@@ -118,12 +118,12 @@ function bulkDates(){
 /* 约会回放: cinematic auto-play through every date, with music */
 function openDateShow(o){
   o=o&&(o.from||o.ids)?o:{};const all=sortDates();let asc=o.ids?all.filter(d=>o.ids.includes(d.id)):o.from?all.filter(d=>d.date>=o.from&&d.date<=o.to):all;if(!asc.length){toast('先记几次见面吧');return}
-  const sh=$('#dshow');sh.hidden=false;document.body.classList.add('story-open');let i=Math.max(0,asc.findIndex(d=>d.id===o.at)),timer=0,alive=true,front=0,paused=false,tw=0;
+  const sh=$('#dshow'),from=tapFrom();document.body.classList.add('story-open');let i=Math.max(0,asc.findIndex(d=>d.id===o.at)),timer=0,alive=true,front=0,paused=false,tw=0;
   Music.start();
   const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],stage=h('div',{class:'stage'}),no=h('div',{class:'dn'}),dd=h('div',{class:'dd'}),tt=h('div',{class:'dt2'}),pl=h('div',{class:'dp'}),tx=h('div',{class:'dx'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
-  const close=()=>{alive=false;clearTimeout(timer);clearInterval(sub);clearInterval(bgTimer);clearInterval(tw);sh.hidden=true;sh.replaceChildren();document.onkeydown=null;if($('#story').hidden)document.body.classList.remove('story-open')};
+  const close=()=>{alive=false;clearTimeout(timer);clearInterval(sub);clearInterval(bgTimer);clearInterval(tw);document.onkeydown=null;stageOut(sh,()=>from&&from.isConnected?from:null);if($('#story').hidden)document.body.classList.remove('story-open')};
   sh.replaceChildren(...L,h('div',{class:'veil'}),stage,h('div',{class:'dgrain'}),h('div',{class:'lb t'}),h('div',{class:'lb b'}),bar,h('div',{class:'cap'},no,dd,tt,pl,tx),Music.button(),h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
-  Music.sync();
+  Music.sync();stageIn(sh);
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
   const fin=()=>{no.textContent='';dd.textContent='';tt.textContent=(o.from||o.ids)?'放完啦':'到今天 我们一起出去玩了 '+asc.filter(d=>d.date<=todayStr()).length+' 次';pl.textContent=(o.from||o.ids)?'':'以后还有好多次';tx.textContent='';L.forEach(l=>l.classList.remove('on'))};

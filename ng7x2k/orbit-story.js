@@ -51,14 +51,14 @@ function watchFilm(page,signal){
 function subst(t){return String(t||'').replace(/\{\{ME\}\}/g,nameOf(0)).replace(/\{\{TA\}\}/g,nameOf(1))}
 function daysTo(s){return dayNum(s)-dayNum(todayStr())}
 
-function openStory(start){
+function openStory(start,instant){
   if(!S.story&&STORY_EDIT){S.story={id:'main',v:1,intro:{kicker:'',title:'一路走来',sub:''},chapters:[{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']}],voices:[],ending:{kicker:'下一章',title:'未完待续',trip:'2026-12-23',lines:[]}}}
   const D=S.story;
   if(!D||!(D.chapters||[]).length){toast('还没有故事。到「设置」里导入故事文件');return}
-  const root=$('#story');root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
+  const root=$('#story');root._k=(root._k||0)+1;stopAnim(root);root.style.pointerEvents='';root.hidden=false;root.scrollTop=0;document.body.classList.add('story-open');window.setBar&&setBar('#150d22');
   let alive=true,curIdx=0;const timers=[];
   const bg=h('div',{class:'bgfx'},h('i',{class:'orb o1'}),h('i',{class:'orb o2'}),h('i',{class:'orb o3'}),h('i',{class:'tw t1'}),h('i',{class:'tw t2'}),h('i',{class:'shoot s1'}),h('i',{class:'shoot s2'})),pt=h('div',{class:'pt'}),prog=h('div',{class:'prog'}),dots=h('div',{class:'dots'});
-  const close=()=>{Music.chapter=0;thumbs.disconnect();film?.abort();stopMotion();cancelAnimationFrame(fitFrame);resizePages.disconnect();controls.abort();alive=false;timers.forEach(clearInterval);root.hidden=true;root.replaceChildren();document.onkeydown=null;document.body.classList.remove('story-open');window.setBar&&setBar()};
+  const close=now=>{if(!alive)return;Music.chapter=0;thumbs.disconnect();film?.abort();stopMotion();cancelAnimationFrame(fitFrame);resizePages.disconnect();controls.abort();alive=false;timers.forEach(clearInterval);document.onkeydown=null;document.body.classList.remove('story-open');if(now===true){root.hidden=true;root.replaceChildren()}else stageOut(root,()=>S.view==='tl'?$('#tlTop .arch'):null);window.setBar&&setBar()};
   const x=h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();close()}},h('i',{class:'f7-icons'},'xmark'));
   const thumbs=new IntersectionObserver(entries=>{
     for(const e of entries)if(e.isIntersecting){
@@ -159,7 +159,7 @@ function openStory(start){
     try{const c=secs[i].c;if(c)localStorage.setItem(bookmark,JSON.stringify({index:i}));else if(i===0||i===secs.length-1)localStorage.removeItem(bookmark)}catch{}
     Music.chapter=Number(secs[i].c?.score)||0;setTheme(secs[i].theme);[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));if(secs[i].on&&!secs[i].done){secs[i].done=1;secs[i].on()}};
   setTheme('rose');
-  const reopen=()=>{const k=curIdx;close();openStory(k)};
+  const reopen=()=>{const k=curIdx;close(true);openStory(k,true)};
   if(STORY_EDIT){
     secs.forEach((sec,index)=>{
     const cur=()=>sec;
@@ -374,6 +374,7 @@ function openStory(start){
     })
   }
   const resizePages=new ResizeObserver(fitVisible);
+  if(instant!==true)stageIn(root);
   turn(secs[start]?start:0,true);
   resizePages.observe(root);
   document.fonts?.addEventListener('loadingdone',()=>{fontRev++;fitVisible()},{signal:controls.signal});

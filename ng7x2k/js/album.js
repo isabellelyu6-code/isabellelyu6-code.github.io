@@ -100,7 +100,7 @@ function renderAlbum(){
     if(albumPick&&albumPick.has(id))e.classList.add('sel');return e};
   m.classList.toggle('picking',!!albumPick);
   m.replaceChildren(
-    h('div',{class:'block-title'},shown.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum()}},albumMode==='all'?'☆ 收藏':'全部'),!VIEW&&!albumPick&&S.home.some(x=>x.type==='photoTrash')&&h('button',{class:'album-filter',onclick:()=>Nest.open('tools')},'最近删除')),
+    h('div',{class:'block-title'},shown.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum();slideIn($('#bd-album'),albumMode==='all'?-1:1)}},albumMode==='all'?'☆ 收藏':'全部'),!VIEW&&!albumPick&&S.home.some(x=>x.type==='photoTrash')&&h('button',{class:'album-filter',onclick:()=>Nest.open('tools')},'最近删除')),
     albumPick?'':h('div',{class:'us-quick al-q'},q('play_rectangle','放映',()=>openShow(slides())),!VIEW&&q('photo_on_rectangle','导入照片',bulkImport),!VIEW&&q('checkmark_circle','选照片',()=>{albumPick=new Set();renderAlbum()}),!VIEW&&q('square_on_square','找重复',openDupes)),
     !VIEW&&!albumPick&&hid?h('div',{class:'al-dup'},'有 '+hid+' 张重复的 已经藏起来了',h('button',{type:'button',onclick:openDupes},'删掉它们')):'',
     ...(shown.length?months.map(g=>h('div',{},h('div',{class:'al-m'},g.k?g.k.slice(0,4)+' 年 '+(+g.k.slice(5))+' 月':'没有日期',h('span',{},g.a.length+' 张')),h('div',{class:'us-grid'},g.a.map(tile)))):[h('div',{class:'block'},'还没有收藏的照片')]),
@@ -206,7 +206,7 @@ function askDay(list){
 }
 /* 选照片：直接看图挑，不用在一长串日期里找 */
 function pickPhoto(cur){return new Promise(ok=>{
-  const end=v=>{el.remove();ok(v)},all=allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c),months=[];
+  const end=v=>{el.classList.add('bye');setTimeout(()=>el.remove(),210);ok(v)},all=allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c),months=[];
   all.forEach(p=>{const k=p.day.slice(0,7),l=months[months.length-1];if(l&&l.k===k)l.a.push(p);else months.push({k,a:[p]})});
   const el=h('div',{class:'pp'},h('div',{class:'pp-top'},h('button',{type:'button',onclick:()=>end(null)},'关闭'),h('b',{},'选一张照片'),h('button',{type:'button',onclick:()=>end('')},'不放')),
     h('div',{class:'pp-sc'},months.length?months.flatMap(g=>[h('div',{class:'al-m'},g.k?g.k.slice(0,4)+' 年 '+(+g.k.slice(5))+' 月':'没有日期'),h('div',{class:'us-grid'},g.a.map(p=>{const e=photoEl(p.id,()=>end(p.id));if(p.id===cur)e.classList.add('sel');return e}))]):h('div',{class:'dup-st'},'还没有照片')));

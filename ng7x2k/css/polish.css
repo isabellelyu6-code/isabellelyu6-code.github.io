@@ -138,3 +138,15 @@ input.nodate:not(:focus){color:transparent}
 .us-sheet>.toolbar{background:none!important;box-shadow:none!important}
 .us-sheet>.toolbar *{background-color:transparent!important}
 html:has(.popup.modal-in,.sheet-modal.modal-in,.dialog.modal-in) .bt{opacity:0;pointer-events:none}
+
+/* ---- 小东西出现的样子 ---- */
+.er:not(.in) .us-mos .us-ph{opacity:0;transform:translateY(16px)}
+.er.in:not(.now) .us-mos .us-ph{transition:opacity .4s var(--out),transform .5s var(--out)}
+.er.in:not(.now) .us-mos .us-ph:nth-child(2){transition-delay:.06s}.er.in:not(.now) .us-mos .us-ph:nth-child(3){transition-delay:.12s}.er.in:not(.now) .us-mos .us-ph:nth-child(4){transition-delay:.18s}
+.pickbar{animation:barin .34s var(--pop)}@keyframes barin{from{opacity:0;transform:translateY(40px)}}
+.picking .us-ph.sel:after,.dup .us-ph.kill:after{animation:tick .22s var(--pop)}@keyframes tick{from{transform:scale(.5)}}
+.al-dup{animation:rise .36s var(--out)}
+.photo-reverse{animation:appin .22s ease-out}.photo-reverse.bye{opacity:0;transition:opacity .2s}.photo-reverse.bye .back-paper{transform:rotateY(70deg) scale(.94);transition:transform .22s ease-in}
+#story .x,#dshow .x,#show .x,.bdclose{transition:transform .2s var(--out),opacity .2s}#story .x:active,#dshow .x:active,#show .x:active,.bdclose:active{transform:scale(.86)}
+/* 展开的过程里，后面的页面保持原样 */
+html:has(body.opening),body.opening{background:var(--page)!important}

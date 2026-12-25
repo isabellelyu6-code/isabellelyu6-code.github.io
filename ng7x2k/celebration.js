@@ -16,9 +16,10 @@ function checkSpecial(initial){
 }
 let bdFx=null,bdTimers=[],bdRaf=0;
 const later=(fn,ms)=>{const t=setTimeout(fn,ms);bdTimers.push(t);return t};
+let bdFrom='';
 function closeBirthday(silent){
   bdTimers.forEach(clearTimeout);bdTimers=[];cancelAnimationFrame(bdRaf);bdRaf=0;if(bdFx){bdFx.stop();bdFx=null}
-  if(!silent){const el=$('#bday');el.hidden=true;el.replaceChildren();UI.render();if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
+  if(!silent){const el=$('#bday');if(el.hidden)return;UI.render();stageOut(el,()=>bdFrom==='chip'&&S.view==='tl'?[...document.querySelectorAll('#tlTop .cd-i')].find(e=>/生日/.test(e.textContent)):null);if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
 }
 /* 很轻的金色微光：慢慢往上飘；许愿、结尾时散开一小簇 */
 function makeDust(cv){
@@ -59,7 +60,7 @@ function birthdayLetter(sp){
 }
 function showBirthday(sp){
   closeBirthday(true);
-  const el=$('#bday');el.hidden=false;el.className='';el.replaceChildren();
+  const el=$('#bday'),tf=tapFrom();bdFrom=tf&&tf.classList.contains('cd-i')?'chip':'';el.className='';el.replaceChildren();stageIn(el);
   const age=sp.age||0,who=sp.demo?"亲爱的":nameOf(sp.who),occ=sp.occ;
   const cv=h('canvas',{class:'fx'}),wrap=h('div',{class:'wrap'}),seg=h('div',{class:'bd-seg'},[0,1,2,3].map(()=>h('i'))),sc=h('div',{class:'sc'},wrap);
   const fx=bdFx=makeDust(cv);let onTap=null;

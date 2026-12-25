@@ -219,11 +219,11 @@ async function enter(key){
   KEY=key;
   try{await loadAll()}catch(e){KEY=null;throw e}
   if(!G2.ok())await G2.ask();
-  if(document.documentElement.classList.contains('needs-login')){
-    app.loginScreen.close('#lock',false);
-    document.documentElement.classList.remove('needs-login');
-  }
+  const locked=document.documentElement.classList.contains('needs-login');
   UI.enter();
+  if(locked){
+    const L=$('#lock');play(L,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],420).then(()=>{app.loginScreen.close('#lock',false);document.documentElement.classList.remove('needs-login');stopAnim(L)});
+  }
   listen();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)syncIfChanged().then(ch=>{if(ch)UI.render()}).catch(()=>{})});
   window.addEventListener('online',()=>{if(KEY)link(true)});

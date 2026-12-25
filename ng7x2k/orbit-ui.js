@@ -42,10 +42,11 @@ const tap=fn=>e=>{e.preventDefault();fn(e)};
 /* ---- slideshow (Ken Burns) ---- */
 function openShow(items){
   if(!items.length){toast('先传几张照片吧 📷');return}
-  const sh=$('#show');sh.hidden=false;let i=0,timer=0,paused=false,alive=true,front=0;
+  const sh=$('#show'),from=tapFrom();let i=0,timer=0,paused=false,alive=true,front=0;
   const L=[h('div',{class:'sl'}),h('div',{class:'sl'})],cap=h('div',{class:'scap'}),fill=h('i'),bar=h('div',{class:'sbar'},fill);
-  const close=()=>{alive=false;clearTimeout(timer);sh.hidden=true;sh.replaceChildren();document.onkeydown=null};
+  const close=()=>{alive=false;clearTimeout(timer);document.onkeydown=null;stageOut(sh,()=>from&&from.isConnected?from:null)};
   sh.replaceChildren(...L,bar,cap,h('a',{class:'x',href:'#',onclick:e=>{e.preventDefault();e.stopPropagation();close()}},h('i',{class:'f7-icons'},'xmark')));
+  stageIn(sh);
   sh.onclick=()=>{paused=!paused;toast(paused?'已暂停':'继续播放');if(!paused)next()};
   document.onkeydown=e=>{if(e.key==='Escape')close()};
   async function play(){
@@ -625,7 +626,7 @@ const PhotoStory={
 const CardBack=(()=>{
  const find=id=>S.home.find(x=>x.id==='back-'+id);
  function open(id,chapter){
-   if(!id||document.querySelector('.photo-reverse'))return;
+   if(!id||document.querySelector('.photo-reverse:not(.bye)'))return;
    const prev=find(id)||{},fallback=chapter?.notes?.[id]||S.story?.chapters?.find(c=>c.notes?.[id])?.notes[id]||'';
    const meta=allPhotos().find(x=>x.id===id);
    let starred=!!prev.star,voice=prev.voice||'',ink=prev.ink||'',rec,stream,timer,active=true,busy=false,waiting=false;
@@ -659,7 +660,7 @@ const CardBack=(()=>{
        rec.start();mic.textContent='停止录音';state.textContent='正在录音，15 秒后自动停止';timer=setTimeout(stop,15000)
      }catch{stop();waiting=false;state.textContent='录音不可用，请检查麦克风授权'}
    });
-   const close=()=>{active=false;stop();sound.querySelector('audio')?.pause();box.remove();document.removeEventListener('keydown',key,true)};
+   const close=()=>{active=false;stop();sound.querySelector('audio')?.pause();box.classList.add('bye');box.style.pointerEvents='none';setTimeout(()=>box.remove(),calm()?0:210);document.removeEventListener('keydown',key,true)};
    const cancel=()=>{if(busy)return;if((waiting||starred!==!!prev.star||voice!==(prev.voice||'')||ink!==(prev.ink||'')||note.value!==(prev.text??fallback))&&!confirm('放弃这次修改？'))return;close()};
    const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();cancel()}};
    const save=button('保存',async()=>{
