@@ -39,13 +39,21 @@ const tap=fn=>e=>{e.preventDefault();fn(e)};
 
 /* ---- 看大图：只有三个格子轮流用（上一张 | 这一张 | 下一张），两边只放缩略图，关掉就全部释放 ---- */
 function openLB(ids,start,caps){
-  ids=(ids||[]).filter(Boolean);const N=ids.length;if(!N||$('.us-viewer'))return;
+  ids=(ids||[]).filter(Boolean);caps=(caps||[]).slice();let N=ids.length;if(!N||$('.us-viewer'))return;
   let i=Math.min(N-1,Math.max(0,start|0)),busy=false,alive=true,Z=1,X=0,Y=0,g=null,lastTap=0;
   const mk=()=>{const im=h('img',{alt:'',draggable:'false'});return{el:h('div',{class:'lb-p'},im),im,id:null,url:'',big:false,t:0}};
   const P=[mk(),mk(),mk()],tr=h('div',{class:'lb-tr'},P.map(p=>p.el)),st=h('div',{class:'lb-st'},tr);
   const cap=h('div',{class:'us-vcap'}),cnt=h('div',{class:'lb-n'});
   const flip=h('button',{class:'back-switch',onclick:()=>CardBack.open(ids[i])},'背后的故事');
   const el=h('div',{class:'us-viewer'},st,cnt,cap,flip,h('button',{class:'us-vx',type:'button','aria-label':'关闭',onclick:()=>close()},h('i',{class:'f7-icons'},'xmark')));
+  /* 编辑模式下可以直接删这张：点两下才算数 */
+  let arm=0;const del=!VIEW&&h('button',{class:'lb-del',type:'button',onclick:async()=>{
+    if(busy)return;if(!arm){del.textContent='再点一下就删';arm=setTimeout(()=>{arm=0;del.textContent='删除'},2600);return}
+    clearTimeout(arm);arm=0;busy=true;del.textContent='正在删…';const id=ids[i];
+    try{const row=await removePhotos([id]);if(!row)throw Error('这张不在相册里');UI.render();undoToast('删了 1 张',row);
+      ids.splice(i,1);caps.splice(i,1);N=ids.length;busy=false;del.textContent='删除';if(!alive)return;if(!N){close();return}i=Math.min(i,N-1);reset();show()}
+    catch(e){busy=false;del.textContent='没删成';setTimeout(()=>del.textContent='删除',1800)}}},'删除');
+  if(del)el.append(del);
   const drop=p=>{p.im.removeAttribute('src');if(p.url)URL.revokeObjectURL(p.url);p.url='';p.big=false};
   const put=(p,u,big)=>{const old=p.url;p.url=blobURL(u);p.big=big;p.im.src=p.url;if(old)URL.revokeObjectURL(old)};
   const thumb=(p,id)=>{const t=++p.t;if(p.id!==id)drop(p);p.id=id;if(!id)return;
@@ -221,20 +229,6 @@ function renderTL(){
     y.onclick=jump;y.onkeydown=e=>{if(e.key==='Enter')jump()}
   }
   box.replaceChildren(wrap,mascotFoot());
-}
-let albumMode='all';
-function renderAlbum(){
-  const m=$('#bd-album'),ids=[],caps=[];
-  for(const p of allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c)){ids.push(p.id);caps.push((p.cap?p.cap+' · ':'')+fmtDate(p.day))}
-  if(!ids.length){m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),(VIEW?'还没有照片':'还没有照片 点右上角的 ＋ 或到相册点「导入照片」')));return}
-  m.replaceChildren(
-    h('div',{class:'block-title'},ids.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum()}},albumMode==='all'?'☆ 收藏':'全部')),
-    h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>openShow(slides()))},h('i',{class:'f7-icons'},'play_rectangle'),'放映'),h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},h('i',{class:'f7-icons'},'photo_on_rectangle'),'导入照片')),
-    (()=>{const shown=ids.map((id,i)=>i).filter(i=>albumMode==='all'||CardBack.find(ids[i])?.star);
-        if(!shown.length)return h('div',{class:'block'},'打开照片 → 翻面 → 收藏并保存');
-        const filtered=shown.map(i=>ids[i]),labels=shown.map(i=>caps[i]);
-        return h('div',{class:'us-grid',style:'margin-top:12px'},filtered.map((id,i)=>photoEl(id,()=>openLB(filtered,i,labels))))})(),
-    mascotFoot());
 }
 /* ---- 信封：一封一个大信封，左右滑；点开有拆信动画，再进去读 ---- */
 const HEART='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M12 20.8C5.4 15.600 2.600 12 2.600 8.600a4.800 4.800 0 0 1 9.400-1.400 4.800 4.800 0 0 1 9.400 1.400c0 3.400-2.800 7-9.400 12.200z"/></svg>'.replace(/\.600/g,'.6').replace(/\.800/g,'.8').replace(/\.400/g,'.4').replace(/\.200/g,'.2');
@@ -514,7 +508,7 @@ function bulkImport(){
   const f=h('input',{type:'file',accept:'image/*',multiple:true});
   f.onchange=async()=>{
     const all=[...f.files];if(!all.length)return;
-    const seen=new Set();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach(k=>seen.add(k)));
+    const seen=new Set();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach(k=>seen.add(k)));S.home.forEach(x=>{if(x.type==='photoTrash')(x.items||[]).forEach(q=>q.src&&seen.add(q.src))});
     const files=all.filter(x=>!seen.has(fileKey(x))),skipped=all.length-files.length;
     const dlg=app.dialog.progress('正在读取拍摄时间…',0);
     /* photos imported before: fill in their shot day so each can go to its own chapter */
@@ -525,7 +519,7 @@ function bulkImport(){
       for(const f of all){if(seen.has(fileKey(f))){const r=recOf.get(fileKey(f));if(r){const[x,i]=r,id=(x.photos||[])[i];if(id&&(x.photos||[]).length===(x.srcs||[]).length&&!(x.pd&&x.pd[id])){x.pd=x.pd||{};x.pd[id]=await shotDay(f);dirty.add(x);filled++}}}if(++n%20===0)dlg.setProgress(Math.round(n/all.length*20))}
       for(const x of dirty)await Store.put(S.dates.includes(x)?'date':'mem',x);
     }
-    if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了');return}
+    if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了（删掉的可以在最近删除里放回来）');return}
     const groups={};let k=0;
     for(const x of files){const d=await shotDay(x);(groups[d]=groups[d]||[]).push(x);if(++k%20===0)dlg.setProgress(Math.round(k/files.length*20))}
     const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0;

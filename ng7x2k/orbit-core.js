@@ -101,6 +101,7 @@ const Store={ready:false,
       const old=chk(await T().select('iv,ct').eq('kind',kind).eq('id',id).maybeSingle());
       if(old)await Store.put('home',{id:uid(),type:'trash',kind,at:Date.now(),record:await decJSON(old)});
     }Store.mark(kind,id);chk(await T().delete().eq('kind',kind).eq('id',id));Cache.del(kind,id)},
+  async drop(kind,id){await allowSave();Store.mark(kind,id);chk(await T().delete().eq('kind',kind).eq('id',id));Cache.del(kind,id)},
   async putStr(kind,id,str){await allowSave();const e=await seal(KEY,TE.encode(str)),ua=new Date().toISOString();chk(await T().upsert({kind,id,iv:e.iv,ct:e.ct,updated_at:ua},{onConflict:'user_id,kind,id'}));Cache.put(kind,id,{iv:e.iv,ct:e.ct,updated_at:ua})},
   async getStr(kind,id){
     const fixed=kind==='th'||kind==='ph';

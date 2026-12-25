@@ -136,7 +136,7 @@ const Nest=(()=>{
   Promise.all([Cache.keys('th'),Cache.keys('ph')]).then(([sm,big])=>{status.textContent='照片 '+ids.size+' 张 · 缺大图 '+[...ids].filter(i=>!big.has(i)).length+' · 缺缩略图 '+[...ids].filter(i=>!sm.has(i)).length});
   const verify=async()=>{let missing=0,i=0;for(const id of ids){for(const k of ['ph','th']){try{const row=await Cache.get(k,id);if(!row||!(await open_(KEY,row)).length)missing++}catch{missing++}}status.textContent='本机核对 '+(++i)+' / '+ids.size+' · 缺失或无法解密 '+missing;if(!status.isConnected)break}};
   return [title('保管箱'),small('建议隔一阵到「设置 → 导出备份」存一份。回收站里的照片仍占用云端空间。'),paper(small(Store.ready&&!Store.offline&&!isOff()?'已连接 · 独立账号':'当前只读'),status,btn('核验离线照片',verify),btn('为离线做准备',prepOffline),btn('设置与加密备份',()=>leave(()=>openSettings()))),
-   title('最近删除'),p('保留新版删除的回忆、约会和信件。恢复时会生成新条目。'),
+   title('最近删除'),p('删掉的照片、回忆、约会和信都在这里，可以放回去。'),...photoTrashEls(()=>draw()),
    ...all('trash').map(x=>paper(small(ymd(new Date(x.at))),p(x.record.title||'未命名'),btn('恢复',async()=>{
      const record={...x.record,id:'restored-'+x.id};
      await Store.put(x.kind,record);await put('trash',{...x,removed:true},x.id);await loadAll();UI.render();draw()
