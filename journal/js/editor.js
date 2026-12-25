@@ -34,7 +34,8 @@ function openEditor(e,isNew=false){
 let edRO=null,edW=0;
 function autosize(){const t=$('#edText');if(!t)return;histSync();edLive();const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
   /* collapsing the box to measure it makes the page jump: only needed when the text got shorter or the width changed */
-  const n=t.value.length,w0=t.clientWidth;if(!(n>=(t._n||0)&&t._w===w0&&t.style.height))t.style.height='auto';t._n=n;t._w=w0;if(t.style.height==='auto'||t.scrollHeight>t.clientHeight)t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*(innerWidth<900?.3:.4))+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
+  const n=t.value.length,w0=t.clientWidth;if(!(n>=(t._n||0)&&t._w===w0&&t.style.height))t.style.height='auto';t._n=n;t._w=w0;if(t.style.height==='auto'||t.scrollHeight>t.clientHeight)t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*(innerWidth<900?.3:.4))+'px';/* the formatted layer may break lines a little differently: never let its last lines be cut off */
+  const o=$('#edHl');if(o&&!o.hidden&&o.scrollHeight>t.clientHeight+2)t.style.height=o.scrollHeight+2+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
   if(!edRO&&window.ResizeObserver){edRO=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w!==edW){edW=w;requestAnimationFrame(autosize)}})}
   if(edRO&&t.dataset.ro!=='1'){edRO.disconnect();edRO.observe(t);t.dataset.ro='1';edW=Math.round(t.getBoundingClientRect().width)}}
 try{document.fonts.ready.then(()=>autosize())}catch(e){}
@@ -42,7 +43,7 @@ try{document.fonts.ready.then(()=>autosize())}catch(e){}
 let fitT=0;function refit(){clearTimeout(fitT);fitT=setTimeout(()=>{const t=$('#edText');if(t&&!t.hidden&&S.ed){t._w=-1;autosize()}},80)}
 try{document.fonts.addEventListener('loadingdone',refit)}catch(e){}
 document.addEventListener('scroll',ev=>{const t=ev.target;if(t&&t.id==='edText'&&t.scrollTop>0){t.scrollTop=0;refit()}},true);
-setInterval(()=>{const t=$('#edText');if(t&&S.ed&&!t.hidden&&t.scrollHeight>t.clientHeight+2)refit()},1000);
+setInterval(()=>{const t=$('#edText');if(t&&S.ed&&!t.hidden&&(t.scrollHeight>t.clientHeight+2||$('#edHl')&&!$('#edHl').hidden&&$('#edHl').scrollHeight>t.clientHeight+2))refit()},1000);
 function renderEdFav(){$('#edFav').innerHTML=S.ed.fav?IC.starF:IC.star;$('#edFav').setAttribute('aria-pressed',S.ed.fav)}
 function renderEdMoods(){$('#edMoods').innerHTML=`<span class="muted" style="margin-right:4px">心情</span>`+MOODS.map((m,i)=>`<button data-mood-set="${i+1}" style="background:${m.c}" aria-pressed="${S.ed.mood===i+1}" aria-label="${m.n}" title="${m.n}"></button>`).join('')+`<span class="muted" id="moodName">${S.ed.mood?MOODS[S.ed.mood-1].n:''}</span>`}
 /* place: read where you are now and turn it into a readable name (OpenStreetMap) */
@@ -59,8 +60,8 @@ function renderEdTags(){$('#edTags').innerHTML=S.ed.tags.map((t,i)=>`<button cla
 function renderEdPhotos(){const e=S.ed;$('#edPhotos').innerHTML=e.photos.map(p=>`<figure><img src="${esc(S.photos.get(p)||e.thumbs[p]||'')}" data-view="${esc(p)}" alt="照片"><button class="x" data-pdel="${esc(p)}" aria-label="移除照片">✕</button></figure>`).join('');$('#edPhotos').style.display=e.photos.length?'':'none'}
 let edBase=0,saveT=null,touchT0=0,saveQ=Promise.resolve();
 /* what the status says once the text is safe: on this device, or in the cloud too */
-function edSaved(){const s=$('#edStatus');if(!s||!S.ed||S.dirty||S.edNew)return;const p=isPending('entries',S.ed.id);s.textContent=p?(OFFLINE?'已存手机，待上传':'上传中…'):'已保存';s.classList.toggle('wait',p&&OFFLINE)}
-function touch(){S.dirty=true;$('#edStatus').textContent='编辑中…';clearTimeout(saveT);if(!touchT0)touchT0=Date.now();saveT=setTimeout(persist,Date.now()-touchT0>1500?0:400)}
+function edSaved(){const s=$('#edStatus');if(!s||!S.ed||S.dirty||S.edNew)return;const p=isPending('entries',S.ed.id);s.textContent=p?(OFFLINE?'已存手机，待上传':'上传中…'):'已保存';s.classList.toggle('wait',p&&OFFLINE);s.classList.toggle('ok',!p)}
+function touch(){S.dirty=true;$('#edStatus').classList.remove('ok');$('#edStatus').textContent='编辑中…';clearTimeout(saveT);if(!touchT0)touchT0=Date.now();saveT=setTimeout(persist,Date.now()-touchT0>1500?0:400)}
 async function persist(){
   clearTimeout(saveT);touchT0=0;const e=S.ed;if(!e||!S.dirty)return saveQ;
   if(!e.title.trim()&&!e.body.trim()&&!e.photos.length&&!(e.files||[]).length)return;
@@ -270,8 +271,8 @@ function edLiveHtml(v){const e=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').r
     if(hd)h='<span class="hd"><i class="mk">'+hd[1]+'</i>'+h.slice(hd[1].length)+'</span>';return h}).join('\n')+'\n'}
 function edLive(){const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;if(o.hidden||TOUCH&&document.activeElement===ta)return;o.innerHTML=edLiveHtml(ta.value)}
 /* phones: while typing, the real text is shown (so the caret always matches); the formatted view appears when the keyboard closes */
-const TOUCH=matchMedia('(hover:none)').matches;
-if(TOUCH){$('#edBody').addEventListener('focusin',ev=>{if(ev.target.id==='edText')$('#edWrap').classList.add('typing')});$('#edBody').addEventListener('focusout',ev=>{if(ev.target.id==='edText'){$('#edWrap')?.classList.remove('typing');setTimeout(edLive,0)}})}
+const TOUCH=matchMedia('(hover:none)').matches||navigator.maxTouchPoints>0&&matchMedia('(any-pointer:coarse)').matches; /* also an iPad with a trackpad */
+if(TOUCH){$('#edBody').addEventListener('focusin',ev=>{if(ev.target.id==='edText')$('#edWrap').classList.add('typing')});$('#edBody').addEventListener('focusout',ev=>{if(ev.target.id==='edText'){$('#edWrap')?.classList.remove('typing');setTimeout(()=>{edLive();refit()},0)}})}
 const EH={u:[],r:[],last:'',sel:[0,0],burst:false,t:null};
 function histReset(){EH.u=[];EH.r=[];EH.last=S.ed?S.ed.body:'';EH.burst=false;clearTimeout(EH.t);histBtns()}
 function histBtns(){const a=$('#undoBtn'),b=$('#redoBtn');if(a)a.disabled=!EH.u.length;if(b)b.disabled=!EH.r.length}

@@ -16,7 +16,7 @@ function visible(){
   }).sort((a,b)=>b.date.localeCompare(a.date));
 }
 function hl(text,toks){let h=esc(text);for(const t of toks){const et=esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(et)h=h.replace(new RegExp(et,'gi'),m=>`<mark>${m}</mark>`)}return h}
-function snippet(body,toks){const b=mdPlain(body).replace(/\s+/g,' ').trim();if(!toks.length)return b.slice(0,160);const low=b.toLowerCase();let i=-1;for(const t of toks){i=low.indexOf(t);if(i>=0)break}if(i<0)return b.slice(0,160);const s=Math.max(0,i-40);return (s?'…':'')+b.slice(s,s+160)}
+function snippet(body,toks){const b=mdPlain(body).replace(/\s+/g,' ').trim();if(!toks.length)return b.slice(0,500);const low=b.toLowerCase();let i=-1;for(const t of toks){i=low.indexOf(t);if(i>=0)break}if(i<0)return b.slice(0,500);const s=Math.max(0,i-40);return (s?'…':'')+b.slice(s,s+500)}
 
 /* ---------- streak / stats ---------- */
 function daySet(list=S.entries){return new Set(list.map(e=>e.date.slice(0,10)))}
