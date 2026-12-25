@@ -86,7 +86,7 @@ function openStory(start){
   const oneDay=D.chapters.filter(x=>x.from&&(x.to||x.from)===x.from);
   const rangeCh=day=>D.chapters.filter(x=>x.from&&day>=x.from&&day<=(x.to||x.from)).sort((a,b)=>b.from.localeCompare(a.from)||((a.to||a.from).localeCompare(b.to||b.from)))[0]||null;
   const chFor=day=>{if(lv&&day>=lv){const o=oneDay.find(x=>x.from===day);if(o)return o;if(homeCh)return homeCh}return rangeCh(day)};
-  const dayOf=(m,id)=>(m.pd&&m.pd[id])||m.date;
+  const dayOf=dayPicker();
   for(const c of D.chapters){
     const lines=(c.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.28+Math.min(i,6)*.23)+'s'},subst(t)));
     let qEl=null,qt=null;

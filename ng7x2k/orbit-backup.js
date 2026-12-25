@@ -51,7 +51,7 @@ const Backup=(()=>{
 
   function photoIds(){
     const m=new Map();
-    for(const p of allPhotos())m.set(p.id,p.day||'');
+    for(const p of rawPhotos())m.set(p.id,p.day||'');
     for(const x of [...S.letters,...(S.home||[])])if(x.photo&&!m.has(x.photo))m.set(x.photo,'');
     for(const c of S.story?.chapters||[])for(const i of c.imgs||[])if(!m.has(i))m.set(i,c.from||c.date||'');
     return [...m.entries()].map(([id,day])=>({id,day:String(day||'').replace(/[^0-9-]/g,'')}));

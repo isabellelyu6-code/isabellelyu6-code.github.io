@@ -46,12 +46,23 @@ const fmtDate=s=>{const[y,m,d]=(s||'').split('-');return y?y+'.'+m+'.'+d:''};
 /* 完全一样的照片只显示一张：DUP.m 记着「多出来的 -> 留着的」，只影响显示，不动原来的内容 */
 let DUP={m:{},k:''};try{const d=JSON.parse(localStorage.getItem('orbit-dup')||'null');if(d&&d.m)DUP=d}catch(e){}
 function uniq(list){const have=new Set(list),seen=new Set(),o=[];for(const id of list){const c=DUP.m[id]||id;if(seen.has(c))continue;seen.add(c);o.push(have.has(c)?c:id)}return o}
-/* 所有照片：回忆里的 + 约会里的（约会里的按各自拍的那天算），一张只算一次 */
-const rawPhotos=()=>{const seen=new Set(),o=[];
-  for(const x of S.mem.concat(S.dates))for(const id of x.photos||[]){if(seen.has(id))continue;seen.add(id);
-    o.push({id,day:(x.pd&&x.pd[id])||x.date||'',cap:(x.title?(typeof cleanTitle==='function'?cleanTitle(x.title):x.title):''),c:x.created||0})}
+/* 这张照片算哪一天：放在某次约会里的，记的拍摄日期如果对不上那次约会，就以约会的日期为准
+   （保存或转发过的照片没有拍摄时间，会被当成存下来那天）。住在一起那条跨很多天，按各自拍的那天 */
+function dayPicker(){
+  const lr=liveRec(),lv=liveStart(),dates=new Set(S.dates),sh=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+  return(x,id)=>{const p=x.pd&&x.pd[id];if(!p||!x.date)return p||x.date||'';if(!dates.has(x)||(x===lr&&p>=lv))return p;
+    const sp=dateSpan(x);return p>=sh(sp.a,-1)&&p<=sh(sp.b,1)?p:x.date}}
+/* 所有照片：回忆里的 + 约会里的 + 只放在回忆录里的。同一张在几处出现，算最早那天 */
+const rawPhotos=()=>{
+  const at=new Map(),o=[],dayOf=dayPicker(),cap=x=>x.title?cleanTitle(x.title):'';
+  const add=(id,day,cp,c)=>{const q=at.get(id);if(q){if(day&&(!q.day||day<q.day)){q.day=day;if(cp)q.cap=cp}return}const p={id,day:day||'',cap:cp||'',c:c||0};at.set(id,p);o.push(p)};
+  for(const x of S.dates.concat(S.mem))for(const id of x.photos||[])add(id,dayOf(x,id),cap(x),x.created);
+  for(const c of (S.story&&S.story.chapters)||[]){const m=/(\d{4})[.\-\/年](\d{1,2})[.\-\/月](\d{1,2})/.exec(c.from||c.date||''),d=m?m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]):'';for(const id of c.imgs||[])if(!at.has(id))add(id,d,c.title,0)}
   return o};
-const allPhotos=()=>{const raw=rawPhotos(),ok=new Set(uniq(raw.map(p=>p.id)));return raw.filter(p=>ok.has(p.id))};
+/* 完全一样的几张只出一张，日期也取最早那天：重复的多半是后来又存了一遍 */
+const allPhotos=()=>{const raw=rawPhotos(),ok=new Set(uniq(raw.map(p=>p.id))),first=new Map();
+  for(const p of raw){const c=DUP.m[p.id]||p.id,q=first.get(c);if(p.day&&(!q||p.day<q.day))first.set(c,p)}
+  return raw.filter(p=>ok.has(p.id)).map(p=>{const q=first.get(DUP.m[p.id]||p.id);return q&&q!==p?Object.assign({},p,{day:q.day,cap:q.cap||p.cap}):p})};
 const slides=()=>allPhotos().sort((a,b)=>a.day.localeCompare(b.day)||a.c-b.c).map(p=>({id:p.id,cap:p.cap,date:fmtDate(p.day)}));
 function typeText(el,text,ms,done){let i=0;const t=setInterval(()=>{i+=2;el.textContent=text.slice(0,i);if(i>=text.length){clearInterval(t);done&&done()}},ms);return t}
 function countUp(el,to,ms){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e).toLocaleString('en-US');if(k<1&&el.isConnected)requestAnimationFrame(f)})(t0)}

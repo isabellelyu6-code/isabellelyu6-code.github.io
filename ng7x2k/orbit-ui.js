@@ -427,7 +427,7 @@ function noPhotoDates(){
 /* 住在一起的那条记录：标题写了「同居」的优先，改了标题也能靠「住在一起的第一天」找到 */
 function liveRec(){const lv=liveStart(),t=x=>/同居/.test(x.title||'');return S.dates.find(x=>x.date===lv&&t(x))||sortDates().find(t)||(lv&&S.dates.find(x=>x.date===lv))||null}
 /* ---- bulk import: read the real shot time (EXIF), put each photo into the matching date; hundreds at once ---- */
-async function shotDay(file){
+async function shotDay(file,strict){
   try{
     const buf=await file.slice(0,262144).arrayBuffer(),v=new DataView(buf);
     if(v.getUint16(0)===0xFFD8){
@@ -449,7 +449,7 @@ async function shotDay(file){
       }
     }
   }catch(e){}
-  return ymd(new Date(file.lastModified||Date.now()));
+  return strict?'':ymd(new Date(file.lastModified||Date.now()));
 }
 const fileKey=f=>f.name+'|'+f.size;
 function bulkImport(){
@@ -464,7 +464,7 @@ function bulkImport(){
     if(skipped){
       const recOf=new Map();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach((k,i)=>recOf.set(k,[x,i])));
       const dirty=new Set();let n=0;
-      for(const f of all){if(seen.has(fileKey(f))){const r=recOf.get(fileKey(f));if(r){const[x,i]=r,id=(x.photos||[])[i];if(id&&(x.photos||[]).length===(x.srcs||[]).length&&!(x.pd&&x.pd[id])){x.pd=x.pd||{};x.pd[id]=await shotDay(f);dirty.add(x);filled++}}}if(++n%20===0)dlg.setProgress(Math.round(n/all.length*20))}
+      for(const f of all){if(seen.has(fileKey(f))){const r=recOf.get(fileKey(f));if(r){const[x,i]=r,id=(x.photos||[])[i];if(id&&(x.photos||[]).length===(x.srcs||[]).length&&!(x.pd&&x.pd[id])){const sd=await shotDay(f,true);if(sd){x.pd=x.pd||{};x.pd[id]=sd;dirty.add(x);filled++}}}}if(++n%20===0)dlg.setProgress(Math.round(n/all.length*20))}
       for(const x of dirty)await Store.put(S.dates.includes(x)?'date':'mem',x);
     }
     if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了（删掉的可以在最近删除里放回来）');return}
