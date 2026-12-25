@@ -174,10 +174,16 @@ function openDateShow(o){
   play();
 }
 
-/* remove exact duplicates (same date + title); keeps the one with photos/text, else the oldest */
+/* 同一天同一个标题记了两次的：留内容最多的那条，照片都并过去 */
+function dupGroups(){const g={};S.dates.forEach(d=>{const k=d.date+'|'+(d.title||'').trim();(g[k]=g[k]||[]).push(d)});
+  const w=x=>(x.photos||[]).length+(x.text?1:0)+(x.place?1:0);return Object.values(g).filter(a=>a.length>1).map(a=>a.sort((x,y)=>w(y)-w(x)||(x.created||0)-(y.created||0)))}
+const dupDates=()=>dupGroups().flatMap(a=>a.slice(1));
 function dedupeDates(){
-  const g={};S.dates.forEach(d=>{(g[d.date+'|'+(d.title||'')]=g[d.date+'|'+(d.title||'')]||[]).push(d)});
-  const rm=[];Object.values(g).forEach(a=>{if(a.length<2)return;a.sort((x,y)=>((y.photos||[]).length+(y.text?1:0)+(y.place?1:0))-((x.photos||[]).length+(x.text?1:0)+(x.place?1:0))||(x.created||0)-(y.created||0));rm.push(...a.slice(1))});
-  if(!rm.length){toast('没有重复的');return}
-  confirmDel('删除 '+rm.length+' 条重复记录？（相同日期和标题只保留一条）',async()=>{for(const d of rm)await Store.del('date',d.id).catch(()=>{});const ids=new Set(rm.map(d=>d.id));S.dates=S.dates.filter(d=>!ids.has(d.id));render();toast('已清理 '+rm.length+' 条')});
+  const gs=dupGroups(),n=dupDates().length;if(!n){toast('没有重复的');return}
+  confirmDel('有 '+n+' 条是重复记的，合成一条？照片和文字都会并到留下的那条。',async()=>{
+    try{await allowSave();for(const [k,...r] of gs){const o=JSON.parse(JSON.stringify(k));o.pd=o.pd||{};o.photos=o.photos||[];const even=(o.srcs||[]).length===o.photos.length;if(even)o.srcs=o.srcs||[];
+      for(const x of r){const ex=(x.srcs||[]).length===(x.photos||[]).length;(x.photos||[]).forEach((id,i)=>{if(o.photos.includes(id))return;o.photos.push(id);if(even)o.srcs.push(ex?x.srcs[i]:'');if(x.pd&&x.pd[id])o.pd[id]=x.pd[id]});
+        if(x.text&&!(o.text||'').includes(x.text))o.text=[o.text,x.text].filter(Boolean).join('\n');if(!o.place)o.place=x.place||''}
+      await Store.put('date',o);S.dates[S.dates.indexOf(k)]=o;for(const x of r){await Store.del('date',x.id);S.dates=S.dates.filter(d=>d.id!==x.id)}}
+      render();toast('合好了')}catch(e){render();toast('没弄完：'+(e.message||e))}});
 }

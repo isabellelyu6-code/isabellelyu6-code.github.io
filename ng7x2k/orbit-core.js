@@ -2,7 +2,7 @@
 /* 纯享/编辑模式：每次打开都默认纯享；切到编辑只在这一次打开期间有效，关掉 App 再开又是纯享 */
 const VIEW=(()=>{try{const q=new URLSearchParams(location.search).get('mode');if(q==='edit')sessionStorage.setItem('orbit-edit','1');else if(q==='view')sessionStorage.removeItem('orbit-edit');localStorage.removeItem('orbit-mode');return sessionStorage.getItem('orbit-edit')!=='1'}catch(e){return true}})();
 document.documentElement.classList.toggle('view-mode',VIEW);
-function setMode(m){try{if(m==='edit')sessionStorage.setItem('orbit-edit','1');else sessionStorage.removeItem('orbit-edit')}catch(e){}location.href=location.pathname+'?mode='+m}
+function setMode(m){try{if(S.view)sessionStorage.setItem('orbit-tab',S.view);if(m==='edit')sessionStorage.setItem('orbit-edit','1');else sessionStorage.removeItem('orbit-edit')}catch(e){}location.href=location.pathname+'?mode='+m}
 /* core: config, helpers, crypto, cloud store, login, data. No UI code here except through hooks (UI.*). */
 const SUPABASE_URL='https://naedsprhisphrqmduaap.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hZWRzcHJoaXNwaHJxbWR1YWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzgwMTYsImV4cCI6MjExMTExNDAxNn0.BrNZN9tHjJNo58ppGJoTaxKv_sqzEzA2wu4sxJ6iJ5o';
@@ -51,6 +51,16 @@ const Cache={
   async replace(kind,rows){try{const d=await this.db();await new Promise((ok,no)=>{const t=d.transaction('rows','readwrite'),st=t.objectStore('rows');const q=st.index('kind').getAllKeys(kind);q.onsuccess=()=>{for(const k of q.result)st.delete(k);for(const r of rows)st.put({k:kind+'|'+r.id,kind,id:r.id,iv:r.iv,ct:r.ct,updated_at:r.updated_at||''})};t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}catch(e){}}
 };
 const isOff=()=>navigator.onLine===false;
+const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('网络太慢')),ms))]);
+/* 登录还在不在：'ok' 在；'net' 连不上，不知道；'out' 真的没登录 */
+async function whoami(){
+  if(isOff()||!sb)return 'net';
+  try{const r=await within(sb.auth.getSession(),7000),u=r.data&&r.data.session&&r.data.session.user;
+    if(u&&u.email&&u.email.toLowerCase()===ACCOUNT_EMAIL.toLowerCase())return 'ok';
+    if(r.error&&!/refresh.?token|invalid|not.?found/i.test((r.error.code||'')+(r.error.message||'')))return 'net';
+    return 'out'}catch(e){return 'net'}
+}
+let linking=null; // 正在后台连云端
 const NEED_NET='现在没有网络，暂时不能保存';
 
 /* ---------- cloud store: one encrypted row per record ---------- */
@@ -64,19 +74,20 @@ const T=()=>sb.from('records');
 const chk=r=>{if(r.error)throw r.error;return r.data};
 async function allowSave(){
  if(VIEW)throw Error('纯享模式下不能修改，到设置里切换成编辑模式');
- if(isOff()||!sb||Store.offline||Store.bad||!Store.ready)throw Error('当前只读，联网同步成功后再保存');
+ if(linking)await linking;
+ if(isOff()||!sb||Store.offline||Store.bad||!Store.ready)throw Error('现在没网，只能看，连上网再改');
  const session=(await sb.auth.getSession()).data.session;
  if(!session||session.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙');
 }
 const Store={ready:false,
   own:new Map(),mark(k,id){this.own.set(k+'|'+id,Date.now())},mine(k,id){const t=this.own.get(k+'|'+id);return !!t&&Date.now()-t<20000},
   async list(kind){
-    let rows=[],local=isOff()||!sb;
+    let rows=[],local=isOff()||!sb||Store.local;
     if(!local){
       try{
         let total;
         do{
-          const q=await T().select('id,iv,ct,updated_at',{count:'exact'}).eq('kind',kind).order('id').range(rows.length,rows.length+99);
+          const q=await within(T().select('id,iv,ct,updated_at',{count:'exact'}).eq('kind',kind).order('id').range(rows.length,rows.length+99),15000);
           const page=chk(q);
           if(!Number.isInteger(q.count)||(total!=null&&total!==q.count)||(!page.length&&rows.length<q.count))throw Error('同步中断');
           total=q.count;rows.push(...page);
@@ -106,7 +117,7 @@ const Store={ready:false,
   async getStr(kind,id){
     const fixed=kind==='th'||kind==='ph';
     if(fixed||isOff()){const c=await Cache.get(kind,id);if(c)return TD.decode(await open_(KEY,c))}
-    if(isOff())return null;
+    if(isOff()||!sb)return null;
     let rows;try{rows=chk(await T().select('iv,ct,updated_at').eq('kind',kind).eq('id',id))}catch(e){const c=await Cache.get(kind,id);if(c)return TD.decode(await open_(KEY,c));throw e}
     if(!rows.length)return null;Cache.put(kind,id,rows[0]);return TD.decode(await open_(KEY,rows[0]))},
   /* 为离线准备：把所有照片（缩略图和大图）下载到本机 */
@@ -156,7 +167,7 @@ let pendingRead=null;
 let CSIG='';
 async function cloudSig(){
   if(isOff()||!sb)return '';
-  try{const out=[];for(;;){const p=chk(await T().select('kind,id,updated_at').in('kind',Object.keys(LIVE)).order('kind').order('id').range(out.length,out.length+999));out.push(...p);if(p.length<1000)break}
+  try{const out=[];for(;;){const p=chk(await within(T().select('kind,id,updated_at').in('kind',Object.keys(LIVE)).order('kind').order('id').range(out.length,out.length+999),10000));out.push(...p);if(p.length<1000)break}
     return out.length?out.map(r=>r.kind+'|'+r.id+'|'+r.updated_at).join('\n'):''}catch(e){return ''}
 }
 async function syncIfChanged(){if(Store.ready&&!Store.offline&&CSIG&&await cloudSig()===CSIG)return false;return loadAll()}
@@ -165,9 +176,11 @@ function loadAll(){
   return pendingRead
 }
 async function readSnapshot(){
-  const sig0=await cloudSig();CSIG='';
+  const who=await whoami();
+  if(who==='out')throw Object.assign(Error('请重新登录小宇宙'),{out:true});
+  const sig0=who==='ok'?await cloudSig():'';CSIG='';
   try{
-    Store.bad=0;Store.offline=false; if(!isOff()&&sb){const sess=(await sb.auth.getSession()).data.session;if(sess?.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙')}
+    Store.bad=0;Store.local=who!=='ok';Store.offline=Store.local;
     const[c,m,l,st,dt,home]=await Promise.all([Store.list('cfg'),Store.list('mem'),Store.list('letter'),Store.list('story'),Store.list('date'),Store.list('home')]);
     const cfg=c.find(x=>x.id==='main');if(!cfg)throw Error('无法读取原设置，保留旧副本');S.home=home;Store.ready=true;if(cfg){S.cfg=Object.assign(DEFAULT_CFG(),cfg)}
     if(!(S.cfg.specials||[]).length)S.cfg.specials=DEFAULT_SPECIALS.map(x=>({...x}));
@@ -211,10 +224,41 @@ async function enter(key){
     document.documentElement.classList.remove('needs-login');
   }
   UI.enter();
-  try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)syncIfChanged().then(ch=>{if(ch)UI.render()}).catch(()=>toast("同步中断，已保留当前内容"))});
-  window.addEventListener('online',()=>{if(KEY){loadAll().then(ch=>{if(ch)UI.render();toast('网络回来了')}).catch(()=>toast('请重新登录后同步'))}});
-  if(Store.offline)setTimeout(()=>toast('离线模式：可以看，暂时不能保存'),900);
+  listen();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)syncIfChanged().then(ch=>{if(ch)UI.render()}).catch(()=>{})});
+  window.addEventListener('online',()=>{if(KEY)link(true)});
+}
+let heard=false;
+function listen(){if(heard||!sb)return;heard=true;try{sb.channel('us-live').on('postgres_changes',{event:'*',schema:'public',table:'records'},onLive).subscribe()}catch(e){heard=false}}
+/* 后台连云端：连上了就同步，连不上就继续看手机里存的 */
+function link(back){
+  if(linking)return linking;
+  linking=(async()=>{
+    try{
+      if(!sb&&!isOff())sb=await within(loadSupabase(),12000);
+      const was=Store.offline,ch=await loadAll();
+      if(ch)UI.render();
+      if(!Store.offline){listen();if(back&&was)toast('网络回来了');keepThumbs()}
+      else if(!back)toast('没连上网，先看手机里存的');
+    }catch(e){
+      if(e&&e.out){KEY=null;document.documentElement.classList.add('needs-login');app.loginScreen.open('#lock',false);$('#lockMsg').textContent='登录过期了，再输一次密码'}
+      else{Store.offline=true;if(!back)toast('没连上网，先看手机里存的')}
+    }finally{linking=null}
+  })();
+  return linking;
+}
+/* 小图自动存到手机里，没网也能翻照片（大图要自己点「没网也能看」） */
+let thumbing=false;
+async function keepThumbs(){
+  if(thumbing||isOff()||!sb||Store.offline)return;thumbing=true;
+  try{await new Promise(r=>setTimeout(r,6000));const have=await Cache.keys('th'),need=photoIds().filter(i=>!have.has(i));
+    for(let i=0;i<need.length&&!isOff();i+=8){const rows=chk(await within(T().select('id,iv,ct,updated_at').eq('kind','th').in('id',need.slice(i,i+8)),20000));for(const r of rows)await Cache.put('th',r.id,r);await new Promise(r=>setTimeout(r,150))}
+  }catch(e){}thumbing=false;
+}
+function photoIds(){
+  const ids=new Set();[].concat(S.mem,S.dates).forEach(x=>(x.photos||[]).forEach(i=>ids.add(i)));
+  ((S.story&&S.story.chapters)||[]).forEach(c=>(c.imgs||[]).forEach(i=>ids.add(i)));
+  for(const a of [...S.home,...S.letters])if(a.photo)ids.add(a.photo);return [...ids];
 }
 async function boot(){
   const html=document.documentElement;
@@ -233,20 +277,23 @@ async function boot(){
   }
 }
 async function restoreDevice(){
-  const msg=$('#lockMsg');
-  try{sb=await loadSupabase()}catch(e){if(!isOff()){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}}
-  const sess=(!isOff()&&sb)?(await sb.auth.getSession()).data.session:null;
-  if((sess&&sess.user.email?.toLowerCase()===ACCOUNT_EMAIL.toLowerCase())||isOff()){const k=await Dev.load();if(k){try{await enter(k);return}catch(e){KEY=null}}}
-
+  const msg=$('#lockMsg'),k=await Dev.load();
+  /* 这台设备存过内容：先直接打开，不等网络 */
+  if(k&&await Cache.get('cfg','main')){
+    try{sb=null;await enter(k);link(false);return}catch(e){KEY=null}
+  }
+  try{sb=await within(loadSupabase(),12000)}catch(e){if(!isOff()){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}}
+  if(k&&await whoami()!=='out'){try{await enter(k);keepThumbs();return}catch(e){KEY=null}}
 }
 function bindLogin(){
   $('#lockForm').addEventListener('submit',async ev=>{
     ev.preventDefault();const pw=$('#pw').value,msg=$('#lockMsg'),go=$('#go');if(!pw)return;
-    if(!sb&&!isOff()){msg.textContent='还没连上云端，请稍后再试';return}
     go.disabled=true;msg.textContent='正在解锁…';
     try{
       let raw,rec;
-      if(isOff()){const c=await Cache.get('sys','account');if(!c)throw new Error('没有网络，而且这台设备还没离线保存过，请先联网登录一次');rec=[c]}
+      if(!sb&&!isOff()){try{sb=await within(loadSupabase(),12000)}catch(e){}}
+      const nonet=isOff()||!sb;
+      if(nonet){const c=await Cache.get('sys','account');if(!c)throw new Error('没有网络，而且这台设备还没离线保存过，请先联网登录一次');rec=[c]}
       else{
       const r=await sb.auth.signInWithPassword({email:ACCOUNT_EMAIL,password:pw});
       if(r.error)throw new Error(/invalid/i.test(r.error.message)?'密码不对哦':/confirm/i.test(r.error.message)?'账号还没确认，请回到 Supabase 后台确认':'登录失败：'+r.error.message);
@@ -257,7 +304,7 @@ function bindLogin(){
       }else{
         throw Error('未找到原有加密信息，已停止，未创建新密钥')
       }
-      const key=await importKey(raw);if(!isOff())await Cache.put('sys','account',rec[0]);if($('#rem').checked)await Dev.save(key);else await Dev.clear();
+      const key=await importKey(raw);if(!nonet)await Cache.put('sys','account',rec[0]);if($('#rem').checked)await Dev.save(key);else await Dev.clear();
       $('#pw').value='';msg.textContent='';await enter(key);
     }catch(e){msg.textContent=e.message||'出错了，再试一次'}
     finally{go.disabled=false}
