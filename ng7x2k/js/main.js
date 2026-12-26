@@ -49,3 +49,6 @@ window.setBar=c=>{const v=c||'';document.documentElement.style.backgroundColor=v
 /* iPhone 上要有这一句，按下去的反馈才会立刻出现 */
 document.addEventListener('touchstart',()=>{},{passive:true});
 setTimeout(()=>$('#app').classList.remove('boot'),1500);
+
+/* 从后台切回来也马上看一眼是不是到生日了 */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)setTimeout(()=>checkSpecial(false),500)});

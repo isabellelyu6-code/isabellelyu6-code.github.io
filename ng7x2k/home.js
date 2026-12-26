@@ -15,8 +15,9 @@ const Nest=(()=>{
  const select=(values,v)=>h('select',{},values.map(([key,t])=>h('option',{value:key,selected:String(key)===String(v)},t)));
  const root=()=>$('#nest');
  let panel=null;
+ const NAMES={main:'更多功能',room:'纸条',ask:'问答',wish:'愿望',caps:'时间胶囊',opened:'时间胶囊',year:'这一年',tools:'最近删除'};
  function open(dest='main'){
-   if(!root())panel=popup({title:'更多功能',left:h('a',{class:'link popup-close',href:'#'},'关闭'),body:h('div',{id:'nest',class:'nest'})});
+   if(!root())panel=popup({title:NAMES[dest]||'更多功能',left:h('a',{class:'link popup-close',href:'#'},'关闭'),body:h('div',{id:'nest',class:'nest'})});
    go(dest);
  }
  function leave(fn){if(panel){panel.close();panel=null;setTimeout(fn,380)}else fn()}
@@ -65,7 +66,7 @@ const Nest=(()=>{
   });
   const send=async(t,d=today())=>{if(!t.trim())return;await put('note',{text:t.trim(),day:d});draw();toast(d===today()?'贴好了':'明天再打开')};
   const hugged=i=>get('hug-'+today()+'-'+i);
-  return [title('冰箱上的纸条'),seat(),board,text,btn('贴上去',()=>send(text.value),true),btn('明早再看',()=>send(text.value,shift(1))),btn('想你了',()=>send('突然很想你。')),
+  return [seat(),board,text,btn('贴上去',()=>send(text.value),true),btn('明早再看',()=>send(text.value,shift(1))),btn('想你了',()=>send('突然很想你。')),
   paper(title('今天的心情'),[0,1].map(i=>p(nameOf(i)+' · '+(get('mood-'+today()+'-'+i)?.text||'还没记录'))),
   ['开心','平静','有点累','想抱抱'].map(t=>btn(t,async()=>{await put('mood',{text:t,day:today()},'mood-'+today()+'-'+m);draw()})),
   hugged(0)&&hugged(1)?[pair(),p('今天的拥抱已送达')]:btn(hugged(m)?'已经伸出手啦':'给你一个抱抱',async e=>{await put('hug',{day:today()},'hug-'+today()+'-'+m);buddyBurst(e.clientX,e.clientY,5);draw()})),
@@ -85,7 +86,7 @@ const Nest=(()=>{
 
  function wish(){
   const text=field('想一起完成的事'),when=field('期待日期','','date'),desc=memo('为什么想做这件事？'),photo=choosePhoto();
-  return [title('等我们一起去'),seat(),text,when,desc,photo.box,btn('写下愿望',async()=>{if(!text.value.trim())return toast('请写下愿望');await put('wish',{text:text.value,day:when.value,desc:desc.value,photo:photo.menu.value});draw()},true),
+  return [seat(),text,small('想在哪天之前（可以不填）'),when,desc,photo.box,btn('写下愿望',async()=>{if(!text.value.trim())return toast('请写下愿望');await put('wish',{text:text.value,day:when.value,desc:desc.value,photo:photo.menu.value});draw()},true),
   ...all('wish').map(x=>paper(small(nameOf(x.who)+' · '+(x.day||'有一天')),title(x.text),p(x.desc),x.photo?picture(x.photo):null,x.done?p('已实现 · '+x.done):btn('今天实现了',async()=>{
    const id='wish-'+x.id,rec={id,date:today(),title:x.text,text:'当时的愿望\n'+x.desc,photos:x.photo?[x.photo]:[],created:Date.now()};
    if(!S.mem.some(m=>m.id===id)){await Store.put('mem',rec);S.mem.push(rec)}
@@ -94,7 +95,7 @@ const Nest=(()=>{
  }
  function caps(){
   const text=field('写给未来的哪一天？'),day=field('开启日期',shift(365),'date'),body=memo('到那时候 我们在哪呢'),pic=choosePhoto();
-  return [title('留给未来的信'),seat(),p('到了那天才能拆开看。'),text,day,body,pic.box,btn('封入胶囊',async()=>{
+  return [seat(),p('到了那天才能拆开看。'),text,day,body,pic.box,btn('封入胶囊',async()=>{
     if(!body.value.trim()||!day.value||day.value<=today())return toast('请填好正文和未来的日期');
     await put('caps',{text:text.value||'写给未来的我们',day:day.value,body:body.value,photo:pic.menu.value});draw()},true),
   ...all('caps').map(x=>{
@@ -124,9 +125,9 @@ const Nest=(()=>{
  const screens={main:front,room,ask,wish,caps,opened,year,tools:toolsPage};
  function draw(){
    const r=root();if(!r||!KEY)return;
-   const parent=page==='opened'?'caps':'main';
+   const tt=r.closest('.popup')?.querySelector('.navbar .title');if(tt)tt.textContent=NAMES[page];
    const content=screens[page]();
-   r.replaceChildren(...[page==='main'?null:btn('‹ 返回',()=>go(parent)),...content.flat(3)].filter(x=>x&&x.nodeType));
+   r.replaceChildren(...[page==='opened'?btn('‹ 返回',()=>go('caps')):null,...content.flat(3)].filter(x=>x&&x.nodeType));
  }
  function refresh(){if(!root())return;
   if(page==='main'||!root()?.childNodes.length)draw();

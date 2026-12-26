@@ -4,14 +4,25 @@ function prep(s,preview){
   const oy=preview&&s.md<tmd?yr+1:yr;
   return Object.assign({},s,{age:oy-(+s.year||oy),occ:oy+'-'+s.md,preview:!!preview});
 }
-function specialToday(){const d=new Date(),md=pad(d.getMonth()+1)+'-'+pad(d.getDate());const s=(S.cfg.specials||[]).find(x=>x.md===md);return s?prep(s,false):null}
+/* 提前几天开始自动弹出：没设过的话，第二个人提前一天，第一个人当天 */
+const leadOf=s=>Number.isInteger(s.lead)?s.lead:Number(s.who)===1?1:0;
+function specialToday(){
+  const t=dayNum(todayStr());let best=null;
+  for(const x of S.cfg.specials||[]){if(!/^\d\d-\d\d$/.test(x.md||''))continue;const p=prep(x,true),n=dayNum(p.occ)-t;if(n>=0&&n<=leadOf(x)&&(!best||n<best.n))best={n,p}}
+  return best?Object.assign(best.p,{preview:false,ahead:best.n}):null}
 const specialTitle=s=>nameOf(s.who)+' 的 '+s.age+' 岁生日快乐';
+/* 打开就弹出来，看到最后一页才算看过；生日当天会再弹一次。编辑模式不弹，不打扰改东西 */
 let shownFor='';
+const bdKey=sp=>sp.occ+'|'+todayStr();
+const bdSeen=sp=>{try{return localStorage.getItem('orbit-bd-seen')===bdKey(sp)}catch(e){return false}};
+const bdDone=sp=>{if(!sp.preview)try{localStorage.setItem('orbit-bd-seen',bdKey(sp))}catch(e){}};
+const bdBusy=()=>!!document.querySelector('.popup.modal-in,.sheet-modal.modal-in,.dialog.modal-in,.us-viewer,.cpv,.pp,.lv-read,.photo-reverse')||['#bday','#story','#dshow','#show'].some(k=>!$(k).hidden);
 function checkSpecial(initial){
   const sp=specialToday();const changed=(sp?sp.occ:'')!==(S.bday?S.bday.occ:'');S.bday=sp;
   const m=/^#birthday(\d)?$/.exec(location.hash);
   if(m&&initial){history.replaceState(null,'',location.pathname+location.search);UI.render();return openBirthdayEditor((+m[1]||1)-1,false)}
-  if(sp&&shownFor!==sp.occ){shownFor=sp.occ;UI.render();showBirthday(sp)}
+  if(sp&&!VIEW)shownFor=bdKey(sp);
+  if(sp&&shownFor!==bdKey(sp)&&!bdSeen(sp)&&!bdBusy()){shownFor=bdKey(sp);UI.render();showBirthday(sp)}
   else if(initial||changed)UI.render();
 }
 let bdFx=null,bdTimers=[],bdRaf=0;
@@ -156,6 +167,7 @@ function unbox(read=false,end=false){
     }
     function finale(){
       if(stageName==='encore')return;
+      bdDone(sp);
       if(scene.isConnected)burst();
       const story=S.story?.chapters?.length;
       function leave(fn){window.bdBack=null;closeBirthday();fn()}

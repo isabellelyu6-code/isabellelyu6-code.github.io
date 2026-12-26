@@ -150,3 +150,29 @@ html:has(.popup.modal-in,.sheet-modal.modal-in,.dialog.modal-in) .bt{opacity:0;p
 #story .x,#dshow .x,#show .x,.bdclose{transition:transform .2s var(--out),opacity .2s}#story .x:active,#dshow .x:active,#show .x:active,.bdclose:active{transform:scale(.86)}
 /* 展开的过程里，后面的页面保持原样 */
 html:has(body.opening),body.opening{background:var(--page)!important}
+
+/* ---- 生日编辑页 ---- */
+.bde .bde-tabs{padding:0;flex-wrap:nowrap;gap:10px;overflow:visible}
+.bde .bde-tabs a{flex:1;min-width:0;min-height:58px;justify-content:center;border:2px solid transparent;border-radius:18px;background:var(--card);box-shadow:var(--lift)}
+.bde .bde-tabs a.on{border-color:var(--rose);background:var(--card)}.bde .bde-tabs a.add{flex:0 0 96px;box-shadow:none;background:rgba(224,69,123,.08)}
+.bde .bde-card{border-radius:var(--r)}.bde .bde-pill{align-self:center;margin:-2px auto!important;background:none;padding:0}
+.bde-try{display:flex;gap:8px}.bde-try button{flex:1;min-width:0;height:44px;border:0;border-radius:99px;background:rgba(224,69,123,.1);color:var(--rose);font-size:15px;transition:transform .2s var(--out)}.bde-try button:first-child{flex:1.5;background:var(--rose);color:#fff}.bde-try button:active{transform:scale(.95)}
+.bde .cake-box{padding:16px 18px;border-radius:var(--r);background:var(--card);box-shadow:var(--lift);color:var(--ink)}
+.bde .cake-box:not(details){padding:6px 18px}
+.bde .cake-box:not(details) textarea,.bde .cake-box:not(details) input{border:0;background:none;padding:10px 0;margin:0;font-size:17px;border-radius:0}
+.bde details.cake-box{padding:0 18px}.bde details.cake-box[open]{padding-bottom:18px}
+.bde details summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0!important;list-style:none;font-size:16px;font-weight:500!important;color:var(--ink)!important}
+.bde details summary::-webkit-details-marker{display:none}.bde details summary:after{content:'';width:8px;height:8px;margin-right:4px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .22s var(--out)}.bde details[open] summary:after{transform:rotate(45deg)}
+.bde details[open]>:not(summary){animation:rise .28s var(--out)}
+.bde .sugar-field{color:var(--mute)}.bde .sugar-field textarea{border-color:var(--hair);border-radius:14px;padding:11px 13px;font-size:16px;color:var(--ink)}
+.bde .cake-mode{min-height:42px;border-radius:99px;background:rgba(224,69,123,.1);color:var(--rose);letter-spacing:0}
+/* ---- 小字按钮也要好点 ---- */
+.lv-sh-top a,.lv-meta a,#bd-letters a:not(.button){position:relative}
+.lv-sh-top a:after,#bd-letters a:not(.button):after{content:'';position:absolute;inset:-14px -18px}
+#story details summary{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.st-list li:not(:has(.item-media))+li:before{left:18px}
+.st-list li:not(:has(.item-media)) .st-sw .item-inner{padding-right:16px}
+.cd-i .cd-e{font-size:16px;color:var(--rose)}
+/* 回忆里的照片说明：压在照片底部，不再和边框挤在一起 */
+#story .leaf .film .mc.has b{height:auto}
+#story .leaf .film .mc.has .mc-n{inset:auto 7px 9px;padding:16px 7px 5px;border-radius:0 0 2px 2px;background:linear-gradient(transparent,rgba(32,10,26,.66));color:#fff;font-size:11.5px;line-height:1.35;white-space:nowrap;pointer-events:none}

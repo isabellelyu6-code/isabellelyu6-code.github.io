@@ -8,7 +8,7 @@ function openBirthdayEditor(start,fromSettings){
   const body=h('div',{class:'st-body bde'});
   const back=h('a',{class:'link',href:'#',onclick:tap(async()=>{await flush();p.close();if(fromSettings)setTimeout(()=>openSettings(),350)})},fromSettings?'‹ 设置':'关闭');
   const done=h('a',{class:'link',href:'#',onclick:tap(async()=>{await flush();checkSpecial(true);render();p.close()})},'完成');
-  const p=popup({title:'生日预览与编辑',right:done,left:back,cls:'st',body});
+  const p=popup({title:'生日',right:done,left:back,cls:'st',body});
   p.on('closed',()=>{flush();checkSpecial(true)});
   const CAND=['#ff8fb1','#ffd166','#7fd8ff','#b8f2a0'];
   const info=s=>{if(!okMd(s)||!s.year)return null;const pr=prep(s,true);return{age:pr.age,days:dayNum(pr.occ)-dayNum(todayStr()),occ:pr.occ}};
@@ -30,29 +30,26 @@ function openBirthdayEditor(start,fromSettings){
     const s=arr[sel];
     /* 预览卡片：和生日页开头长得一样 */
     const card=h('div',{class:'bde-card'}),days=h('div',{class:'bde-pill'});
-    const gmsg=h('div',{class:'bde-gift'});
-    const refresh=()=>{
+      const refresh=()=>{
       const i=info(s),age=i?i.age:null;
       card.replaceChildren(h('div',{class:'bde-t1'},okMd(s)?(+s.md.slice(0,2))+' 月 '+(+s.md.slice(3))+' 日':'生日'),h('div',{class:'bde-num'},age?String(age):'—'),h('div',{class:'bde-t2'},s.greeting||nameOf(s.who)+'，生日快乐'));
       days.textContent=i?(i.days===0?'就是今天':'还有 '+i.days+' 天 · '+i.occ.replace(/-/g,'.')):'填好生日，这里会显示倒计时';
-      gmsg.replaceChildren(h('small',{},'最后的惊喜'),h('span',{},s.gift||'（还没写，结尾就不会出现这一块）'));
-      gmsg.classList.toggle('empty',!s.gift);
     };
-    body.append(card,days,h('div',{class:'bde-prev'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(async()=>{if(!okMd(s)||!s.year){toast('先填好生日日期');return}await flush();window.bdBack=()=>openBirthdayEditor(sel,fromSettings);p.close();setTimeout(()=>showBirthday(prep(s,true)),350)})},h('i',{class:'f7-icons'},'play_circle'),'整页预览')));
+    body.append(card,days,h('div',{class:'bde-try'},[['整页',''],['蛋糕','cake'],['礼盒','play'],['结尾','end']].map(([t,j])=>h('button',{type:'button',onclick:()=>{if(!info(s))return toast('先填好生日日期');preview(prep(s,true),j||undefined)}},j?t:'从头试看'))));
 
     /* 基本信息 */
     const who=h('select',{onchange:e=>{s.who=+e.target.value;later();refresh();tabs.children[sel].firstChild.textContent=nameOf(s.who)}},[0,1].map(k=>h('option',{value:k,selected:s.who===k},nameOf(k))));
     const dt=h('input',{type:'date',value:okMd(s)&&s.year?String(s.year).padStart(4,'0')+'-'+s.md:'',onchange:e=>{const v=e.target.value;if(/^\d{4}-\d\d-\d\d$/.test(v)){s.year=+v.slice(0,4);s.md=v.slice(5);later();draw()}}});
-    body.append(h('div',{class:'st-h'},'是谁，哪天出生'),list(row('是谁',who,true),row('出生日期（包含年份）',dt)));
+    const dayOf=n=>{const i=info(s);if(!i)return '';const d=new Date(Date.parse(i.occ+'T00:00:00Z')-n*864e5);return '（'+(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日起）'};
+    const leadSel=h('select',{onchange:e=>{s.lead=+e.target.value;later()}},[...new Set([0,1,2,3,7,leadOf(s)])].sort((a,b)=>a-b).map(n=>h('option',{value:n,selected:leadOf(s)===n},(n?'提前 '+n+' 天':'生日当天')+dayOf(n))));
+    body.append(h('div',{class:'st-h'},'是谁，哪天出生'),list(row('是谁',who,true),row('出生日期（包含年份）',dt),row('什么时候自动弹出来',leadSel,true)),foot('从那天起，打开网站就直接跳出生日页，看到最后一页才算看过。生日当天会再跳一次。编辑模式下不会跳。'));
 
 
     const btn=(label,onclick)=>h('button',{type:'button',class:'cake-mode',onclick},label);
-    const peek=jump=>{if(!info(s))return toast('请先填写生日');preview(prep(s,true),jump)};
     const field=(obj,key,label,placeholder,n=1)=>h('label',{class:'sugar-field'},label,h('textarea',{'aria-label':label,rows:n,maxlength:n>1?1500:48,placeholder,oninput:e=>{obj[key]=e.target.value;later();if(key==='greeting')refresh()}},obj[key]||''));
     const group=(name,...kids)=>h('details',{class:'cake-box sugar'},h('summary',{},name),...kids);
-    body.append(h('div',{class:'sugar-bar'},btn('试看蛋糕',()=>peek('cake')),btn('试看礼盒',()=>peek('play')),btn('试看结尾',()=>peek('end'))),
-      foot('修改后自动保存。生日当天自动播放，平时点预览才会播放。'),
-      group('01　生日祝福与蛋糕',field(s,'greeting','祝福标题',nameOf(s.who)+'，生日快乐'),field(s,'wishPrompt','许愿提示','按住蜡烛，许一个愿'),field(s,'wished','吹灭蜡烛后','愿望收到了。'),field(s,'boxTitle','礼盒标题','有份礼物给你')));
+    body.append(
+      group('祝福和蛋糕上的字',field(s,'greeting','祝福标题',nameOf(s.who)+'，生日快乐'),field(s,'wishPrompt','许愿提示','按住蜡烛，许一个愿'),field(s,'wished','吹灭蜡烛后','愿望收到了。'),field(s,'boxTitle','礼盒标题','有份礼物给你')));
     const cards=Array.isArray(s.cards)?s.cards:[],stack=h('div');
     function paint(){
       stack.replaceChildren(...cards.map((c,i)=>{
@@ -62,19 +59,19 @@ function openBirthdayEditor(start,fromSettings){
     }
     function saveCards(){s.cards=cards;later();paint()}
     paint();
-    body.append(group('02　礼盒里的惊喜卡片',stack,btn('＋ 添加卡片',()=>{cards.push({title:'',text:''});saveCards();stack.lastElementChild.querySelector('textarea').focus()})),
-      group('03　最后一页与回忆录',field(s,'finalTitle','结尾标题','礼物，其实是这里。'),field(s,'finalText','结尾正文','留空时自动计算在一起的天数并显示默认寄语',4),field(s,'bookTitle','双人票上的文字','我们的回忆录')));
+    body.append(group('礼盒里的惊喜卡片',stack,btn('＋ 添加卡片',()=>{cards.push({title:'',text:''});saveCards();stack.lastElementChild.querySelector('textarea').focus()})),
+      group('最后一页',field(s,'finalTitle','结尾标题','礼物，其实是这里。'),field(s,'finalText','结尾正文','留空时自动计算在一起的天数并显示默认寄语',4),field(s,'bookTitle','双人票上的文字','我们的回忆录')));
 
     const intro=h('textarea',{maxlength:48,placeholder:'这一页，是为你留的。',oninput:e=>{s.intro=e.target.value;later()}},s.intro||'');
     const note=h('textarea',{maxlength:5000,rows:6,placeholder:'在这里写给这个人的生日信…',oninput:e=>{s.birthdayNote=e.target.value;later()}},s.birthdayNote||'');
-    body.append(h('div',{class:'st-h'},'开场想对你说'),h('div',{class:'cake-box'},intro),h('button',{class:'cake-mode',onclick:()=>{if(!info(s))return toast('先填好生日日期');preview(prep(s,true),'play')}},'直接试玩礼盒'),h('div',{class:'st-h'},'信封里的生日信'));
+    body.append(h('div',{class:'st-h'},'开场想对你说'),h('div',{class:'cake-box'},intro),h('div',{class:'st-h'},'信封里的生日信'));
     const name=l=>(l.title||'一封信')+(l.openOn?' · '+fmtDate(l.openOn):''),sort=S.letters.slice().sort((a,b)=>(b.openOn||'').localeCompare(a.openOn||''));
     const tip=foot(''),say=()=>{const i=info(s),l=i&&birthdayLetter(prep(s,true));tip.textContent=l?'现在放的是「'+name(l)+'」'+(s.letterId?'，生日那天直接能看，和信箱里的打开日期没关系。':'。换了打开日期怕找不到，就在上面直接选它。'):'现在没有放信箱里的信，只会显示下面写的。'};
     const which=h('select',{onchange:e=>{s.letterId=e.target.value;later();say()}},[['','自动找'],...sort.map(l=>[l.id,name(l)]),['none','不放']].map(([v,t])=>h('option',{value:v,selected:(s.letterId||'')===v},t)));say();
     body.append(list(row('放哪封信',which,true)),tip,h('div',{class:'cake-box'},note),foot('这里也可以另外写几句，会和上面那封信放在一起。不写就只放信。'));
     /* 惊喜 */
     const gift=h('textarea',{maxlength:120,placeholder:'比如：礼物藏在背包夹层里',oninput:e=>{s.gift=e.target.value;later();refresh()}},s.gift||'');
-    body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),gmsg,foot('这段短留言会在礼物弹出后显示。'));
+    body.append(h('div',{class:'st-h'},'最后的惊喜'),list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},gift)))),foot('这段短留言会在礼物弹出后显示。'));
 
     body.append(h('div',{class:'list inset st-list st-out'},h('ul',{},h('li',{},h('a',{class:'item-link item-content st-item st-red',href:'#',onclick:tap(()=>confirmDel('确定删除这个生日吗？',async()=>{arr.splice(sel,1);later();sel=Math.max(0,sel-1);await flush();draw()}))},h('div',{class:'item-media'},h('i',{class:'f7-icons'},'trash')),h('div',{class:'item-inner'},h('div',{class:'item-title'},'删除这个生日')))))));
     body.append(birthdayRestore(draw));refresh();

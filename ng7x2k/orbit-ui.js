@@ -103,7 +103,7 @@ function renderTop(){
   (S.cfg.specials||[]).filter(x=>/^\d\d-\d\d$/.test(x.md||'')).forEach(x=>{const d=nextBday(x);chips.push({d,t:nameOf(x.who)+' 生日',e:'🎂',sp:x})});
   const nt=nextTrip();if(nt)chips.push({d:nt.d,t:'北欧',e:'✈️'});
   chips.sort((a,b)=>a.d-b.d);
-  const cd=chips.length&&h('div',{class:'cd'},...chips.map(c=>h('div',{class:'cd-i'+(c.d===0?' now':''),onclick:()=>{if(c.sp)showBirthday(prep(c.sp,c.d!==0))}},h('span',{class:'cd-e'},c.e),h('span',{class:'cd-t'},c.t),h('b',{},c.d===0?'今天':c.d+' 天'))));
+  const cd=chips.length&&h('div',{class:'cd'},...chips.map(c=>h('div',{class:'cd-i'+(c.d===0?' now':''),onclick:()=>{if(c.sp)showBirthday(S.bday&&S.bday.md===c.sp.md&&S.bday.who===c.sp.who?S.bday:prep(c.sp,c.d!==0))}},h('i',{class:'f7-icons cd-e'},c.sp?'gift':'airplane'),h('span',{class:'cd-t'},c.t),h('b',{},c.d===0?'今天':c.d+' 天'))));
   const bdc=bd&&h('div',{class:'us-bdcard',onclick:()=>showBirthday(bd)},h('span',{},'今天是 '+specialTitle(bd)),h('b',{},'打开 ›'));
   const pool=dailyPool();let note=null;
   if(pool.length){
@@ -320,8 +320,8 @@ function openSettings(first){
 function hideTitles(){
   const cnt=new Map();S.dates.forEach(x=>{const t=dateTitle(x);if(t&&(x.photos||[]).length)cnt.set(t,(cnt.get(t)||0)+1)});
   const hid=new Set([...cnt.keys()].filter(t=>lowTitle({title:t})));const rows=h('ul');
-  const draw=()=>rows.replaceChildren(...[...cnt].map(([t,n])=>{const on=hid.has(t);return h('li',{},h('a',{class:'item-link item-content',href:'#',onclick:tap(()=>{if(on)hid.delete(t);else hid.add(t);S.cfg.hideTitles=[...hid];saveCfg();render();draw()})},h('div',{class:'item-inner'},h('div',{class:'item-title'},t,h('div',{class:'item-footer'},n+' 次')),h('div',{class:'item-after'},on?'已隐藏':'显示'))))}));
-  draw();popup({title:'不想显示的标题',body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'有照片的约会，点一下就不再显示这个标题，只让照片说话。再点一下恢复。'),h('div',{class:'list inset st-list'},rows))});
+  const draw=()=>rows.replaceChildren(...[...cnt].map(([t,n])=>{const on=hid.has(t);const li=h('li',{class:on?'':'on'},h('a',{class:'item-content st-item st-sw',href:'#',role:'switch','aria-checked':String(!on),onclick:tap(()=>{const h1=hid.has(t);h1?hid.delete(t):hid.add(t);li.classList.toggle('on',h1);S.cfg.hideTitles=[...hid];saveCfg().catch(()=>toast('没存上'));render()})},h('div',{class:'item-inner'},h('div',{class:'item-title'},t,h('div',{class:'item-footer'},n+' 次')),h('i',{class:'sw'}))));return li}));
+  draw();popup({title:'不想显示的标题',left:h('a',{class:'link popup-close',href:'#'},'关闭'),body:h('div',{},h('div',{class:'block',style:'font-size:14px;opacity:.7'},'关掉的标题，在有照片的约会上就不显示，只让照片说话。'),h('div',{class:'list inset st-list'},rows))});
 }
 /* 导入信件：选一个 json 文件，里面每一封变成一个信封（已有的不会重复） */
 function importLetters(){

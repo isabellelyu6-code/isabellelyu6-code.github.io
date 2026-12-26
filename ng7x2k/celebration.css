@@ -12,7 +12,9 @@
 .bx-scene{width:min(100%,360px,54vh);aspect-ratio:1;position:relative;container-type:inline-size;isolation:isolate}
 .bx-scene button,.bx-fold{border:0;padding:0;cursor:pointer;background:none;color:inherit;font:inherit}
 .bx-scene button,.bx-scene button div{position:absolute;box-sizing:border-box}
-.bx-scene .bx-box{inset:51% 19% 3%;width:62%;height:46%;overflow:visible;filter:drop-shadow(0 5cqw 3cqw #77233b30)}
+.bx-scene .bx-box{inset:51% 19% 3%;width:62%;height:46%;overflow:visible}
+/* 影子单独画：苹果上用滤镜会把蝴蝶结切掉 */
+.bx-scene .bx-box:before{content:'';position:absolute;left:4%;right:4%;bottom:-7%;height:16%;border-radius:50%;background:radial-gradient(closest-side,rgba(119,35,59,.34),rgba(119,35,59,0))}
 .bx-back{inset:10% 0 64%;border-radius:50%;background:#772038}
 .bx-front,.bx-lid{background:linear-gradient(90deg,transparent 41%,#ffca76 41%,#ffe6ad 48%,#ec9e45 59%,transparent 59%),linear-gradient(110deg,#ff9eac,#ef637d 57%,#c03b5e);border-radius:2cqw;box-shadow:inset 1px 2px 2px #fff6,inset -3px -4px 6px #8e1a4230}
 .bx-front{inset:22% 0 0;transform:perspective(120cqw) rotateX(-7deg)}
