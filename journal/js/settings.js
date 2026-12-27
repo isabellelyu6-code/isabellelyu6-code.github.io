@@ -13,8 +13,8 @@ function renderSettings(){
   <p style="margin:8px 0 4px">大小</p><div class="chips wrapc">${[['s','小'],['m','中'],['l','大']].map(([k,n])=>`<button class="chip" data-fsz="${k}" aria-pressed="${((HUBST&&HUBST.size)||'m')===k}">${n}</button>`).join('')}</div>
   </div>
   <div class="stab" data-p="nb" ${S.stab==='nb'?'':'hidden'}>
-  <h3>分区</h3><div class="nblist">${(()=>{const c=nbCounts();return S.notebooks.map((n,i)=>`<div class="nbline" style="--c:${esc(n.color)}"><button class="nbm" data-nbedit="${esc(n.id)}"><span class="ico">${nbIco(n)}</span><span class="nm">${esc(n.name)}</span><em>${c[n.id]||0}</em></button><button class="ib" data-nbup="${esc(n.id)}" ${i?'':'disabled'} aria-label="上移">↑</button></div>`).join('')})()}</div>
-  <button class="btn line" data-act="newnb" style="margin-top:12px">+ 新建分区</button>
+  <h3>分区</h3><div class="nblist">${(()=>{const c=nbCounts();return nbTree().map(n=>`<div class="nbline${nbPar(n)?' kid':''}" style="--c:${esc(n.color)}"><button class="nbm" data-nbedit="${esc(n.id)}"><span class="ico">${nbIco(n)}</span><span class="nm">${esc(n.name)}</span><em>${c[n.id]||0}</em></button><button class="ib" data-nbup="${esc(n.id)}" ${nbSibs(n)[0]===n?'disabled':''} aria-label="上移">↑</button></div>`).join('')})()}</div>
+  <button class="btn line" data-act="newnb" style="margin-top:12px">+ 新建分区</button>${nbById('grp-travel')?'':'<button class="btn line" data-act="mktravel" style="margin:12px 0 0 8px">+ 旅游大分区</button>'}
   <h3>连续记录</h3>${missingHtml()}<p class="muted">从这天起算作连续。</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input type="date" id="sfFrom" value="${esc((S.settings.streakFill||{}).from||'')}" style="max-width:200px"><button class="btn line" data-act="sfsave">保存</button>${S.settings.streakFill?'<button class="btn line" data-act="sfclear">清除</button>':''}</div>
   </div>

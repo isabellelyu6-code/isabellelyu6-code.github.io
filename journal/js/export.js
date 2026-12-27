@@ -12,7 +12,7 @@ function mdHtml(src){const L=String(src||'').replace(/\r/g,'').split('\n');let o
 const mdPlain=s=>String(s||'').replace(/^#{1,3}\s+/gm,'').replace(/^\s*[-•·]\s+/gm,'· ').replace(/\*\*(.+?)\*\*/g,'$1').replace(/==(.+?)==/g,'$1');
 
 /* ---------- export the journal as a book: PDF (print) or Word (.docx) ---------- */
-function exportModal(){const nbOpts=S.notebooks.map(n=>`<option value="${esc(n.id)}" ${S.nb===n.id?'selected':''}>${esc(n.name)}</option>`).join('');
+function exportModal(){const nbOpts=nbTree().map(n=>`<option value="${esc(n.id)}" ${S.nb===n.id?'selected':''}>${nbPar(n)?'　':''}${esc(n.name)}</option>`).join('');
   const first=[...S.entries].sort((a,b)=>a.date.localeCompare(b.date))[0];
   modal(`<h3>导出日记</h3>
    <div class="field"><label>范围</label><div class="chips wrapc" id="exR"><button class="chip" data-r="all" aria-pressed="${S.nb==='all'}">全部</button><button class="chip" data-r="nb" aria-pressed="${S.nb!=='all'}">一个分区</button></div>
@@ -22,7 +22,7 @@ function exportModal(){const nbOpts=S.notebooks.map(n=>`<option value="${esc(n.i
    <p class="muted" id="exN" style="margin:8px 0 0"></p>
    <div class="row"><button class="btn line" data-a="no">取消</button><button class="btn line" data-a="docx">导出 Word</button><button class="btn pri" data-a="pdf">导出 PDF</button></div>`);
   let r=S.nb==='all'?'all':'nb';
-  const pick=()=>{const f=$('#exF').value||'0000',t=$('#exT').value||'9999',nb=$('#exNb').value;return S.entries.filter(e=>{const k=e.date.slice(0,10);return k>=f&&k<=t&&(r==='all'||inNb(e,nb))}).sort((a,b)=>a.date.localeCompare(b.date))};
+  const pick=()=>{const f=$('#exF').value||'0000',t=$('#exT').value||'9999',nb=$('#exNb').value;return S.entries.filter(e=>{const k=e.date.slice(0,10);return k>=f&&k<=t&&(r==='all'||inNbT(e,nb))}).sort((a,b)=>a.date.localeCompare(b.date))};
   const count=()=>{$('#exN').textContent=`共 ${pick().length} 篇`};count();
   $('#modalBox').oninput=count;$('#modalBox').onchange=count;
   $('#modalBox').onclick=async e=>{const c=e.target.closest('[data-r]');if(c){r=c.dataset.r;$('#exR').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===c));$('#exNb').hidden=r!=='nb';count();return}
@@ -177,7 +177,7 @@ async function tripSync1(){const acc=S.account;let tr=null;try{tr=await Store.ge
     await Store.put('meta',S.settings).catch(()=>{});for(const d of S.dupNb.keys())await Store.del('notebooks',d).catch(()=>{});S.dupNb.clear();S.mvNb.clear()}
   if(t&&(S.settings.nbAlias||{})[t.nb]){t.nb=S.settings.nbAlias[t.nb];ch=true}
   if(!t||!nbById(t.nb)){let nb=S.notebooks.find(x=>x.name===nm||x.name===(tr.name||''));
-    if(!nb){nb={id:'trip-'+tr.start,name:nm,icon:'plane',color:COLORS[S.notebooks.length%COLORS.length],created:Date.now(),order:S.notebooks.length};S.notebooks.push(nb);await Store.put('notebooks',nb).catch(()=>{});toast(`旅行开始啦：已建好「${nb.name}」分区`,4000)}
+    if(!nb){nb={id:'trip-'+tr.start,name:nm,icon:'plane',color:COLORS[S.notebooks.length%COLORS.length],created:Date.now(),order:S.notebooks.length,...(nbById('grp-travel')?{parent:'grp-travel'}:{})};S.notebooks.push(nb);await Store.put('notebooks',nb).catch(()=>{});toast(`旅行开始啦：已建好「${nb.name}」分区`,4000)}
     t=T[tr.start]={nb:nb.id,seen:[]};ch=true}
   const seen=new Set(t.seen);
   for(const e of S.entries){const k=e.date.slice(0,10);if(k<tr.start||k>to||seen.has(e.id))continue;seen.add(e.id);ch=true;if(!inNb(e,t.nb)){e.also=[...(e.also||[]),t.nb];await Store.put('entries',structuredClone(e),+e.updated||0).catch(()=>{});n++}}

@@ -3,6 +3,7 @@ document.addEventListener('click',async ev=>{
   if(ev.target.closest('#editor,#modal,#viewer,#auth'))return;
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.go){if(d.go==='journal')S.day=null;go(d.go)}
+  else if(d.nbfold){let L=nbFold();L=L.includes(d.nbfold)?L.filter(x=>x!==d.nbfold):[...L,d.nbfold];try{localStorage.setItem('lyra-nbfold',JSON.stringify(L))}catch(e){}if(L.includes(d.nbfold)&&nbKids(d.nbfold).some(k=>k.id===S.nb))S.nb=d.nbfold;render()}
   else if(d.nb){nav(()=>{S.nb=d.nb;S.day=null;if(S.view!=='journal')S.view='journal'});render();swap()}
   else if(d.calnb){S.nb=d.calnb;render()}
   else if(d.open){if(S.sel){S.sel.has(d.open)?S.sel.delete(d.open):S.sel.add(d.open);b.classList.toggle('picked',S.sel.has(d.open));renderSel();return}const e=S.entries.find(x=>x.id===d.open);if(e)openEditor(e)}
@@ -15,7 +16,7 @@ document.addEventListener('click',async ev=>{
   else if(d.nbcolor){const nb=nbById(d.nbcolor);nb.color=d.c;saveNb(nb);render()}
   else if(d.nbdel){delNotebook(d.nbdel)}
   else if(d.nbedit){const nb=nbById(d.nbedit);if(nb)nbEdit(nb)}
-  else if(d.nbup){const i=S.notebooks.findIndex(n=>n.id===d.nbup);if(i>0){[S.notebooks[i-1],S.notebooks[i]]=[S.notebooks[i],S.notebooks[i-1]];S.notebooks.forEach((n,j)=>{if(n.order!==j){n.order=j;saveNb(n)}});render()}}
+  else if(d.nbup)moveNb(nbById(d.nbup),-1)
   else if(d.stab){S.stab=d.stab;try{localStorage.setItem('lyra-jstab',S.stab)}catch(e){}document.querySelectorAll('[data-stab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.stab===S.stab));document.querySelectorAll('.stab').forEach(x=>x.hidden=x.dataset.p!==S.stab)}
   else if(d.jlay){S.settings.listLay=d.jlay;Store.put('meta',S.settings).catch(()=>{});vt(()=>render())}
   else if(d.bf||d.hfont||d.fsz){let st=null;try{st=await Store.get('hubMeta','settings')}catch(e){}st=st||{...(HUBST||{}),id:'settings'};if(d.bf)st.bodyFont=d.bf;if(d.hfont)st.headFont=d.hfont;if(d.fsz){st.size=d.fsz;st.zoom={s:92,m:100,l:110}[d.fsz]}let ok=true;try{await Store.put('hubMeta',st)}catch(e){ok=false}if(!ok){Object.assign(S.settings,{bodyFont:st.bodyFont,headFont:st.headFont,size:st.size});Store.put('meta',S.settings).catch(()=>{})}HUBST=st;applyHubTheme(st);render()}
@@ -26,7 +27,7 @@ document.addEventListener('click',async ev=>{
     if(a==='aiorg')return aiOrganize(S.entries.filter(e=>!e.ai).map(e=>e.id));
     if(a==='new')newEntry(false);else if(a==='new-prompt')newEntry(true);
     else if(a==='shuffle'){S.prompt=(S.prompt+1)%PROMPTS.length;render()}
-    else if(a==='newnb')newNotebook();
+    else if(a==='newnb')newNotebook();else if(a==='mktravel')nbGroupPick(null);
     else if(a==='asideoff'){toggleAside(false)}else if(a==='asideon'){toggleAside(true)}
     else if(a==='toggleempty'){try{localStorage.setItem('lyra-empty',localStorage.getItem('lyra-empty')==='1'?'0':'1')}catch(e){}render()}
     else if(a==='selmode'){S.sel=S.sel?null:new Set();render();renderSel()}

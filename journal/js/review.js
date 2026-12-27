@@ -147,7 +147,7 @@ function renderInsights(){
   const mc=Array(7).fill(0);ys.forEach(e=>{if(e.mood)mc[e.mood-1]++});const mmax=Math.max(1,...mc);
   const months=Array(12).fill(0);ys.forEach(e=>months[+e.date.slice(5,7)-1]++);const mx=Math.max(1,...months);
   const tags={};ys.forEach(e=>e.tags.forEach(t=>tags[t]=(tags[t]||0)+1));const top=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,20);
-  const nbc=S.notebooks.map(n=>[n,ys.filter(e=>inNb(e,n.id)).length]);const nmax=Math.max(1,...nbc.map(x=>x[1]));
+  const nbc=S.notebooks.filter(n=>!nbKids(n.id).length||S.entries.some(e=>inNb(e,n.id))).map(n=>[n,ys.filter(e=>inNb(e,n.id)).length]);const nmax=Math.max(1,...nbc.map(x=>x[1]));
   return banner()+`<section class="section"><h2 class="disp">回顾</h2><h3>${YL}数据</h3>
   <div class="chips"><button class="chip" data-year="all" aria-pressed="${ALL}">全部</button>${years.map(y=>`<button class="chip" data-year="${y}" aria-pressed="${y===S.year}">${y}</button>`).join('')}</div>
   <p class="muted" style="margin:8px 0 0;font-size:13px">${ALL?'所有年份加在一起':'这里只算 '+S.year+' 年的 '+ys.length+' 篇'}。一共 ${S.entries.length} 篇：${years.map(y=>`${y} 年 ${S.entries.filter(e=>+e.date.slice(0,4)===y).length}`).join(' · ')}</p>

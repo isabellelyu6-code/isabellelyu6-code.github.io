@@ -745,3 +745,14 @@ body:not(.light) .fp-tiles{filter:invert(1) hue-rotate(180deg) saturate(.55) bri
 .ed-wrap .ed-hl,.ed-wrap textarea.ed-text{text-spacing-trim:space-all;font-kerning:none;font-feature-settings:"palt" 0,"halt" 0,"chws" 0}
 /* keep consecutive full-width punctuation (。。。) evenly spaced everywhere */
 body,.card,.mdv,.ed-text{text-spacing-trim:space-all;font-kerning:none;font-feature-settings:"palt" 0,"halt" 0,"chws" 0}
+
+/* big partitions with small ones under them */
+.nbgr{position:relative}.rail .nbgr .nb{padding-right:34px}
+.nbfold{position:absolute;right:2px;top:0;width:30px;height:100%;display:grid;place-items:center;color:var(--mut)}
+.nbfold svg{transition:transform .18s}.nbfold[aria-expanded=true] svg{transform:rotate(90deg)}
+.rail .nbkids{margin:2px 0 4px 17px;padding-left:7px;border-left:1.5px solid var(--line)}
+.rail .nb.kid{height:30px;font-size:13.5px}
+.nbsub{padding-top:7px}.nbsub .nbtab{height:30px;font-size:12.5px;border-radius:15px;padding:0 10px}
+.nbpg{flex:1 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:2px}
+.nbpk{display:flex;flex-wrap:wrap;gap:6px;margin-left:14px;padding-left:10px;border-left:1.5px solid var(--line)}
+.nbline.kid{margin-left:22px}

@@ -26,19 +26,40 @@ function entryMenu(e,cx,cy){ctxMenu(cx,cy,[
   {icon:ICN.copy,label:'复制文字',act:()=>copyText((e.title?e.title+'\n\n':'')+e.body)},
   {icon:ICN.sel,label:'多选',act:()=>{S.sel=new Set([e.id]);render();renderSel()}},
   '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delEntry(e)}])}
-function nbMenu(nb,cx,cy){const i=S.notebooks.indexOf(nb);const move=d=>{const j=i+d;if(j<0||j>=S.notebooks.length)return;[S.notebooks[i],S.notebooks[j]]=[S.notebooks[j],S.notebooks[i]];S.notebooks.forEach((n,k)=>{if(n.order!==k){n.order=k;saveNb(n)}});render()};
+const nbSibs=n=>{const p=nbPar(n);return p?nbKids(p.id):nbTops()};
+function nbReorder(){S.notebooks.forEach((n,k)=>{if(n.order!==k){n.order=k;saveNb(n)}})}
+function moveNb(nb,d){const L=nbSibs(nb),o=L[L.indexOf(nb)+d];if(!o)return;const a=S.notebooks.indexOf(nb),b=S.notebooks.indexOf(o);[S.notebooks[a],S.notebooks[b]]=[S.notebooks[b],S.notebooks[a]];nbReorder();render()}
+/* buttons for choosing partitions: the small ones stand under their big one */
+function nbPicks(attr,on){const B=n=>`<button type="button" ${attr}="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${on(n.id)}">${nbLabel(n)}</button>`;const T=nbTops();
+  return T.filter(n=>!nbKids(n.id).length).map(B).join('')+T.filter(n=>nbKids(n.id).length).map(n=>`<div class="nbpg">${B(n)}<div class="nbpk">${nbKids(n.id).map(B).join('')}</div></div>`).join('')}
+/* choose which partitions stand under a big one; without nb: make 旅游, with the likely trips already ticked */
+const TRIPY=n=>/游记|旅|日本|关西|新疆|北平|北欧|中原|欧洲|大阪|东京|京都/.test(n.name)||['plane','camera','mountain','anchor'].includes(nbIconKey(n));
+function nbGroupPick(nb){const L=S.notebooks.filter(n=>n!==nb&&!nbKids(n.id).length&&(!nbPar(n)||nb&&n.parent===nb.id)),pick=new Set(L.filter(n=>nb&&nbKids(nb.id).length?n.parent===nb.id:TRIPY(n)).map(n=>n.id));
+  modal(`<h3>「${esc(nb?nb.name:'旅游')}」里放哪些？</h3><div class="ednbs">${L.map(n=>`<button type="button" data-sn="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${pick.has(n.id)}">${nbLabel(n)}</button>`).join('')}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">${nb?'保存':'建好'}</button></div>`);
+  $('#modalBox').onclick=e=>{const b=e.target.closest('[data-sn]');if(b){const id=b.dataset.sn;pick.has(id)?pick.delete(id):pick.add(id);b.setAttribute('aria-pressed',pick.has(id));return}
+    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='ok'&&!nb&&!pick.size)return toast('先点选分区');$('#modalBox').onclick=null;closeModal();if(a!=='ok')return;
+    const save=n=>Store.put('notebooks',structuredClone(n)).catch(()=>toast('保存失败'));let g=nb;
+    if(!g){g=nbById('grp-travel');if(!g){g={id:'grp-travel',name:'旅游',icon:'mountain',color:COLORS[2]||COLORS[0],created:Date.now()};const i=S.notebooks.findIndex(n=>pick.has(n.id));S.notebooks.splice(i<0?S.notebooks.length:i,0,g)}}
+    for(const n of L){const want=pick.has(n.id)?g.id:undefined;if((n.parent||undefined)!==want){if(want)n.parent=want;else delete n.parent;save(n)}}
+    S.notebooks.forEach((n,k)=>{if(n.order!==k){n.order=k;if(n!==g)save(n)}});save(g);render();if(!nb)toast(`已建好「${g.name}」，里面 ${pick.size} 个`)}}
+/* offered once, after the data is up to date */
+async function askTravel(){if(!S.account||S.settings.travelAsked||nbById('grp-travel'))return;if(!$('#editor').hidden||!$('#modal').hidden||document.hidden)return setTimeout(askTravel,8000);
+  if(S.mode==='supa'&&!SBRAW.fresh)return setTimeout(askTravel,15000);if(S.notebooks.filter(TRIPY).length<2)return;S.settings.travelAsked=1;Store.put('meta',S.settings).catch(()=>{});nbGroupPick(null)}
+function nbMenu(nb,cx,cy){const sib=nbSibs(nb),i=sib.indexOf(nb),move=d=>moveNb(nb,d);
   ctxMenu(cx,cy,[{icon:ICN.open,label:'打开',act:()=>{S.nb=nb.id;S.view='journal';render()}},
    {icon:ICN.edit,label:'重命名 / 换图标…',act:()=>nbEdit(nb)},
+   (nbKids(nb.id).length||nb.id==='grp-travel')&&{icon:ICN.tag,label:'选小分区…',act:()=>nbGroupPick(nb)},
    {icon:ICN.tl,label:'按时间线添加日记…',act:()=>fillFromTimeline(nb)},
    {icon:ICN.open,label:'导出这个分区（PDF / Word）…',act:()=>{S.nb=nb.id;render();exportModal()}},
-   i>0&&{icon:ICN.up,label:'上移',act:()=>move(-1)},i<S.notebooks.length-1&&{icon:ICN.down,label:'下移',act:()=>move(1)},
+   i>0&&{icon:ICN.up,label:'上移',act:()=>move(-1)},i<sib.length-1&&{icon:ICN.down,label:'下移',act:()=>move(1)},
    '-',S.notebooks.length>1&&{icon:ICN.del,label:'删除分区',danger:true,act:()=>delNotebook(nb.id)}].filter(Boolean))}
 function nbEdit(nb){let color=nb.color,ik=nbIconKey(nb);modal(`<h3>编辑分区</h3><div class="field"><label>图标</label><div class="icgrid" id="neI">${Object.keys(NBI).map(k=>`<button type="button" data-ik="${k}" aria-pressed="${nbIconKey(nb)===k}" aria-label="${k}">${nbSvg(k,20)}</button>`).join('')}<button type="button" data-ik="" aria-pressed="${!nbIconKey(nb)}" aria-label="不要图标" class="none">—</button></div></div>
   <div class="field"><label for="neN">名字</label><input type="text" id="neN" value="${esc(nb.name)}"></div><div class="swatches" id="neC">${COLORS.map(c=>`<button class="sw" style="background:${c}" data-c="${c}" aria-pressed="${c===color}" aria-label="颜色"></button>`).join('')}</div>
+  ${nbKids(nb.id).length?'':`<div class="field"><label for="neP">放在哪个大分区下</label><select id="neP"><option value="">不放</option>${nbTops().filter(n=>n!==nb).map(n=>`<option value="${esc(n.id)}" ${nb.parent===n.id?'selected':''}>${esc(n.name)}</option>`).join('')}</select></div>`}
   <div class="row">${S.notebooks.length>1?'<button class="btn danger sp" data-a="del">删除分区</button>':''}<button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">保存</button></div>`);
   $('#modalBox').onclick=e=>{const ib=e.target.closest('[data-ik]');if(ib){ik=ib.dataset.ik;$('#neI').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===ib));return}const sw=e.target.closest('.sw');if(sw){color=sw.dataset.c;$('#neC').querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b===sw));return}
-    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const nm=$('#neN').value.trim().slice(0,30),ic=ik;$('#modalBox').onclick=null;closeModal();if(a==='del')return delNotebook(nb.id);if(a!=='ok')return;
-    nb.name=nm||nb.name;nb.icon=ic;nb.color=color;Store.put('notebooks',structuredClone(nb)).catch(()=>toast('保存失败'));render()}}
+    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const nm=$('#neN').value.trim().slice(0,30),ic=ik,pa=$('#neP')?$('#neP').value:null;$('#modalBox').onclick=null;closeModal();if(a==='del')return delNotebook(nb.id);if(a!=='ok')return;
+    nb.name=nm||nb.name;nb.icon=ic;nb.color=color;if(pa!==null){if(pa)nb.parent=pa;else delete nb.parent}Store.put('notebooks',structuredClone(nb)).catch(()=>toast('保存失败'));render()}}
 function jCtx(t,cx,cy){const c=t.closest('.card[data-open]');if(c){const e=S.entries.find(x=>x.id===c.dataset.open);if(e){entryMenu(e,cx,cy);return true}}
   const nbb=t.closest('[data-nb]');if(nbb&&nbb.dataset.nb!=='all'){const nb=nbById(nbb.dataset.nb);if(nb){nbMenu(nb,cx,cy);return true}}
   if(t.closest('.jside')){ctxMenu(cx,cy,[{icon:ICN.hide,label:'收起右边的概览',act:()=>toggleAside(false)}]);return true}
@@ -62,7 +83,7 @@ function fixDates(){const ch=S.entries.map(e=>[e,titleDate(e)]).filter(([e,k])=>
     for(const [e,k] of ch){e.date=k+e.date.slice(10);try{await Store.put('entries',structuredClone(e));n++}catch(err){}if(n%25===0)toast(`正在改… ${n}/${ch.length}`)}
     render();toast(`改好了 ${n} 篇`,4000)}}
 function entryNbs(e){const pick=new Set(nbsOf(e));
-  modal(`<h3>放在哪些分区？</h3><p class="muted" style="margin:0 0 6px">${esc(e.title||snippet(e.body,[]).slice(0,30)||'')}</p><div class="ednbs">${S.notebooks.map(n=>`<button type="button" data-sn="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${pick.has(n.id)}">${nbLabel(n)}</button>`).join('')}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">保存</button></div>`);
+  modal(`<h3>放在哪些分区？</h3><p class="muted" style="margin:0 0 6px">${esc(e.title||snippet(e.body,[]).slice(0,30)||'')}</p><div class="ednbs">${nbPicks('data-sn',id=>pick.has(id))}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">保存</button></div>`);
   $('#modalBox').onclick=async ev=>{const b=ev.target.closest('[data-sn]');if(b){const id=b.dataset.sn;pick.has(id)?pick.delete(id):pick.add(id);b.setAttribute('aria-pressed',pick.has(id));return}
     const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='no'){$('#modalBox').onclick=null;return closeModal()}
     if(!pick.size)return toast('至少选一个分区');$('#modalBox').onclick=null;closeModal();
@@ -77,7 +98,7 @@ function renderSel(){let bar=$('#selbar');if(!S.sel||S.view!=='journal'){bar&&ba
       else if(S.sel.size)selModal(a)}}
   bar.innerHTML=`<span>已选 <b>${S.sel.size}</b> 篇</span><button class="btn line" data-sa="all">全选当前</button><button class="btn pri" data-sa="add">加入分区</button><button class="btn line" data-sa="move">移到分区</button><button class="btn line" data-sa="rm">移出分区</button><button class="btn line" data-sa="none">完成</button>`}
 function selModal(mode){const T={add:'加入哪些分区？（原来的分区保留）',move:'移到哪些分区？（原来的分区会去掉）',rm:'从哪些分区移出？'}[mode];const pick=new Set();
-  modal(`<h3>${T}</h3><div class="ednbs" id="selNbs">${S.notebooks.map(n=>`<button type="button" data-sn="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="false">${nbLabel(n)}</button>`).join('')}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">确定</button></div>`);
+  modal(`<h3>${T}</h3><div class="ednbs" id="selNbs">${nbPicks('data-sn',()=>false)}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">确定</button></div>`);
   $('#modalBox').onclick=async e=>{const b=e.target.closest('[data-sn]');if(b){const id=b.dataset.sn;pick.has(id)?pick.delete(id):pick.add(id);b.setAttribute('aria-pressed',pick.has(id));return}
     const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='no'){$('#modalBox').onclick=null;return closeModal()}
     if(!pick.size)return toast('先点选分区');$('#modalBox').onclick=null;closeModal();let n=0,skip=0;
@@ -109,14 +130,14 @@ async function newNotebook(){
   modal(`<h3>新建分区</h3><div class="field"><label for="nbN">名字</label><input type="text" id="nbN" placeholder="名字"></div><div class="swatches" id="nbSw">${COLORS.map((c,i)=>`<button class="sw" style="background:${c}" data-c="${c}" aria-pressed="${i===1}" aria-label="颜色"></button>`).join('')}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">创建</button></div>`);
   let color=COLORS[1];setTimeout(()=>$('#nbN')?.focus(),50);
   $('#modalBox').onclick=async e=>{const sw=e.target.closest('.sw');if(sw){color=sw.dataset.c;$('#nbSw').querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b===sw));return}
-    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='ok'){const name=$('#nbN').value.trim();if(!name)return $('#nbN').focus();const nb={id:uid(),name:name.slice(0,30),color,created:Date.now(),order:S.notebooks.length};S.notebooks.push(nb);S.nb=nb.id;Store.put('notebooks',nb).catch(()=>toast('保存分区失败'))}
+    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='ok'){const name=$('#nbN').value.trim();if(!name)return $('#nbN').focus();const nb={id:uid(),name:name.slice(0,30),color,created:Date.now(),order:S.notebooks.length};const cu=nbById(S.nb),gp=cu&&(nbPar(cu)||(nbKids(cu.id).length?cu:null));if(gp)nb.parent=gp.id;S.notebooks.push(nb);S.nb=nb.id;Store.put('notebooks',nb).catch(()=>toast('保存分区失败'))}
     $('#modalBox').onclick=null;closeModal();render()};
 }
 const nbSaveT={};
 function saveNb(nb){clearTimeout(nbSaveT[nb.id]);nbSaveT[nb.id]=setTimeout(()=>Store.put('notebooks',structuredClone(nb)).catch(()=>toast('保存分区失败')),700)}
 async function delNotebook(id){const nb=nbById(id);const n=S.entries.filter(e=>inNb(e,id)).length;const target=S.notebooks.find(x=>x.id!==id);
   if(!(await ask(`删除分区「${nb.name}」？`,n?`这 ${n} 篇日记不会被删除；只在这个分区里的会移到「${target.name}」。`:'这个分区是空的。','删除分区',true)))return;
-  S.notebooks=S.notebooks.filter(x=>x.id!==id);if(S.nb===id)S.nb='all';
+  for(const k of S.notebooks)if(k.parent===id){delete k.parent;await Store.put('notebooks',structuredClone(k)).catch(()=>{})}S.notebooks=S.notebooks.filter(x=>x.id!==id);if(S.nb===id)S.nb='all';
   for(const e of S.entries)if(inNb(e,id)){const L=nbsOf(e).filter(x=>x!==id);if(!L.length)L.push(target.id);e.nb=L[0];e.also=L.slice(1);await Store.put('entries',structuredClone(e)).catch(()=>{})}
   await Store.del('notebooks',id).catch(()=>{});render();toast('已删除分区')}
 
@@ -135,7 +156,7 @@ function splitText(text,year,fallback,fallbackTitle){
 }
 async function addImported(items,nb){let n=0;for(const it of items){const e=fixEntry({id:uid(),nb,date:it.date,title:it.title||'',body:it.body||'',created:Date.now(),updated:Date.now()});S.entries.push(e);await Store.put('entries',e);n++}return n}
 async function importBackup(obj){let n=0;
-  for(const nb of obj.notebooks||[])if(nb&&nb.id&&typeof nb.name==='string'){if(!nbById(nb.id))S.notebooks.push({id:String(nb.id),name:nb.name.slice(0,30),icon:NBI[nb.icon]?nb.icon:[...String(nb.icon||'')].slice(0,2).join(''),color:COLORS.includes(nb.color)?nb.color:COLORS[0],created:nb.created||Date.now(),order:Number.isFinite(nb.order)?nb.order:S.notebooks.length});await Store.put('notebooks',structuredClone(nbById(nb.id)))}
+  for(const nb of obj.notebooks||[])if(nb&&nb.id&&typeof nb.name==='string'){if(!nbById(nb.id))S.notebooks.push({id:String(nb.id),name:nb.name.slice(0,30),icon:NBI[nb.icon]?nb.icon:[...String(nb.icon||'')].slice(0,2).join(''),color:COLORS.includes(nb.color)?nb.color:COLORS[0],created:nb.created||Date.now(),order:Number.isFinite(nb.order)?nb.order:S.notebooks.length,...(nb.parent?{parent:String(nb.parent)}:{})});await Store.put('notebooks',structuredClone(nbById(nb.id)))}
   for(const p of obj.photos||[])if(p&&p.id&&typeof p.data==='string'&&p.data.startsWith('data:')){await Store.put('photos',{id:String(p.id),data:p.data});S.photos.set(p.id,p.data)}
   for(const r of obj.reports||[])if(r&&typeof r.id==='string'&&r.id.startsWith('rep:')&&typeof r.text==='string'){const rec={id:r.id,text:r.text.slice(0,50000),n:+r.n||0,created:+r.created||Date.now()};S.reports.set(rec.id,rec);await Store.put('meta',rec)}
   for(const raw of obj.entries||[]){if(!raw||!raw.id||typeof raw.date!=='string')continue;const e=fixEntry({...raw,id:String(raw.id),title:String(raw.title||''),body:String(raw.body||''),place:String(raw.place||''),tags:(raw.tags||[]).map(String),photos:(raw.photos||[]).map(String),files:(Array.isArray(raw.files)?raw.files:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),name:String(f.name||'文件').slice(0,120),size:+f.size||0,type:String(f.type||'').slice(0,80)})),thumbs:Object.fromEntries(Object.entries(raw.thumbs||{}).filter(([,v])=>typeof v==='string'&&v.startsWith('data:image/'))),mood:Number.isInteger(raw.mood)&&raw.mood>=1&&raw.mood<=7?raw.mood:null,fav:!!raw.fav});

@@ -30,18 +30,19 @@ function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback
   document.addEventListener('touchend',()=>{if(x0==null)return;x0=null;const go=on&&dx>110;on=false;tip.style.opacity=0;tip.style.transform='';tip.classList.remove('go');if(go){haptic();goBack()}},{passive:true});
   /* two-finger swipe on a trackpad */
   let acc=0,t=0;addEventListener('wheel',e=>{if(!ok()||Math.abs(e.deltaX)<Math.abs(e.deltaY)*1.5)return;const now=Date.now();if(now-t>300)acc=0;t=now;acc+=e.deltaX;if(acc<-160){acc=0;t=now+600;goBack()}},{passive:true})})();
+function nbFold(){try{return JSON.parse(localStorage.getItem('lyra-nbfold')||'[]')}catch(e){return[]}}
 function render(){tidyTrips();
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
   const counts=nbCounts();
-  const full=S.notebooks.filter(n=>counts[n.id]||S.nb===n.id),empty=S.notebooks.filter(n=>!counts[n.id]&&S.nb!==n.id);let showEmpty=false;try{showEmpty=localStorage.getItem('lyra-empty')==='1'}catch(e){}
-  const nbBtn=n=>`<button class="nb" style="--c:${esc(n.color)}" data-nb="${esc(n.id)}" aria-current="${S.view==='journal'&&S.nb===n.id}"><span class="ico">${nbIco(n)}</span><span class="nm">${esc(n.name)}</span><em>${counts[n.id]||0}</em></button>`;
+  const has=n=>counts[n.id]||S.nb===n.id||nbKids(n.id).length,full=nbTops().filter(has),empty=S.notebooks.filter(n=>!has(n)&&!nbPar(n)),fold=nbFold();let showEmpty=false;try{showEmpty=localStorage.getItem('lyra-empty')==='1'}catch(e){}
+  const nbBtn=(n,kid)=>`<button class="nb${kid===true?' kid':''}" style="--c:${esc(n.color)}" data-nb="${esc(n.id)}" aria-current="${S.view==='journal'&&S.nb===n.id}"><span class="ico">${nbIco(n)}</span><span class="nm">${esc(n.name)}</span><em>${counts[n.id]||0}</em></button>`;
   $('#rail').innerHTML=`<div class="rtop"><a class="back" href="${esc(HOME_URL)}">← Lyra</a><div class="brand">Lyra <i>日记</i></div>
     <div class="rviews">${VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}" title="${n}">${i}<span>${n}</span></button>`).join('')}</div></div>
     <div class="rlist"><div class="lab"><span>分区</span><button class="lab-add" data-act="newnb" title="新建分区">＋</button></div>
     <button class="nb all" data-nb="all" aria-current="${S.view==='journal'&&S.nb==='all'}"><span class="ico">${nbSvg('star')}</span><span class="nm">全部</span><em>${S.entries.length}</em></button>
-    ${full.map(nbBtn).join('')}
-    ${empty.length?`<button class="more" data-act="toggleempty">${showEmpty?'收起':'还有'} ${empty.length} 个空分区 ${showEmpty?'▴':'▾'}</button>${showEmpty?empty.map(nbBtn).join(''):''}`:''}</div>
+    ${full.map(n=>{const K=nbKids(n.id);if(!K.length)return nbBtn(n);const o=!fold.includes(n.id)||K.some(k=>k.id===S.nb);return `<div class="nbgr">${nbBtn(n)}<button class="nbfold" data-nbfold="${esc(n.id)}" aria-expanded="${o}" aria-label="${o?'收起':'展开'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>${o?`<div class="nbkids">${K.map(k=>nbBtn(k,true)).join('')}</div>`:''}`}).join('')}
+    ${empty.length?`<button class="more" data-act="toggleempty">${showEmpty?'收起':'还有'} ${empty.length} 个空分区 ${showEmpty?'▴':'▾'}</button>${showEmpty?empty.map(n=>nbBtn(n)).join(''):''}`:''}</div>
     <div class="rfoot"><span>${esc(S.account?.name||'')}</span><button data-act="logout">退出</button></div>`;
   $('#fab').hidden=S.view==='settings';
   const m=$('#main');
@@ -49,7 +50,7 @@ function render(){tidyTrips();
   else if(S.view==='calendar')m.innerHTML=renderCalendar();
   else if(S.view==='insights')m.innerHTML=renderInsights();
   else m.innerHTML=renderSettings();
-;vbackUI();if(S.view==='insights')setTimeout(initMap,0)}
+;document.querySelectorAll('.nbchips').forEach(r=>{const b=r.querySelector('[aria-pressed=true]');if(b)r.scrollLeft=Math.max(0,b.offsetLeft-r.offsetLeft-r.clientWidth/2+b.offsetWidth/2)});vbackUI();if(S.view==='insights')setTimeout(initMap,0)}
 function banner(){return S.banner?`<div class="banner">${esc(S.banner)}</div>`:''}
 
 /* ---------- right-hand overview (wide screens) ---------- */
@@ -121,8 +122,8 @@ function renderJournal(){
     ${otd.length?`<div class="otd">那年今日：${otd.slice(0,3).map(e=>`<button data-open="${esc(e.id)}">${e.date.slice(0,4)}年 · ${esc(e.title||snippet(e.body,[]).slice(0,18)||'无标题')}</button>`).join('，')}</div>`:''}
   </section>`;
   const counts=nbCounts();
-  let showE=false;try{showE=localStorage.getItem('lyra-empty')==='1'}catch(e){}const emptyN=S.notebooks.filter(n=>!counts[n.id]&&S.nb!==n.id).length;
-  const nbchips=`<div class="nbtabs nbchips"><button class="nbtab" style="--c:var(--acc)" data-nb="all" aria-pressed="${S.nb==='all'}">全部<span>${S.entries.length}</span></button>${S.notebooks.filter(n=>counts[n.id]||S.nb===n.id||showE).map(n=>`<button class="nbtab" style="--c:${esc(n.color)}" data-nb="${esc(n.id)}" aria-pressed="${S.nb===n.id}">${nbLabel(n)}<span>${counts[n.id]||0}</span></button>`).join('')}${emptyN?`<button class="nbtab add" data-act="toggleempty">${showE?'收起空分区':`+${emptyN} 空分区`}</button>`:''}<button class="nbtab add" data-act="newnb">＋</button></div>`;
+  let showE=false;try{showE=localStorage.getItem('lyra-empty')==='1'}catch(e){}const hasN=n=>counts[n.id]||S.nb===n.id||nbKids(n.id).length,emptyN=nbTops().filter(n=>!hasN(n)).length,cur=nbById(S.nb),grp=cur&&(nbPar(cur)||(nbKids(cur.id).length?cur:null));
+  const nbchips=`<div class="nbtabs nbchips"><button class="nbtab" style="--c:var(--acc)" data-nb="all" aria-pressed="${S.nb==='all'}">全部<span>${S.entries.length}</span></button>${nbTops().filter(n=>hasN(n)||showE).map(n=>`<button class="nbtab" style="--c:${esc(n.color)}" data-nb="${esc(n.id)}" aria-pressed="${S.nb===n.id||!!grp&&grp.id===n.id}">${nbLabel(n)}<span>${counts[n.id]||0}</span></button>`).join('')}${emptyN?`<button class="nbtab add" data-act="toggleempty">${showE?'收起空分区':`+${emptyN} 空分区`}</button>`:''}<button class="nbtab add" data-act="newnb">＋</button></div>${grp?`<div class="nbtabs nbchips nbsub">${nbKids(grp.id).map(n=>`<button class="nbtab" style="--c:${esc(n.color)}" data-nb="${esc(n.id)}" aria-pressed="${S.nb===n.id}">${nbLabel(n)}<span>${counts[n.id]||0}</span></button>`).join('')}</div>`:''}`;
   const filt=`<div class="chips">${S.day?`<button class="chip" aria-pressed="true" data-act="clearday">${esc(S.day)} ✕</button>`:''}
     <button class="chip" data-act="selmode" aria-pressed="${!!S.sel}">${S.sel?'退出多选':'多选'}</button><button class="chip" data-f="fav" aria-pressed="${S.f.fav}">收藏</button>
     <button class="chip" data-f="photo" aria-pressed="${S.f.photo}">有照片</button>
@@ -148,14 +149,14 @@ function renderJournal(){
 function renderCalendar(){
   const c=S.cal,y=c.getFullYear(),mo=c.getMonth();
   const first=new Date(y,mo,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
-  const by={};S.entries.forEach(e=>{if(S.nb==='all'||inNb(e,S.nb))(by[e.date.slice(0,10)]||(by[e.date.slice(0,10)]=[])).push(e)});
+  const by={};S.entries.forEach(e=>{if(S.nb==='all'||inNbT(e,S.nb))(by[e.date.slice(0,10)]||(by[e.date.slice(0,10)]=[])).push(e)});
   const today=dayKey(new Date());const cells=[];
   const ncell=Math.ceil((((first.getDay()+6)%7)+new Date(y,mo+1,0).getDate())/7)*7;
   for(let i=0;i<ncell;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=dayKey(d),es=by[k]||[];
     cells.push(`<button class="day ${d.getMonth()!==mo?'out':''} ${k===today?'today':''} ${es.length?'has':''}" data-day="${k}" aria-label="${k} ${es.length} 篇">${d.getDate()}<span class="dots">${es.slice(0,3).map(e=>`<i style="background:${e.mood?MOODS[e.mood-1].c:esc(nbColor(e.nb))}"></i>`).join('')}</span></button>`)}
-  const inMonth=S.entries.filter(e=>e.date.startsWith(`${y}-${pad(mo+1)}`)&&(S.nb==='all'||inNb(e,S.nb))).length;
+  const inMonth=S.entries.filter(e=>e.date.startsWith(`${y}-${pad(mo+1)}`)&&(S.nb==='all'||inNbT(e,S.nb))).length;
   return banner()+`<section class="section"><div class="cal-head"><button class="icon" data-act="calprev" aria-label="上个月">${IC.left}</button><b>${y}年${mo+1}月</b><button class="icon" data-act="calnext" aria-label="下个月">${IC.right}</button></div>
-  <div class="chips">${['all',...S.notebooks.map(n=>n.id)].map(id=>{const n=nbById(id);return `<button class="chip" data-calnb="${esc(id)}" aria-pressed="${S.nb===id}">${n?`<span class="dot" style="background:${esc(n.color)}"></span>${esc(n.name)}`:'全部分区'}</button>`}).join('')}</div>
+  <div class="chips">${(()=>{const c=nbById(S.nb),g=c&&(nbPar(c)||c);return ['all',...nbTops().flatMap(n=>[n,...(g&&g.id===n.id?nbKids(n.id):[])]).map(n=>n.id)]})().map(id=>{const n=nbById(id);return `<button class="chip" data-calnb="${esc(id)}" aria-pressed="${S.nb===id}">${n?`<span class="dot" style="background:${esc(n.color)}"></span>${esc(n.name)}`:'全部分区'}</button>`}).join('')}</div>
   <div class="grid7">${WD.slice(1).concat(WD[0]).map(w=>`<div class="wd">${w}</div>`).join('')}${cells.join('')}</div>
   <p class="muted">这个月 ${inMonth} 篇</p>
   <div class="row" style="display:flex;gap:10px"><button class="btn line" data-act="caltoday">回到本月</button></div></section>`;

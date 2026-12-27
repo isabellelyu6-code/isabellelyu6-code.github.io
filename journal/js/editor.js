@@ -6,7 +6,7 @@ function newEntry(prompt){
 function openEditor(e,isNew=false){
   if(S.ed&&S.dirty)persist();
   S.ed=fixEntry(structuredClone(e));edBase=isNew?0:+e.updated||0;S.edNew=isNew;S.dirty=false;
-  $('#edBody').innerHTML=`<div class="ed-meta"><input type="datetime-local" id="edDate" value="${esc(S.ed.date)}" aria-label="日期时间"><button type="button" class="nbtoggle" id="edNbT" aria-expanded="${edNbOpen()}">${edNbSum()}</button></div><div class="ednbs" id="edNbs" role="group" aria-label="分区（可多选）" ${edNbOpen()?'':'hidden'}>${S.notebooks.map(n=>`<button type="button" data-ednb="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${inNb(S.ed,n.id)}">${nbLabel(n)}</button>`).join('')}</div>
+  $('#edBody').innerHTML=`<div class="ed-meta"><input type="datetime-local" id="edDate" value="${esc(S.ed.date)}" aria-label="日期时间"><button type="button" class="nbtoggle" id="edNbT" aria-expanded="${edNbOpen()}">${edNbSum()}</button></div><div class="ednbs" id="edNbs" role="group" aria-label="分区（可多选）" ${edNbOpen()?'':'hidden'}>${nbPicks('data-ednb',id=>inNb(S.ed,id))}</div>
    <input type="text" class="ed-title" id="edTitle" placeholder="标题" value="${esc(S.ed.title)}">
    <div class="photos" id="edPhotos"></div>
    <div class="atts" id="edAtts"></div>

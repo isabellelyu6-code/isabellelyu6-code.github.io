@@ -130,7 +130,13 @@ const nbById=id=>S.notebooks.find(n=>n.id===id);
 /* an entry lives in one main partition (e.nb) and can also be in others (e.also) */
 const nbsOf=e=>[e.nb,...(Array.isArray(e.also)?e.also:[])].filter((x,i,a)=>x&&a.indexOf(x)===i);
 const inNb=(e,id)=>e.nb===id||(Array.isArray(e.also)&&e.also.includes(id));
-function nbCounts(){const c={};for(const e of S.entries)for(const id of nbsOf(e))c[id]=(c[id]||0)+1;return c}
+/* two levels: a partition can sit under another one (n.parent), like each trip under 旅游. A big one shows everything in its small ones too. */
+const nbPar=n=>n&&n.parent&&n.parent!==n.id?S.notebooks.find(x=>x.id===n.parent&&!x.parent)||null:null;
+const nbKids=id=>S.notebooks.filter(n=>n.parent===id&&nbPar(n));
+const nbTops=()=>S.notebooks.filter(n=>!nbPar(n));
+const nbTree=()=>nbTops().flatMap(n=>[n,...nbKids(n.id)]);
+const inNbT=(e,id)=>inNb(e,id)||nbsOf(e).some(x=>{const p=nbPar(nbById(x));return !!p&&p.id===id});
+function nbCounts(){const par={};for(const n of S.notebooks){const p=nbPar(n);if(p)par[n.id]=p.id}const c={};for(const e of S.entries){const L=nbsOf(e);for(const id of new Set([...L,...L.map(x=>par[x]).filter(Boolean)]))c[id]=(c[id]||0)+1}return c}
 /* one line-icon set for partitions (no emoji) */
 const NBI={
  book:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/>',

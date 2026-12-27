@@ -3,7 +3,7 @@ function tokens(){return S.q.trim().toLowerCase().split(/\s+/).filter(Boolean)}
 function visible(){
   const toks=tokens();
   return S.entries.filter(e=>{
-    if(S.nb!=='all'&&!inNb(e,S.nb))return false;
+    if(S.nb!=='all'&&!inNbT(e,S.nb))return false;
     if(S.day&&e.date.slice(0,10)!==S.day)return false;
     if(S.f.fav&&!e.fav)return false;
     if(S.f.photo&&!e.photos.length)return false;
