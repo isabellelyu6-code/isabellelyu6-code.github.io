@@ -3,6 +3,7 @@
 **在线使用 Live:** 
 - 主页 Lyra 的终端: https://isabellelyu6-code.github.io/
 - Lyra 日记: https://isabellelyu6-code.github.io/journal/
+- 抬头看星（观星）: https://isabellelyu6-code.github.io/sky/
 
 主页和日记共用同一个账号（同一个网址下，登录一次两边都能用）。配置 Supabase 后就是云端账号，任何浏览器都能登录。
 

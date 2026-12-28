@@ -107,6 +107,7 @@ async function migrate(){
   for(const x of [...S.sites])if(SEED_DROP.some(u=>(x.url||'').includes(u))){S.sites=S.sites.filter(y=>y!==x);await DB.del('sites',x.id)}
   if(!S.sites.some(x=>/outlook\.(office|cloud\.microsoft)/.test(x.url||''))){const it={id:uid(),order:-2,name:'UCL 邮件',url:'https://outlook.office.com/mail/',desc:'',color:'#e9b0c2',icon:'mail'};S.sites.push(it);await DB.put('sites',it)}
   if(!S.sites.some(x=>/timetable\.ucl\.ac\.uk/.test(x.url||''))){const it={id:uid(),order:-1,name:'UCL 课表',url:'https://timetable.ucl.ac.uk/tt/homePage.do',desc:'官方个人课表',color:'#8fb8f0',icon:'calendar'};S.sites.push(it);await DB.put('sites',it)}
+  if(!S.meta.find(x=>x.id==='skysite')){if(!S.sites.some(x=>/github\.io\/sky\b/.test(x.url||''))){const it={id:uid(),order:S.sites.length,name:'抬头看星',url:'https://isabellelyu6-code.github.io/sky/',desc:'',color:'#86d9c3',icon:'star'};S.sites.push(it);await DB.put('sites',it)}const m={id:'skysite',v:1,at:Date.now()};S.meta.push(m);await DB.put('meta',m)}
   if(SEED_TT.length&&(S.meta.find(x=>x.id==='timetable')||{}).v!==SEED_TT_V){S.meta=S.meta.filter(x=>x.id!=='timetable');const m={id:'timetable',v:SEED_TT_V,items:SEED_TT};S.meta.push(m);await DB.put('meta',m)}
   if(!S.meta.find(x=>x.id==='trip')&&SEED_TRIP){const m={id:'trip',...SEED_TRIP};S.meta.push(m);await DB.put('meta',m)}
   if(SEED_GRADES&&!S.meta.find(x=>x.id==='grades')){const m={id:'grades',...structuredClone(SEED_GRADES)};S.meta.push(m);await DB.put('meta',m)}
