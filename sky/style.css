@@ -110,3 +110,11 @@ body:not(.issky)::before{content:"";position:fixed;inset:0;z-index:-1;background
 @media(max-width:760px){.issky{--nt:0px;--nb:calc(59px + env(safe-area-inset-bottom,0px))}header{-webkit-backdrop-filter:none;backdrop-filter:none;background:none}.issky header{position:static}.tabs{background:rgba(15,29,50,.6);border-color:rgba(214,232,255,.12)}#sky{height:100vh;height:100dvh}
 .card{bottom:calc(119px + var(--nb))}.topen .card:not(.full){bottom:calc(218px + var(--nb))}.card.full{bottom:calc(8px + var(--nb));max-height:min(66%,calc(100% - 150px))}.panel{top:auto;bottom:calc(8px + var(--nb));max-height:calc(100% - 84px - var(--nb))}#pset{height:min(520px,calc(100% - 84px - var(--nb)))}#pfind{top:8px;bottom:auto}#hint{bottom:calc(190px + var(--nb))}}
 @media(prefers-reduced-transparency:reduce){:root{--gl:#1a2c46;--blur:none}.card,.panel{background:#1a2c46}header,.tabs,.jump{background:#0f1d32}}
+
+/* 面板更实：后面的字被模糊成色块，不再透出来 */
+:root{--pa:.82;--blur:blur(26px) saturate(1.35);--gl:rgba(19,35,58,calc(var(--pa)*.92))}
+.card,.panel{background:rgba(19,35,58,var(--pa))}.dock,.rail,.pill,#sky .bar .ico,#back{background:rgba(17,31,52,calc(var(--pa)*.94))}#shelf button{background:rgba(19,35,58,calc(var(--pa)*.86))}
+.tabs{background:rgba(13,25,43,.88)}.lowq :is(.card,.panel){background:rgba(19,35,58,.95)}
+.card,.panel,.dock,.rail,.pill,#sky .bar .ico{border-width:.5px;border-color:rgba(214,232,255,.2)}.time{background:linear-gradient(transparent,rgba(8,16,30,.5))}
+.tabs a[aria-current=page]{background:none}@media(max-width:760px){.tabs a{position:relative}.tabs a[aria-current=page]::before{content:"";position:absolute;top:-4px;width:22px;height:2px;border-radius:2px;background:var(--acc)}}
+.bar .tw{padding-top:2px}#hud{letter-spacing:.01em}

@@ -23,7 +23,7 @@ float h=pow(1.-clamp(s,0.,1.),2.6);vec3 col=mix(c0,c1,h);
 vec3 sh=normalize(Sun-Z*dot(Sun,Z)+1e-5);vec3 eh=normalize(e-Z*s+1e-5);float az=max(dot(sh,eh),0.);
 col+=tw*(vec3(.62,.36,.42)*pow(az,2.5)*exp(-max(s,0.)*7.)+vec3(.12,.1,.2)*exp(-max(s,0.)*4.));
 if(sunA>-.02)col+=vec3(1.,.9,.7)*pow(max(dot(e,Sun),0.),180.)*.35;
-vec3 g=texture2D(tex,u).rgb;float mk=s<0.?mwU:mw;col+=g*g*mk*1.15+g*mk*.2;vec3 sk=vec3(.03,.07,.12)+g*g*mwU*.8+g*mwU*.16;sk=mix(sk,texture2D(band,u).rgb*.6,bandK);col=mix(col,texture2D(band,u).rgb,bandK);
+vec3 g=texture2D(tex,u).rgb;float mk=s<0.?mwU:mw;col+=g*g*mk*.98+g*mk*.2;vec3 sk=vec3(.03,.07,.12)+g*g*mwU*.8+g*mwU*.16;sk=mix(sk,texture2D(band,u).rgb*.6,bandK);col=mix(col,texture2D(band,u).rgb,bandK);
 col+=glow*vec3(.30,.34,.38)*exp(-max(s,0.)*5.);
 if(gnd>.1){float A=asin(clamp(s,-1.,1.))*57.29578,az2=atan(dot(e,cross(Nn,Z)),dot(e,Nn))*57.29578;float px=57.3/sc;
 float h1=hillAt(az2)*1.15,h2=hillAt(mod(az2+250.,360.)-180.)*.45;
@@ -49,9 +49,9 @@ export function makeGL(cv) {
   const buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
   const quad = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
   const blank = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(3)); return t; })();
-  const T = {}, wait = {}; let changed = () => { };
+  const HD = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096; const T = {}, wait = {}; let changed = () => { };
   function tex(n) { // 需要时才下载，后台解码，不卡主线程
-    if (T[n]) return T[n]; if (!wait[n]) wait[n] = (async () => { const b = await (await fetch(`img/${n}.jpg`)).blob(); let im; try { im = await createImageBitmap(b); } catch { im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b); }); } const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); const f = n === 'art' ? gl.LUMINANCE : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, im); for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v); im.close?.(); T[n] = t; born[n] = performance.now(); changed(); })().catch(() => { wait[n] = null; }); return null;
+    if (T[n] || (n === 'mw4' && wait[n])) return T[n]; if (!wait[n]) wait[n] = (async () => { const b = await (await fetch(`img/${n}.jpg`)).blob(); let im; try { im = await createImageBitmap(b); } catch { im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(b); }); } const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); const f = n === 'art' ? gl.LUMINANCE : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, im); for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v); im.close?.(); if (n === 'mw4') { const o = T.mw; T.mw = t; if (o) gl.deleteTexture(o); } else { T[n] = t; born[n] = performance.now(); if (n === 'mw' && HD) setTimeout(() => tex('mw4'), 1500); } changed(); })().catch(() => { wait[n] = null; }); return null;
   }
   const born = {}, fade = n => T[n] ? Math.min(1, (performance.now() - born[n]) / 700) : 0;
   let stars = null, deep = null, art = null, dso = null;
