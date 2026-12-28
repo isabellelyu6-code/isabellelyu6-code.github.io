@@ -9,7 +9,7 @@ async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(lo
   try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open('lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
   if(m&&m[1]!==BUILD){const n=t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/);toast('有新版本'+(n?'：'+n[1]:''),{label:'刷新',fn:()=>location.reload()});}}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
-function renderAll(){renderToday();renderSites();renderPlans();renderWork();renderGrades();renderInbox()}
+function renderAll(){renderToday();renderSites();renderPlans();renderWork();renderGrades();renderInbox();applyFold();followTz()}
 $('#grades').addEventListener('input',gradesEvent);
 $('#grades').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;e.preventDefault();const L=[...document.querySelectorAll('#grades input')];const n=L[L.indexOf(e.target)+1];if(n){n.focus();n.select&&n.select()}else e.target.blur()});
 if(!window.__LT)applySettings();tick();renderSky();loadWeather();

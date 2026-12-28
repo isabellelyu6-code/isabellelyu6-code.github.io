@@ -36,7 +36,7 @@ function planMenu(p,cx,cy){ctxMenu(cx,cy,[
   {icon:ICN.edit,label:'编辑',act:()=>planModal(p)},
   {icon:ICN.copy,label:'复制文字',act:()=>copyText(p.text)},
   '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delUndo('plans',p,p.text)}].filter(Boolean))}
-function moduleMenu(key,cx,cy){ctxMenu(cx,cy,[{icon:ICN.hide,label:'隐藏这个模块',act:()=>{SET.hidden=[...new Set([...(SET.hidden||[]),key])];saveSettings();toast('已隐藏，可以在 ⚙ 设置 › 模块 里打开')}},{icon:ICN.set,label:'设置…',act:settingsModal}])}
+function moduleMenu(key,cx,cy){ctxMenu(cx,cy,[...(FOLDS[key]?[{icon:ICN.hide,label:isFold(key)?'展开':'收起',act:()=>setFold(key,!isFold(key))}]:[]),{icon:ICN.hide,label:'隐藏这个模块',act:()=>{SET.hidden=[...new Set([...(SET.hidden||[]),key])];saveSettings();toast('已隐藏，可以在 ⚙ 设置 › 模块 里打开')}},{icon:ICN.set,label:'设置…',act:settingsModal}])}
 const MODKEY=[['#sky,#skymini','sky'],['#mod-terminal','terminal'],['#mod-today','today'],['#trip','trip'],['#plans-s','plans'],['#work-s','work'],['#grades-s','grades'],['#sites-s','sites']];
 function ctxFor(t,cx,cy){
   const a=t.closest('a.site');if(a){const x=S.sites.find(y=>y.id===a.dataset.site);if(x){siteMenu(x,cx,cy);return true}}

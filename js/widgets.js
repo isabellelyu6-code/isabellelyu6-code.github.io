@@ -25,7 +25,7 @@ let grT=null;function saveGrades(g){clearTimeout(grT);grT=setTimeout(()=>DB.put(
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:null};
 function calc(parts){let wk=0,got=0,wu=0;for(const p of parts){const w=num(p.w)||0,sc=num(p.s);if(sc!=null){wk+=w;got+=w*sc/100}else wu+=w}return{wk,got,wu,avg:wk?got/wk*100:null}}
 function renderGrades(){const sec=$('#grades');if(!sec)return;const g=gradesDoc();
-  if(!g||!g.mods.length){sec.innerHTML=`<div class="empty">还没有课程</div>`;$('#gradeTargets').innerHTML='';return}
+  if(!g||!g.mods.length){sec.innerHTML=`<div class="empty">还没有课程</div>`;$('#gradeTargets').innerHTML='';applyFold();return}
   const T=g.target||70;
   $('#gradeTargets').innerHTML=TARGETS.map(([n,v])=>`<button class="chip" data-gt="${v}" aria-pressed="${T===v}">${n} ${v}%</button>`).join('');
   sec.innerHTML=g.mods.map((m,mi)=>{const c=calc(m.parts),tot=Math.round(m.parts.reduce((a,p)=>a+(num(p.w)||0),0)*100)/100;
@@ -70,13 +70,13 @@ async function backupsModal(){const idx=S.meta.find(m=>m.id==='backups');const l
     for(const m of snap.meta){await DB.put('meta',m)}S.meta=[...snap.meta,...S.meta.filter(m=>m.id==='backups')];deriveMeta();applySettings();renderAll();toast('已恢复')}}
 
 /* ---------- clock, weather, sun, moon (location from settings) ---------- */
-const loc=()=>SET.loc||DEF_SET.loc;
+const loc=()=>herePlace()||SET.loc||DEF_SET.loc;
 function partsIn(d){const L=loc();try{const f=new Intl.DateTimeFormat('en-GB',{timeZone:L.tz,hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'short',year:'numeric',month:'numeric',day:'numeric',hourCycle:'h23'}).formatToParts(d);const o={};f.forEach(p=>o[p.type]=p.value);return{h:+o.hour,m:+o.minute,s:+o.second,y:+o.year,mo:+o.month,d:+o.day,wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday)}}catch(e){return{h:d.getHours(),m:d.getMinutes(),s:d.getSeconds(),y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),wd:d.getDay()}}}
 const tm=d=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:loc().tz,hour:'2-digit',minute:'2-digit',hour12:!SET.clock24}).format(d)}catch(e){return `${pad(d.getHours())}:${pad(d.getMinutes())}`}};
 function tick(){const p=partsIn(new Date());let H=p.h,ap='';if(!SET.clock24){ap=H<12?'AM':'PM';H=H%12||12}
   $('#clockH').textContent=SET.clock24?pad(H):String(H);$('#clockM').textContent=pad(p.m);$('#clockS').textContent=ap?` ${ap}`:pad(p.s);
   const g=`${p.h<5?'夜深了':p.h<11?'早上好':p.h<14?'中午好':p.h<18?'下午好':'晚上好'}，<i>${esc(SET.name||'Lyra')}</i>`;if($('#greet').innerHTML!==g)$('#greet').innerHTML=g;
-  const dl=`<span><b>${p.mo}月${p.d}日</b> 星期${WD[p.wd]}</span><span>${esc(loc().name)}</span>`;if($('#clockD').innerHTML!==dl)$('#clockD').innerHTML=dl}
+  const dl=`<span><b>${p.mo}月${p.d}日</b> 星期${WD[p.wd]}</span><button class="plc" data-act="locate" aria-label="重新定位">${esc(loc().name)}</button>`;if($('#clockD').innerHTML!==dl)$('#clockD').innerHTML=dl}
 function sunTimes(day,lat,lng){const rad=Math.PI/180;const d=Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate(),12);const J=d/864e5+2440587.5;const nn=Math.round(J-2451545+0.0008);const Js=nn-lng/360;
   const M=(357.5291+0.98560028*Js)%360,C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad),L=(M+C+180+102.9372)%360;
   const Jt=2451545+Js+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*L*rad),dec=Math.asin(Math.sin(L*rad)*Math.sin(23.4397*rad));
@@ -131,16 +131,17 @@ setInterval(()=>loadWeather(),30*6e4);
 
 /* ---------- today + trip ---------- */
 function renderToday(){
-  const n=new Date(),now=`${pad(n.getHours())}:${pad(n.getMinutes())}`;let list=classesOn(n),title='今天的课',note='';
+  const n=new Date(),now=`${pad(n.getHours())}:${pad(n.getMinutes())}`;let list=classesOn(n),title='今天的课',note='';NEXTCLS=list.length?0:null;
   if(!list.some(c=>c.e>now)){note=list.length?'今天的课已结束':'今天没课';list=[];const t=new Date(n);
-    for(let i=1;i<=14;i++){t.setDate(n.getDate()+i);const l=classesOn(t);if(l.length){title=i===1?'明天的课':`下次上课 · ${t.getMonth()+1}/${t.getDate()} 周${WD[t.getDay()]}`;list=l;break}}}
-  $('#todayTitle').textContent=title;$('#todayNote').textContent=note;
+    for(let i=1;i<=14;i++){t.setDate(n.getDate()+i);const l=classesOn(t);if(l.length){NEXTCLS=i;title=i===1?'明天的课':`下次上课 · ${t.getMonth()+1}/${t.getDate()} 周${WD[t.getDay()]}`;list=l;break}}}
+  if(!list.length)title='两周内没有课';$('#todayTitle').textContent=title;$('#todayNote').textContent=note;
   const isToday=title==='今天的课';
   $('#today').innerHTML=list.length?list.map(c=>{const st=isToday?(c.e<=now?'past':c.s<=now?'now':''):'';return `<div class="cls ${st}"><span class="t mono">${c.s}–${c.e}</span><b><span class="dot" style="background:${cColor(c.course)}"></span> ${esc(c.course)} · ${esc(c.type)}${st==='now'?' · 进行中':''}</b><small>${esc(c.room)}</small></div>`}).join(''):'<div class="empty">接下来两周没有课。</div>';
-  $('#today').closest('.tile').hidden=!S.tt.length;$('#trip').hidden=!S.trip;if(!S.trip)return;
+  $('#today').closest('.tile').hidden=!S.tt.length;$('#trip').hidden=!S.trip;if(!S.trip)return applyFold();
   const s=pd(S.trip.start),e=pd(S.trip.end),t0=pd(dk(n));const d=Math.round((s-t0)/864e5),after=Math.round((t0-e)/864e5);
   const tu=safeUrl(S.trip.url);
   $('#trip').innerHTML=`${tu?`<a href="${esc(tu)}"${extUrl(tu)?' target="_blank" rel="noopener"':''} style="position:absolute;inset:0;z-index:2" aria-label="打开行程"></a>`:''}<h2 style="color:var(--ink2)">${esc(S.trip.name||'旅行')} · ${+S.trip.start.slice(5,7)}/${+S.trip.start.slice(8)} – ${+S.trip.end.slice(5,7)}/${+S.trip.end.slice(8)}${tu?'<span class="tilebtn">打开 →</span>':''}</h2>${d>0?`<div class="big">${d}<small>天后出发</small></div>`:after<=0?`<div class="big">第 ${Math.round((t0-s)/864e5)+1}<small>天 / 共 ${Math.round((e-s)/864e5)+1} 天</small></div>${tripToday(t0,s,e)}`:`<div class="big">✓<small>旅行结束啦</small></div>`}`;
+  applyFold();
 }
 
 

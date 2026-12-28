@@ -65,6 +65,7 @@ function applySettings(){
   const order=(SET.order||LOWER).filter(k=>LOWER.includes(k));for(const k of LOWER)if(!order.includes(k))order.push(k);
   order.forEach((k,i)=>{if(el[k])el[k].style.order=i});
   $('#lower')?.classList.toggle('nowork',hid.has('work'));
+  applyFold();
   if(S.account)cacheTheme();
   $('#lower')?.setAttribute('data-plans-work',order.indexOf('work')===order.indexOf('plans')+1&&!hid.has('plans')&&!hid.has('work')?'pair':'');
 }
@@ -97,7 +98,7 @@ function settingsModal(){
     <h4 style="margin-top:12px">天气模块 <span class="sethint" id="skyzV" style="font-weight:400">${SET.skyZoom||100}%</span></h4><input type="range" id="skyzR" min="70" max="140" step="5" value="${SET.skyZoom||100}" style="width:100%;accent-color:var(--acc)" aria-label="天气模块缩放"></div>
   </div>
   <div class="stab" data-p="gen">
-  <div class="setg"><h4>地点</h4><p class="sethint">现在：<b>${esc(loc().name)}</b></p>
+  <div class="setg"><h4>地点</h4><p class="sethint">现在：<b>${esc(loc().name)}</b>${herePlace()?` · 平时：<b>${esc((SET.loc||DEF_SET.loc).name)}</b>`:''}</p><div class="chips wrapc"><button class="chip" data-follow="1" type="button" aria-pressed="${followOn()}">跟着我走</button></div>
     <form class="addrow" id="locF"><input type="text" id="locQ" placeholder="搜索城市"><button class="btn line" type="submit">搜索</button></form>
     <div id="locR"></div><button class="btn line" data-act="geo" type="button">使用当前位置</button></div>
   <div class="setg two2"><div><h4>时间</h4><div class="chips wrapc"><button class="chip" data-c24="1" aria-pressed="${SET.clock24}">24 小时</button><button class="chip" data-c24="0" aria-pressed="${!SET.clock24}">12 小时</button></div></div>
@@ -130,8 +131,9 @@ function settingsModal(){
     if(d.unit){SET.unit=d.unit;saveSettings();renderSky();return re()}
     if(d.mod){const h=new Set(SET.hidden||[]);t.checked?h.delete(d.mod):h.add(d.mod);SET.hidden=[...h];saveSettings();return}
     if(d.up||d.down){const k=d.up||d.down,o=(SET.order||LOWER).slice(),i=o.indexOf(k),j=d.up?i-1:i+1;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];SET.order=o;saveSettings();return re()}
-    if(d.pick){const r=JSON.parse(d.pick);SET.loc=r;WX=null;saveSettings();tick();renderSky();loadWeather(true);toast('地点已改为 '+r.name);return re()}
-    if(d.act==='geo'){if(!navigator.geolocation)return toast('这个浏览器不能定位');navigator.geolocation.getCurrentPosition(p=>{SET.loc={name:'当前位置',lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),tz:Intl.DateTimeFormat().resolvedOptions().timeZone};WX=null;saveSettings();tick();renderSky();loadWeather(true);re()},()=>toast('没有拿到位置（可能没给定位权限）'));return}
+    if(d.follow){try{followOn()?localStorage.setItem('lyra-follow','0'):localStorage.removeItem('lyra-follow')}catch(e){}WX=null;tick();renderSky();loadWeather();followTz();return re()}
+    if(d.pick){const r=JSON.parse(d.pick);SET.loc=r;if(herePlace()||r.tz!==devTz())try{localStorage.setItem('lyra-follow','0')}catch(e){}WX=null;saveSettings();tick();renderSky();loadWeather(true);toast('地点已改为 '+r.name);return re()}
+    if(d.act==='geo')return locateMe(false,()=>{if($('#locF'))re()});
   };
   $('#bgAdj')&&($('#bgAdj').oninput=e=>{(SET.bgAdj=SET.bgAdj||{})[SET.bg]=+e.target.value;$('#bgAdjV').textContent=(+e.target.value>0?'+':'')+e.target.value;saveSettings()});
   $('#accC').oninput=e=>{SET.accent=e.target.value;saveSettings()};

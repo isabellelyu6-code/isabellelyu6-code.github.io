@@ -62,7 +62,7 @@ document.addEventListener('click',e=>{
   if(d.gadd!=null||d.gt||d.gpadd!=null||d.gpdel||d.gdel!=null||d.ghist!=null){gradesClick(d);return}
   if(d.skyz){SET.skyZoom=Math.min(140,Math.max(70,(SET.skyZoom||100)+10*+d.skyz));saveSettings();toast(`天气 ${SET.skyZoom}%`);return}
   if(d.skyhide){SET.hidden=[...new Set([...(SET.hidden||[]),'sky'])];saveSettings();return}
-  const a=d.act;if(a==='skyshow'){SET.hidden=(SET.hidden||[]).filter(x=>x!=='sky');saveSettings();return}if(a==='skytoggle'){$('#sky').classList.toggle('open');b.setAttribute('aria-expanded',$('#sky').classList.contains('open'));return}if(a==='settings')return settingsModal();if(a==='sync')return SY.err?retrySync():null;if(a==='acct')return acctModal();if(a==='tt')return ttModal();if(a==='week')return weekView();if(a==='retry'&&S.account)return enterAccount(S.account,S.key,false);if(a==='editsites'){S.editing=!S.editing;renderSites()}else if(a==='addsite')siteModal(null);else if(a==='addwork')workModal(null);else if(a==='togdone'){S.showDone=!S.showDone;renderPlans()}
+  const a=d.act;if(a==='skyshow'){SET.hidden=(SET.hidden||[]).filter(x=>x!=='sky');saveSettings();return}if(a==='skytoggle'){$('#sky').classList.toggle('open');b.setAttribute('aria-expanded',$('#sky').classList.contains('open'));return}if(a==='locate')return locateMe();if(a==='settings')return settingsModal();if(a==='sync')return SY.err?retrySync():null;if(a==='acct')return acctModal();if(a==='tt')return ttModal();if(a==='week')return weekView();if(a==='retry'&&S.account)return enterAccount(S.account,S.key,false);if(a==='editsites'){S.editing=!S.editing;renderSites()}else if(a==='addsite')siteModal(null);else if(a==='addwork')workModal(null);else if(a==='togdone'){S.showDone=!S.showDone;renderPlans()}
 });
 document.addEventListener('click',e=>{const a=e.target.closest('a.site');if(a&&S.editing){e.preventDefault();siteModal(S.sites.find(x=>x.id===a.dataset.site))}},true);
 
@@ -75,15 +75,17 @@ $('#plans').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-g
   const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);row.classList.remove('drag');const q=S.plans.find(x=>x.id===g.dataset.grip);if(!q)return renderPlans();const order=[...box.querySelectorAll('.sub')].map(r=>+r.dataset.i);const ns=order.map(i=>q.subs[i]);let un=null;if(order.some((v,i)=>v!==i)){un=planUndo(q,'顺序已调整');q.subs=ns;DB.put('plans',q)}renderPlans();if(un)un()};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)});
 
-/* plans: swipe left to move one to tomorrow */
+/* swipe left on a row: a plan moves to tomorrow, a DDL is ticked off */
 function planMove(p,n){const d=new Date();d.setDate(d.getDate()+n);const un=planUndo(p,n?'已挪到明天':'已挪到今天');p.due=dk(d);DB.put('plans',p);renderPlans();un()}
 const planTomorrow=p=>planMove(p,1);
-(function(){let row=null,x0=0,y0=0,dx=0,on=false,tag=null,hold=0;const box=$('#plans');
+function swipeRows(box,find,label,act){let row=null,x0=0,y0=0,dx=0,on=false,tag=null,hold=0;
   const end=()=>{if(tag)tag.remove();tag=null;row=null;on=false;dx=0};
-  box.addEventListener('touchstart',e=>{if(row||e.touches.length>1)return;const r=e.target.closest('.prow'),t=r&&r.closest('.todo');if(!t||e.target.closest('input'))return;const p=S.plans.find(q=>q.id===t.dataset.pid);if(!p||p.done||p.long)return;row=r;row._p=p;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;on=false},{passive:true});
+  box.addEventListener('touchstart',e=>{if(row||e.touches.length>1)return;if(e.target.closest('input'))return;const f=find(e.target);if(!f)return;row=f[0];row._p=f[1];x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;on=false},{passive:true});
   box.addEventListener('touchmove',e=>{if(!row)return;const t=e.touches[0],X=t.clientX-x0,Y=t.clientY-y0;
-    if(!on){if(Math.abs(Y)>10&&Math.abs(Y)>Math.abs(X)||X>12){row=null;return}if(X>-12)return;on=true;tag=document.createElement('span');tag.className='swtag';tag.textContent='明天';row.parentNode.insertBefore(tag,row);row.style.transition='none'}
+    if(!on){if(Math.abs(Y)>10&&Math.abs(Y)>Math.abs(X)||X>12){row=null;return}if(X>-12)return;on=true;tag=document.createElement('span');tag.className='swtag';tag.textContent=label(row._p);tag.style.top=row.offsetTop+'px';tag.style.height=row.offsetHeight+'px';row.parentNode.insertBefore(tag,row);row.style.transition='none'}
     if(e.cancelable)e.preventDefault();dx=Math.min(0,X);const go=dx<-84;if(go&&!tag.classList.contains('go'))haptic();tag.classList.toggle('go',go);row.style.transform=`translateX(${dx<-90?-90+(dx+90)*.12:dx}px)`},{passive:false});
-  const fin=c=>{if(!row)return;if(!on){row=null;return}hold=Date.now();const r=row,p=r._p,go=!c&&dx<-84;r.style.transition='transform .2s ease-out';r.style.transform=go?'translateX(-105%)':'';const T=tag;tag=null;row=null;on=false;setTimeout(()=>{T.remove();r.style.cssText='';if(go)planTomorrow(p)},200)};
+  const fin=c=>{if(!row)return;if(!on){row=null;return}hold=Date.now();const r=row,p=r._p,go=!c&&dx<-84;r.style.transition='transform .2s ease-out';r.style.transform=go?'translateX(-105%)':'';const T=tag;tag=null;row=null;on=false;setTimeout(()=>{T.remove();r.style.transition=r.style.transform='';if(go)act(p)},200)};
   box.addEventListener('touchend',()=>fin(false),{passive:true});box.addEventListener('touchcancel',()=>fin(true),{passive:true});
-  box.addEventListener('click',e=>{if(Date.now()-hold<350){e.preventDefault();e.stopPropagation()}},true)})();
+  box.addEventListener('click',e=>{if(Date.now()-hold<350){e.preventDefault();e.stopPropagation()}},true)}
+swipeRows($('#plans'),t=>{const r=t.closest('.prow'),o=r&&r.closest('.todo'),p=o&&S.plans.find(q=>q.id===o.dataset.pid);return p&&!p.done&&!p.long?[r,p]:null},()=>'明天',planTomorrow);
+swipeRows($('#work'),t=>{const r=t.closest('.wk'),w=r&&S.work.find(q=>q.id===r.querySelector('[data-wdone]')?.dataset.wdone);return w?[r,w]:null},w=>isFin(w)?'恢复':'完成',w=>setDone(w,!isFin(w)));

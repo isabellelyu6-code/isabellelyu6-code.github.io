@@ -591,3 +591,28 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .todo{position:relative}.todo>.prow{touch-action:pan-y;position:relative;z-index:1}
 .swtag{position:absolute;right:0;top:0;height:100%;max-height:64px;display:flex;align-items:center;padding:0 22px;border-radius:12px;font-size:14px;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .swtag.go{color:var(--bg);background:var(--acc)}
+
+/* the place name can be tapped to find the exact town */
+.plc{font:inherit;color:inherit;padding:0;background:none;border:0;text-align:left}.plc:active{color:var(--acc)}
+/* bigger touch area for the small settings button, same look */
+.gear{position:relative}.gear::after{content:"";position:absolute;inset:-12px -14px -7px -8px}
+@media(min-width:900px){.gear::after{inset:-8px}}
+/* folded blocks */
+.fbtn{display:inline-grid;place-items:center;width:28px;height:28px;margin-left:4px;padding:0;border:0;background:none;color:var(--mut);vertical-align:middle;position:relative;flex:none}
+.fbtn::after{content:"";position:absolute;inset:-8px}.fbtn svg{width:17px;height:17px;transition:transform .2s}.fbtn[aria-expanded=false] svg{transform:rotate(-90deg)}
+.sh h2,#mod-today h2{cursor:pointer;-webkit-tap-highlight-color:transparent}
+section.s.fold>*:not(.sh),section.s.fold>.sh>*:not(h2){display:none!important}
+section.s.fold{padding:16px 0 4px}section.s.fold .sh{margin-bottom:0}section.s.fold .sh h2.disp{color:var(--ink2,var(--mut))}
+.tile.fold>*:not(h2),.tile.fold .tbtns,.tile.fold .tilebtn,.tile.fold::after{display:none!important}
+.tile.fold{padding-top:8px;padding-bottom:8px;align-self:start}.tile.fold h2{margin:0}
+.tile h2 .fbtn{margin:-4px auto -4px 2px}.trip h2 .fbtn{z-index:3}
+@media(min-width:900px){.lower.workfold>section{grid-column:1/-1!important;grid-row:auto!important}}
+/* results under the command box */
+.find{grid-column:1/-1;border-top:1px solid var(--line);padding:5px;max-height:min(52vh,420px);overflow-y:auto}.find[hidden]{display:none}
+.find button{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:42px;padding:6px 10px;border:0;border-radius:10px;background:none;text-align:left;color:var(--ink);font:inherit;font-size:14.5px}
+.find button[aria-selected=true],.find button:hover{background:var(--card2)}
+.find i,.find em{font-style:normal;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.find b,.find small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.find b{font-weight:500}.find small{font-size:12.5px;color:var(--mut)}
+.find mark{background:none;color:var(--acc);font-weight:600}
+#work{position:relative}
+#work .swtag{max-height:none}.todayh .fbtn{margin-left:-6px!important}

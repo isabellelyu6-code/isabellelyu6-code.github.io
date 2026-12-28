@@ -55,7 +55,7 @@ function renderWork(){
         </button></div>`}).join(''):'')}).join('')}
   const doneN=pool.filter(isFin).length;
   if(S.wf==='todo'&&doneN)html+=`<button class="chip" style="margin-top:6px" data-wf="fin">看已完成的 ${doneN} 项</button>`;
-  $('#work').innerHTML=html;
+  $('#work').innerHTML=html;applyFold();
 }
 function workModal(w){
   const it=w||{date:dk(new Date()),time:'',course:'',task:'',weight:'',status:S0,note:''};

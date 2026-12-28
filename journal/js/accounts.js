@@ -78,7 +78,7 @@ async function enterAccount(acc,key,isNew){
   /* entries whose notebook vanished go to the first notebook */
   let moved=0;if(isNew)moved=await migrateLegacy();
   if(!S.notebooks.length){const nb={id:uid(),name:'我的日记',color:COLORS[0],created:Date.now(),order:0};S.notebooks.push(nb);Store.put('notebooks',nb).catch(()=>{})}
-  render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
+  render();openHash();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
   if(fromCache)setTimeout(()=>refreshFromCloud(acc),30);
   if(OFFLINE&&!fromCache)toast('离线模式：显示的是这台设备上次同步的内容',4000);
   applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,fromCache?6000:3000);setTimeout(findLost,7000);
@@ -231,3 +231,6 @@ async function deleteAccount(){
   try{for(const k of KINDS){if(Store.raw.clear){await Store.raw.clear(k);continue}const rows=await Store.raw.all(k);for(const r of rows)await Store.raw.del(k,r.id)}await Sys.accounts.del('accounts',S.account.id);toast('账号已删除')}catch(e){toast('删除没有完成，请再试')}
   logout()}
 function fixEntry(e){return Object.assign({title:'',body:'',mood:null,tags:[],place:'',photos:[],files:[],thumbs:{},fav:false},e,{also:Array.isArray(e.also)?[...e.also]:[],tags:[...(e.tags||[])],photos:[...(e.photos||[])],files:(Array.isArray(e.files)?e.files:[]).map(f=>({...f})),thumbs:{...(e.thumbs||{})}})}
+
+/* a search result on the home page links straight to one entry */
+function openHash(){const m=/^#e=(.+)$/.exec(location.hash);if(!m)return;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}const e=S.entries.find(x=>x.id===decodeURIComponent(m[1]));if(e)openEditor(e);else toast('没找到这篇日记')}
