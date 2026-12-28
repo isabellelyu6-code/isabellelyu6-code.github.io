@@ -1,5 +1,6 @@
 /* ---------- modal ---------- */
-function modal(h){$('#box').classList.remove('wide');$('#box').classList.toggle('still',!$('#modal').hidden);$('#box').innerHTML=h;$('#modal').hidden=false;setTimeout(()=>$('#box input')?.focus(),50)}
+function modal(h){delete $('#box').dataset.tab;$('#box').classList.remove('wide');$('#box').classList.toggle('still',!$('#modal').hidden);$('#box').innerHTML=h;$('#modal').hidden=false;/* typing starts at once in an empty form; opening something that is already filled in does not raise the phone's keyboard */
+  setTimeout(()=>{const b=$('#box'),i=b.querySelector('input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file])');if(i&&!b.dataset.tab&&!(i.value&&matchMedia('(pointer:coarse)').matches))i.focus()},50)}
 function closeModal(){$('#modal').hidden=true;$('#box').onclick=null;$('#box').classList.remove('wide')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{

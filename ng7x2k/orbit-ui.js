@@ -151,7 +151,7 @@ function renderTL(){
   for(const o of ms){
     const[y,m]=(o.x.date||'0000-00-00').split('-');
     if(y!==cy){cy=y;cm='';wrap.append(h('div',{class:'er-y'},h('b',{},y),h('i')))}
-    if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('span',{},MCN[+m])))}
+    if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('span',{},MONEN[+m])))}
     wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy,o.d?fold.get(o.x.id):null));
   }
 

@@ -134,13 +134,11 @@ function logout(){Device.clear();if(RT){try{sb.removeChannel(RT)}catch(e){}RT=nu
 async function saveFileOut(name,txt){
   try{const d=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads').catch(()=>null):null;if(d){await d.save({filename:name,data:new Blob([txt],{type:'application/json'})});return toast('已导出')}}catch(err){if(err&&err.code)return}
   try{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));l.download=name;document.body.appendChild(l);l.click();l.remove();toast('已导出')}catch(err){toast('导出失败')}}
-function acctModal(){
-  modal(`<h3>${esc(S.account?.name||'')}</h3><p style="color:var(--mut);font-size:14px;margin:0 0 12px">${S.mode==='supa'?'云端账号（和 Lyra 日记共用），内容加密':S.mode==='cloud'?'保存在你的 Claude 账户里，内容加密':'保存在这个浏览器里，内容加密'}</p>
-  <div style="display:grid;gap:8px"><button class="btn line" data-a="backups">自动备份（每周）</button><button class="btn line" data-a="export">导出备份（JSON）</button><button class="btn line" data-a="import">导入备份</button><button class="btn line" data-a="pw">修改密码</button><button class="btn danger" data-a="out">退出登录</button></div>
-  <div class="field" style="margin-top:12px"><label for="alSel">自动锁定</label>${AutoLock.html()}<p style="color:var(--mut);font-size:13px;margin:6px 0 0">离开超过这个时间，回来要重新输密码。只对这台设备有效，和日记共用。</p></div>
-  <input type="file" id="impF" accept=".json,application/json" hidden><div class="row"><button class="btn line" data-a="no">关闭</button></div>`);
-  $('#box').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
-    if(a==='no')return closeModal();if(a==='out')return logout();if(a==='backups')return backupsModal();
+function acctModal(){setTab='acct';settingsModal()}
+/* the account rows of the settings */
+async function acctAct(a){
+    if(a==='out'){if(await askConfirm('退出登录？','退出'))logout();else acctModal();return}
+    if(a==='backups')return backupsModal();
     if(a==='export')return saveFileOut('lyra-hub-backup.json',JSON.stringify({app:'lyra-hub',v:1,at:new Date().toISOString(),sites:S.sites,plans:S.plans,work:S.work,timetable:S.tt,trip:S.meta.find(x=>x.id==='trip')||null,grades:gradesDoc()}));
     if(a==='import'){const f=$('#impF');f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const o=JSON.parse(await file.text());let n=0;
         for(const k of ['sites','plans','work'])for(const it of (Array.isArray(o[k])?o[k]:[]))if(it&&typeof it.id==='string'){const i=S[k].findIndex(x=>x.id===it.id);if(i<0)S[k].push(it);else S[k][i]=it;await DB.put(k,it);n++}
@@ -149,10 +147,9 @@ function acctModal(){
         if(o.grades&&Array.isArray(o.grades.mods)){const m={id:'grades',target:+o.grades.target||70,mods:o.grades.mods.filter(x=>x&&typeof x.code==='string'&&Array.isArray(x.parts)).map(x=>({code:x.code.slice(0,20),parts:x.parts.map(p=>({n:String(p.n||'').slice(0,40),w:+p.w||0,s:p.s===''||p.s==null?'':+p.s}))}))};S.meta=S.meta.filter(x=>x.id!=='grades').concat(m);await DB.put('meta',m);n+=m.mods.length}
         closeModal();renderAll();toast(`导入了 ${n} 项`)}catch(err){toast('这个文件读不出来')}};f.click();return}
     if(a==='pw'){modal(`<h3>修改密码</h3><div class="field"><label for="cp0">当前密码</label><input type="password" id="cp0" autocomplete="current-password"></div><div class="field"><label for="cp1">新密码（至少 6 位）</label><input type="password" id="cp1" autocomplete="new-password"></div><div class="field"><label for="cp2">再输入一次</label><input type="password" id="cp2" autocomplete="new-password"></div><p id="cpMsg" style="color:var(--mut);font-size:14px"></p><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">保存</button></div>`);
-      $('#box').onclick=async e2=>{const b=e2.target.closest('[data-a]')?.dataset.a;if(!b)return;if(b==='no')return closeModal();
+      $('#box').onclick=async e2=>{const b=e2.target.closest('[data-a]')?.dataset.a;if(!b)return;if(b==='no')return acctModal();
         const m=$('#cpMsg'),acc=S.account,p1=$('#cp1').value;if(p1.length<6)return m.textContent='新密码至少 6 位';if(p1!==$('#cp2').value)return m.textContent='两次不一样';
         m.textContent='正在处理…';let raw;try{raw=await open_(await deriveKek($('#cp0').value,ub64(acc.salt),acc.iter||ITER),acc.wk)}catch(err){return m.textContent='当前密码不对'}
         const salt=crypto.getRandomValues(new Uint8Array(16));const na={...acc,salt:b64(salt),iter:ITER,wk:await seal(await deriveKek(p1,salt,ITER),raw)};
         try{if(S.mode==='supa'){const r=await sb.auth.updateUser({password:p1});if(r.error)throw r.error}await Sys.accounts.put('accounts',na);S.account=na;closeModal();toast('密码已修改')}catch(err){m.textContent='保存失败，请再试'}}}
-  };
 }

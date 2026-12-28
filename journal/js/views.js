@@ -92,8 +92,6 @@ const LIST_STEP=36;
 /* entries still waiting to be uploaded carry a small mark */
 const UPIC='<span class="upl" title="还没上传" aria-label="还没上传"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A5.5 5.5 0 0 1 17 9.5 4.25 4.25 0 0 1 17.5 18"/><path d="M12 20v-7M9.3 15.4L12 12.7l2.7 2.7"/></svg></span>';
 function markPending(){document.querySelectorAll('.card[data-open]').forEach(c=>{const p=isPending('entries',c.dataset.open),m=c.querySelector('.meta'),u=m&&m.querySelector('.upl');if(p&&m&&!u)m.insertAdjacentHTML('afterbegin',UPIC);else if(!p&&u)u.remove()});if(typeof edSaved==='function')edSaved()}
-/* a title that only repeats the entry's own date adds nothing next to the date; one that names another day stays */
-function dateTitle(e){if(!/^[\d\s\/.\-年月日号]+$/.test(e.title||''))return false;const n=e.title.match(/\d+/g)||[],d=e.date.slice(0,10).split('-').map(Number),t=n.map(Number);return t.length===3?(t[0]===d[0]||t[0]===d[0]%100)&&t[1]===d[1]&&t[2]===d[2]:t.length===2&&t[0]===d[1]&&t[1]===d[2]}
 /* the partition being looked at, or one that most entries are in, is not worth a tag on every card */
 function commonNb(list){const c={};for(const e of list)for(const id of nbsOf(e))c[id]=(c[id]||0)+1;const r=new Set(S.nb!=='all'?[S.nb]:[]);for(const id in c)if(!nbPar(nbById(id)||{})&&c[id]>list.length*.5)r.add(id);return r}
 function listChunk(list,from,to,toks){const plain=commonNb(list);const parts=[];let cur=from>0?(d=>`${d.getFullYear()}年${d.getMonth()+1}月`)(parseDate(list[from-1].date)):'';
@@ -104,7 +102,7 @@ function listChunk(list,from,to,toks){const plain=commonNb(list);const parts=[];
       const nb=nbById(e.nb);
       const th=e.photos.slice(0,5).map(p=>e.thumbs[p]?`<img src="${esc(e.thumbs[p])}" alt="">`:'').join('');
       parts.push(`<button class="card${S.sel&&S.sel.has(e.id)?' picked':''}${S.ed&&S.ed.id===e.id&&!$('#editor').hidden?' active':''}" style="--c:${esc(nbColor(e.nb))}" data-open="${esc(e.id)}"><div class="d"><b>${d.getDate()}</b><span>周${WD[d.getDay()]}</span></div><div>
-        ${e.title&&(toks.length||!dateTitle(e))?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||`<i>${e.photos.length?'只有照片':(e.files||[]).length?'只有附件':'还没有正文'}</i>`}</p>
+        ${e.title?`<h3>${hl(e.title,toks)}</h3>`:''}<p>${hl(snippet(e.body,toks),toks)||`<i>${e.photos.length?'只有照片':(e.files||[]).length?'只有附件':'还没有正文'}</i>`}</p>
         <div class="meta">${isPending('entries',e.id)?UPIC:''}${nbsOf(e).filter(id=>!plain.has(id)).map(nbById).filter(Boolean).map(n=>`<span class="pill" style="--c:${esc(n.color)}">${nbLabel(n)}</span>`).join('')}
         ${e.mood?`<span><i class="dot" style="background:${MOODS[e.mood-1].c}"></i>${MOODS[e.mood-1].n}</span>`:''}
         ${e.tags.slice(0,4).map(t=>`<span>#${hl(t,toks)}</span>`).join('')}

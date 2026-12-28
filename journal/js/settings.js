@@ -15,27 +15,20 @@ function renderSettings(){
   <div class="stab" data-p="nb" ${S.stab==='nb'?'':'hidden'}>
   <h3>分区</h3>${nbListHtml()}
   <button class="btn line" data-act="newnb" style="margin-top:12px">+ 新建分区</button>${nbById('grp-travel')?'':'<button class="btn line" data-act="mktravel" style="margin:12px 0 0 8px">+ 旅游大分区</button>'}
-  <h3>连续记录</h3>${missingHtml()}<p class="muted">从这天起算作连续。</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input type="date" id="sfFrom" value="${esc((S.settings.streakFill||{}).from||'')}" style="max-width:200px"><button class="btn line" data-act="sfsave">保存</button>${S.settings.streakFill?'<button class="btn line" data-act="sfclear">清除</button>':''}</div>
+  <h3>连续记录</h3>${missingHtml()}
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="muted">从这天算起</span><input type="date" id="sfFrom" aria-label="从这天算起" value="${esc((S.settings.streakFill||{}).from||'')}" style="max-width:200px"><button class="btn line" data-act="sfsave">保存</button>${S.settings.streakFill?'<button class="btn line" data-act="sfclear">清除</button>':''}</div>
   </div>
   <div class="stab" data-p="data" ${S.stab==='data'?'':'hidden'}>
-  <h3>导入过去的日记</h3>
-  <p class="muted">苹果「日记」导出的 ZIP、.txt / .md、JSON 备份、照片。</p>
-  <div class="field"><label for="impNb">放进哪个分区</label><select id="impNb">${S.notebooks.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('')}</select></div>
-  <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="impOcr" checked style="width:20px;height:20px"> 照片导入时识别里面的文字</label>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="pickimport">选择文件</button><button class="btn line" data-act="paste">粘贴一大段文字</button></div>
-  <h3>导出与备份</h3>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" data-act="expbook">导出 PDF / Word</button><button class="btn pri" data-act="encbak">下载加密备份（推荐）</button><button class="btn line" data-act="expjson">导出 JSON（不加密）</button><button class="btn line" data-act="expmd">导出 Markdown（不加密）</button><button class="btn line" data-act="jbackups">自动备份（每天）</button>${S.mode==='supa'?'<button class="btn line" data-act="conflicts">冲突的版本</button>':''}<button class="btn line" data-act="autosplit">按标题分区（日记 / 随笔）</button><button class="btn line" data-act="fixdates">按标题日期改时间</button><button class="btn line" data-act="mapimport">导入分区表</button><input type="file" id="mapFile" accept=".json" hidden></div>
+  <h3>备份</h3><div class="slist"><button class="sr go" data-act="encbak"><span>下载加密备份</span><em>推荐</em></button><button class="sr go" data-act="jbackups"><span>自动备份</span><em>每天</em></button>${S.mode==='supa'?'<button class="sr go" data-act="conflicts">冲突的版本</button>':''}</div>
+  <h3>导出</h3><div class="slist"><button class="sr go" data-act="expbook">PDF / Word</button><button class="sr go" data-act="expjson"><span>JSON</span><em>不加密</em></button><button class="sr go" data-act="expmd"><span>Markdown</span><em>不加密</em></button></div>
+  <h3>导入</h3><div class="slist"><label class="sr"><span>放进分区</span><select id="impNb">${S.notebooks.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('')}</select></label><label class="sr"><span>识别照片里的文字</span><input type="checkbox" id="impOcr" checked></label><button class="sr go" data-act="pickimport"><span>选择文件</span><em>ZIP、TXT、JSON、照片</em></button><button class="sr go" data-act="paste">粘贴一大段文字</button></div>
+  <h3>整理</h3><div class="slist"><button class="sr go" data-act="autosplit">按标题分区</button><button class="sr go" data-act="fixdates">按标题日期改时间</button><button class="sr go" data-act="mapimport">导入分区表</button></div><input type="file" id="mapFile" accept=".json" hidden>
   ${caps.sample?`<h3>AI 自动整理</h3><p class="muted">${caps.sample?`AI 自动分区、补心情地点标签。已有的心情和地点不会被覆盖。还有 <b style="color:var(--acc)">${todo}</b> 篇没整理过。`:'这个功能需要在 Claude 里打开这个 App。'}</p>
   ${caps.sample?`<button class="btn pri" data-act="aiorg" ${todo?'':'disabled'}><span style="width:18px;height:18px;display:inline-flex">${IC.spark}</span>整理 ${todo} 篇</button>`:''}`:''}
   </div>
   <div class="stab" data-p="acct" ${S.stab==='acct'?'':'hidden'}>
-  <h3>账号</h3><p class="muted">已登录：${esc(S.account?.name||'')}。这个账号的日记、照片都用你的密码加密后才保存，没有密码谁也读不出来。</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" data-act="logout">退出登录</button><button class="btn line" data-act="chpw">修改密码</button><button class="btn danger" data-act="delacc">删除账号</button></div>
-  <h3>自动锁定</h3><p class="muted">切到别的应用或关掉页面超过这个时间，再回来就要重新输密码。只对这台设备有效，终端和日记共用这个设置。</p>${AutoLock.html()}
-  <h3>识别与语音</h3><p class="muted">文字识别：${caps.sample?'用 Claude 识别（手写中文效果最好）':'用开源的 Tesseract.js 在浏览器里识别'}。语音输入：${caps.dict||window.SpeechRecognition||window.webkitSpeechRecognition?'可用':'这个浏览器不支持'}。</p>
-  <h3>关于</h3><p class="muted">Lyra 日记 · 开源（MIT 许可）· 内容在你的设备上加密后，才同步到 Lyra 云端。</p>
-  <p class="muted" style="margin-top:26px;font-size:13px"><button data-act="changelog" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px">更新日志</button> · 最近更新 ${+CHANGES[0].d.slice(5,7)}月${+CHANGES[0].d.slice(8)}日 · ${esc(CHANGES[0].t)} · 版本 ${buildLabel()}</p>
-  <button class="btn line" data-act="forceupd" style="margin-top:8px">检查更新</button>
+  <h3>${esc(S.account?.name||'账号')}</h3><div class="slist"><label class="sr"><span>自动锁定</span>${AutoLock.html()}</label><button class="sr go" data-act="chpw">修改密码</button><button class="sr" data-act="logout">退出登录</button></div>
+  <h3>关于</h3><div class="slist"><button class="sr go" data-act="changelog"><span>更新日志</span><em>${+CHANGES[0].d.slice(5,7)}月${+CHANGES[0].d.slice(8)}日</em></button><button class="sr go" data-act="forceupd"><span>检查更新</span><em>${buildLabel()}</em></button></div>
+  <div class="slist" style="margin-top:26px"><button class="sr bad" data-act="delacc">删除账号</button></div>
   </div></section>`;
 }

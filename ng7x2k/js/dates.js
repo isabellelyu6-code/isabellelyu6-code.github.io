@@ -69,7 +69,7 @@ function renderDates(){
   for(const x of asc.slice().reverse()){
     const p=dateParts(x.date);
     if(p.y!==cy){cy=p.y;cm='';wrap.append(h('div',{class:'er-y'},h('b',{},p.y),h('i')))}
-    if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('span',{},MCN[p.m])))}
+    if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('span',{},MONEN[p.m])))}
     wrap.append(entryRow(x,1,no.get(x.id),x.date>tdy,null,true));
   }
   box.replaceChildren(...[hero,trip,dateMap(asc),actions,wrap,mascotFoot()].filter(Boolean));

@@ -180,3 +180,4 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 .er-d small{letter-spacing:.04em}
 #bd-dates .dm{margin-top:18px}
 #bd-album .us-grid .us-ph{background-color:rgba(212,88,122,.09)}
+.er-m span{letter-spacing:.06em}

@@ -506,7 +506,7 @@ body.sk-paper .lyra-bg,body.sk-paper .stars,body.sk-paper canvas.sky{opacity:.35
 .stabs button{flex:1;padding:9px 0;border-radius:10px;font:inherit;font-size:14px;font-weight:600;color:var(--mut);background:none;border:0;cursor:pointer;transition:background-color .2s,color .2s}
 .stabs button[aria-selected=true]{background:var(--card2);color:var(--ink);box-shadow:0 2px 8px -4px rgba(0,0,0,.5)}
 .stab{display:none}
-#box[data-tab]{min-height:min(82vh,680px)}
+#box[data-tab]{height:min(88vh,760px)}
 #box[data-tab=look] .stab[data-p=look],#box[data-tab=lay] .stab[data-p=lay],#box[data-tab=text] .stab[data-p=text],#box[data-tab=acct] .stab[data-p=acct],#box[data-tab=gen] .stab[data-p=gen]{display:block;animation:fdIn .2s ease-out}
 .stab .setg:first-child{border-top:0;padding-top:0;margin-top:0}
 
@@ -619,5 +619,30 @@ section.s.fold{padding:16px 0 4px}section.s.fold .sh{margin-bottom:0}section.s.f
 
 /* chosen filters and options are tinted; solid green is only for real actions */
 .chip[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 17%,var(--card));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
-/* no coloured bars down the left of cards; the course colour is on its name */
-.wk::before{display:none}.wk{padding-left:0}.gcard{border-left:1px solid var(--line)}.gcard .gcode{color:var(--c);font-weight:600}
+/* grades: the course colour is on the name, no bar */
+.gcard{border-left:1px solid var(--line)}.gcard .gcode{color:var(--c);font-weight:600}
+
+/* ===== small screens and panels: one kind of list, one kind of switch ===== */
+.slist{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;max-width:560px}.slist+.slist{margin-top:12px}
+.sr{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:6px 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:15px;line-height:1.4;text-align:left;box-sizing:border-box}
+.slist>*+*{border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.sr>span:first-child{flex:1;min-width:0}.sr em{font-style:normal;font-size:13.5px;color:var(--mut);text-align:right}
+button.sr,label.sr{cursor:pointer}button.sr:active{background:var(--card2)}@media(hover:hover){button.sr:hover{background:var(--card2)}}
+.sr.go::after{content:"";flex:none;width:7px;height:7px;margin:0 2px 0 auto;border:solid var(--mut);border-width:1.8px 1.8px 0 0;transform:rotate(45deg);opacity:.7}.sr em+.x,.sr.go em{margin-right:0}
+.sr.bad{color:var(--bad,var(--warn));justify-content:center}
+.sr input[type=text]{flex:0 1 46%;min-height:0;padding:6px 0;border:0;background:none;text-align:right;color:var(--mut);font-size:15px}.sr input[type=text]:focus{color:var(--ink);outline:none}
+.sr select{flex:0 1 auto;width:auto;max-width:60%;min-height:0;padding:6px 20px 6px 0;border:0;background-color:transparent;background-position:right 0 center;color:var(--mut);font-size:14.5px;text-align:right;text-align-last:right}
+.sr input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:44px;height:26px;margin:0;border:0;border-radius:13px;background:var(--line);position:relative;cursor:pointer;transition:background-color .2s}
+.sr input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+.sr input[type=checkbox]:checked{background:var(--acc)}.sr input[type=checkbox]:checked::after{transform:translateX(18px)}
+.sseg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg2)}.sseg button{min-height:30px;padding:2px 12px;border:0;border-radius:8px;background:none;color:var(--mut);font:inherit;font-size:13.5px;cursor:pointer}.sseg button[aria-pressed=true]{background:var(--card2);color:var(--ink);font-weight:600}
+select{-webkit-appearance:none;appearance:none;background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238ea3bd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/15px;padding-right:36px}
+.modal input[type=checkbox]:not(.sr input):not([hidden]){-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1.8px solid var(--mut);border-radius:7px;background:none center/15px no-repeat;cursor:pointer}
+.modal input[type=checkbox]:not(.sr input):checked{border-color:var(--acc);background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1a24' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E")}
+.sethd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.sethd h3{margin:0}.sethd button{min-height:40px;padding:0 4px 0 16px;border:0;background:none;color:var(--acc);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.setg{border-top:0;padding:16px 0 0}.setg h4{color:var(--mut);font-size:13px;font-weight:600}.stab .slist:last-of-type{margin-top:16px}.stab .setg .slist:last-of-type{margin-top:0}.setg .slist+.slist{margin-top:10px!important}
+.sr .ib2{flex:none;width:34px;height:34px}.sr .sync{display:inline-flex!important}
+@media(max-width:600px){.setg .skinpick{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.setg .skinpick i{height:46px;font-size:16px}.setg .laypick:has(button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.setg .laypick button{padding:6px}
+ .sw2{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.sw2 button,.sw2 .cust{padding:0;min-width:0;white-space:nowrap;font-size:11px}}
+.more summary{list-style:none;cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;display:flex;align-items:center;gap:6px}.more summary::-webkit-details-marker{display:none}.more summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translate(-2px,-2px)}.more[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.sw2 input[type=color]::-webkit-color-swatch-wrapper{padding:0}.sw2 input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}

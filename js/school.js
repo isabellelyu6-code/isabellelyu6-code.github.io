@@ -61,10 +61,11 @@ function workModal(w){
   const it=w||{date:dk(new Date()),time:'',course:'',task:'',weight:'',status:S0,note:''};
   modal(`<h3>${w?'编辑 DDL':'新 DDL'}</h3><div class="field"><label for="wT">任务</label><input type="text" id="wT" value="${esc(it.task)}"></div>
   <div class="two"><div class="field"><label for="wC">课程</label><input type="text" id="wC" value="${esc(it.course)}" placeholder="CHEM0006"></div><div class="field"><label for="wW">占比</label><input type="text" id="wW" value="${esc(it.weight)}" placeholder="10%"></div></div>
-  <div class="two"><div class="field"><label for="wD">日期</label><input type="date" id="wD" value="${esc(it.date||'')}"></div><div class="field"><label for="wD2">结束日期（可不填）</label><input type="date" id="wD2" value="${esc(it.dateEnd||'')}"></div></div>
-  <div class="two"><div class="field"><label for="wH">时间</label><input type="time" id="wH" value="${esc(/^\d\d:\d\d$/.test(it.time||'')?it.time:'')}"></div><div class="field"><label for="wH2">结束时间（可不填）</label><input type="time" id="wH2" value="${esc(/^\d\d:\d\d$/.test(it.endTime||'')?it.endTime:'')}"></div></div>
-  <div class="field"><label for="wA">日期还没定？写个大概（如：1/11 那周）</label><input type="text" id="wA" value="${esc(it.approx||'')}"></div>
-  <div class="field"><label for="wN">备注</label><textarea id="wN" rows="2">${esc(it.note)}</textarea></div>
+  <div class="two"><div class="field"><label for="wD">日期</label><input type="date" id="wD" value="${esc(it.date||'')}"></div><div class="field"><label for="wH">时间</label><input type="time" id="wH" value="${esc(/^\d\d:\d\d$/.test(it.time||'')?it.time:'')}"></div></div>
+  <details class="more"${it.dateEnd||it.endTime||it.approx||it.note?' open':''}><summary>更多</summary>
+  <div class="two"><div class="field"><label for="wD2">结束日期</label><input type="date" id="wD2" value="${esc(it.dateEnd||'')}"></div><div class="field"><label for="wH2">结束时间</label><input type="time" id="wH2" value="${esc(/^\d\d:\d\d$/.test(it.endTime||'')?it.endTime:'')}"></div></div>
+  <div class="field"><label for="wA">大概日期</label><input type="text" id="wA" placeholder="还没定的话，比如 1/11 那周" value="${esc(it.approx||'')}"></div>
+  <div class="field"><label for="wN">备注</label><textarea id="wN" rows="2">${esc(it.note)}</textarea></div></details>
   <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="wS" ${isFin(it)?'checked':''} style="width:20px;height:20px;accent-color:var(--acc)"> 已完成</label>
   <div class="row">${w?'<button class="btn danger sp" data-a="del">删除</button>':''}<button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">保存</button></div>`);
   $('#box').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='no')return closeModal();
