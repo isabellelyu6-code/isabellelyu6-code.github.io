@@ -23,3 +23,10 @@ img/ir.jpg: 2MASS (UMass/IPAC-Caltech/NASA/NSF). img/dust.jpg: IRAS/IRIS. img/ra
 data/orbits.json: satellites from CelesTrak, comets from the Minor Planet Center, asteroids from the JPL Small-Body Database.
 data/decl.json: computed from the World Magnetic Model 2025 (NOAA/NCEI, BGS).
 vendor/satellite.min.js: satellite.js 5.0.0, MIT License, (c) 2013 Shashwat Kandadai and UCSC.
+
+data/ngc.json: OpenNGC by Mattia Verga, CC BY-SA 4.0; Chinese names added. Same licence.
+data/exo.json: NASA Exoplanet Archive (Caltech/IPAC), Planetary Systems Composite Parameters.
+data/vars.json: General Catalogue of Variable Stars (Samus et al.), via VizieR B/gcvs.
+data/doubles.json: Washington Double Star Catalog (USNO), via VizieR B/wds.
+img/dark.jpg: own estimate of artificial sky brightness computed from NASA Black Marble 2016 (Earth Observatory, via GIBS).
+Live sky photographs: DSS2 colour HiPS (STScI/NASA, CDS). Live star look-up: Gaia DR3 (ESA/Gaia/DPAC) through VizieR.

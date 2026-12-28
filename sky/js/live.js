@@ -57,6 +57,10 @@ export async function passes(id = 25544, days = 10) { // 肉眼可见的过境�
   return out;
 }
 
+// 全部卫星：一万多颗，分批算，每帧只算一小段
+export const swarm = { n: 0, a: null, rec: [] }; let swI = 0, swL = false; export async function moreSats(msg) { if (swarm.n || swL) return; swL = true; try { msg('正在取全部在轨卫星…', 20000); const U = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle', C = await caches?.open('sky-sat').catch(() => null); let hit = await C?.match(U); if (hit && Date.now() - LS.get('swAt', 0) > 12 * 36e5) hit = null; let tx = hit && await hit.text(); if (!tx) { const q = await fetch(U); if (!q.ok) throw 0; tx = await q.text(); if (tx.length < 1e5) throw 0; await C?.put(U, new Response(tx)).catch(() => { }); LS.set('swAt', Date.now()); } const L = tx.split(/\r?\n/), rec = []; for (let i = 0; i + 2 < L.length; i += 3) { if (L[i + 1]?.[0] !== '1') continue; rec.push(sat.twoline2satrec(L[i + 1], L[i + 2])); if (rec.length % 400 === 0) await new Promise(r => setTimeout(r)); } swarm.a = new Float32Array(rec.length * 3).fill(-1); swarm.rec = rec; swarm.n = rec.length; msg(`头顶上飞着 ${rec.length.toLocaleString()} 颗在用的卫星。`); } catch { msg('卫星数据没有取到，过一会儿再打开这个开关。'); } swL = false; }
+export function swarmStep(ms) { const d = new Date(ms), g = sat.gstime(d), gd = gdOf(S.loc); for (let k = 0; k < 420; k++) { const i = swI++ % swarm.n, p = sat.propagate(swarm.rec[i], d); if (!p?.position) { swarm.a[i * 3 + 2] = -1; continue; } const l = sat.ecfToLookAngles(gd, sat.eciToEcf(p.position, g)), c = Math.cos(l.elevation); swarm.a.set([c * Math.cos(l.azimuth), -c * Math.sin(l.azimuth), Math.sin(l.elevation)], i * 3); } return swI % 2100 < 420; }
+
 // ---------- 彗星与小行星：由轨道根数解开普勒方程 ----------
 const ce = Math.cos(23.4392911 * D2R), se = Math.sin(23.4392911 * D2R);
 export function kepler([n, tp, q, e, w, O, i], jd) { const dt = jd - tp, k = .01720209895; let nu, r;

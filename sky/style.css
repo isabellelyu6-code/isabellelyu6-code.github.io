@@ -119,5 +119,28 @@ body:not(.issky)::before{content:"";position:fixed;inset:0;z-index:-1;background
 .tabs a[aria-current=page]{background:none}@media(max-width:760px){.tabs a{position:relative}.tabs a[aria-current=page]::before{content:"";position:absolute;top:-4px;width:22px;height:2px;border-radius:2px;background:var(--acc)}}
 .bar .tw{padding-top:2px}#hud{letter-spacing:.01em}
 
-/* 选中的筛选和选项用淡绿，实心绿只留给真正的操作 */
-.card button[aria-pressed=true],.panel .citys button[aria-pressed=true],.panel [data-seg][aria-pressed=true],.seg button[aria-pressed=true],main button[aria-pressed=true]:not(.ico,.hot){background:color-mix(in srgb,var(--acc) 20%,var(--bg2));color:var(--acc)}
+/* 出门判断、暗空、导览 */
+.go{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px 40px;align-items:end;margin:26px 0 34px;padding:22px;border-radius:24px;background:linear-gradient(160deg,rgba(134,217,195,.16),rgba(60,96,140,.16));border:.5px solid rgba(214,232,255,.2)}.go>.dim{grid-column:1/-1;margin:0}.gw{font:900 clamp(24px,3.6vw,34px)/1.25 var(--hf);margin:0 0 .3em}.go .acts{margin-top:4px}
+.wk7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.wk7 button{background:none;flex-direction:column;gap:2px;padding:4px 0;font-size:13px;border-radius:12px}.wk7 i{display:flex;align-items:end;width:100%;height:84px;padding:0 22%}.wk7 u{width:100%;background:#6f8bb0;border-radius:5px 5px 2px 2px;text-decoration:none}.wk7 .tp u{background:var(--acc)}.wk7 .tp b{color:var(--acc)}.wk7 span{color:var(--mut);white-space:nowrap}
+.lp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px;margin:44px 0;align-items:start}.mapw{position:relative}#dkm{width:100%;aspect-ratio:1.15;border-radius:20px;display:block;touch-action:none;cursor:grab;border:.5px solid rgba(214,232,255,.2)}.mz{position:absolute;right:10px;top:10px;display:grid;gap:6px}.mz button{width:44px;padding:0;font-size:20px;background:rgba(17,31,52,.8)}.pk{padding:12px 14px;border-radius:16px;background:rgba(134,217,195,.12);margin:0 0 10px}.pk p{margin:0 0 8px}
+#gstart{position:absolute;left:12px;top:calc(66px + var(--nt));z-index:2;max-width:none;padding:6px 16px 6px 11px}#back:not([hidden])~#gstart,.hascard #gstart,.guiding #gstart,.guiding #shelf{display:none}#sky:has(#back:not([hidden])) #gstart{display:none}.drag #gstart{opacity:.18}#gstart svg path{fill:var(--acc);stroke:none}
+#guide{z-index:7}.guiding .time .dock{display:none}#guide.card{bottom:calc(10px + var(--nb));max-height:52%;overflow:auto;padding-bottom:16px}.gh{display:flex;align-items:center;gap:10px}.gh b{font:900 22px/1.3 var(--hf)}.gh span{color:var(--mut);font-size:14px;flex:1}.gh button{background:none!important;width:44px;padding:0;font-size:22px}#guide p{margin:4px 0 10px;font-size:16px;line-height:1.65}#guide button:disabled{opacity:.4}
+.wk:empty{display:none}.wk{margin:10px 0;padding-top:10px;border-top:1px solid rgba(214,232,255,.12);font-size:15px}.wk p{margin:0 0 4px}.pl{list-style:none;padding:0;margin:0 0 10px}.pl li{font-size:14px;padding:4px 0;color:var(--ink2)}.pl b{color:var(--acc);margin-right:8px}
+.ph2 .seg{overflow-x:auto;scrollbar-width:none}.ph2 .seg button{padding:4px 13px;flex:none}
+@media(max-width:760px){.go,.lp{grid-template-columns:minmax(0,1fr)}.go{padding:18px}.wk7 span{font-size:13px}.wk7 span{display:none}}
+.card button[aria-pressed=true]:not(.hot){background:rgba(134,217,195,.2)!important;color:var(--acc)}
+
+/* 特别通透的玻璃：只留一点颜色，靠强模糊保证看得清 */
+:root{--pa:.3;--blur:blur(30px) saturate(1.7) brightness(.8);--edge:inset 0 .5px 0 rgba(255,255,255,.34),inset 0 0 0 .5px rgba(255,255,255,.1),0 12px 40px rgba(2,8,18,.22)}
+.card,.panel{background:linear-gradient(160deg,rgba(150,190,235,calc(var(--pa)*.3)),rgba(14,28,48,var(--pa)) 46%);border-color:rgba(230,241,255,.16);box-shadow:var(--edge)}
+.dock,.rail,.pill,#sky .bar .ico,#back,#gstart{background:linear-gradient(160deg,rgba(150,190,235,calc(var(--pa)*.26)),rgba(14,28,48,calc(var(--pa)*.85)) 50%);border-color:rgba(230,241,255,.15);box-shadow:var(--edge)}
+#shelf button{background:rgba(120,160,210,.16);border:.5px solid rgba(230,241,255,.2)}#arrow{background:rgba(14,28,48,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.tabs{background:rgba(12,24,42,.3);border-color:rgba(230,241,255,.1)}header{background:rgba(12,24,42,.3)}.jump{background:rgba(12,24,42,.32)}
+.card button:not(.hot,.x,.mo),.card .btn:not(.hot),.panel button:not(.hot,.x,.row,[data-seg]),.dock button:not(.hot,#tc){background:rgba(225,238,255,.11);box-shadow:inset 0 .5px 0 rgba(255,255,255,.18)}
+.hot,button.hot{background:linear-gradient(180deg,rgba(160,232,214,.94),rgba(124,207,185,.9))}.seg,.panel input:not([type=range],[type=checkbox]),.dock input[type=date]{background:rgba(6,14,28,.26)}
+.card,.panel,.dock,.tabs,.pill,.rail{text-shadow:0 1px 8px rgba(4,10,22,.55)}.hot,[aria-pressed=true]{text-shadow:none}.time{background:none}
+.live section,.grid a,.band .top button,.xg button,.quiz .fig{background:linear-gradient(160deg,rgba(170,205,245,.1),rgba(90,130,180,.045));border:.5px solid rgba(230,241,255,.15);box-shadow:inset 0 .5px 0 rgba(255,255,255,.2)}.go{background:linear-gradient(160deg,rgba(134,217,195,.15),rgba(90,130,180,.05));box-shadow:inset 0 .5px 0 rgba(255,255,255,.22)}
+.alt{background:rgba(9,19,35,.22)}footer{background:rgba(9,19,35,.3)}.labbox canvas,canvas.sq,canvas.wide{border:.5px solid rgba(230,241,255,.12)}
+body:not(.issky)::before{background:linear-gradient(rgba(19,35,58,.6),rgba(15,29,50,.78)),url(img/mw.jpg) 62% 50%/auto 190vh}
+input:not([type=range],[type=checkbox]),select,textarea{background:rgba(8,18,34,.4);border-color:rgba(230,241,255,.16)}.band button:not(.hot,.row,.ev,[aria-pressed=true]),.band .btn:not(.hot){background-color:rgba(190,215,245,.1)}.wk7 button,.mg button,article button,.bars button,.crumb a{background-color:transparent!important}
+.lowq{--pa:.72}.lowq #shelf button{background:rgba(24,44,72,.7)}.drag :is(.card,.panel){opacity:.1}.drag .dock{opacity:.3}

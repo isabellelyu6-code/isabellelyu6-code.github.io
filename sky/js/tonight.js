@@ -1,8 +1,10 @@
 // 今晚：几点天黑、月亮和行星什么时候在、先看哪些星座
 import { DB, S, $, esc, hm, md, wd, noonBefore, bodies, bodyVec, altOf, altaz, rotHor, sunAlt, phaseName, dirName, riseSet, clamp, store } from './core.js';
-import { select, jumpTo } from './sky.js';
+import { select, jumpTo, guide } from './sky.js';
 import { setTime } from './core.js';
 import { thumb } from './atlas.js';
+import { verdict, loadDark, sqm, nelm, darkWord, darker, darkMap } from './plus.js';
+import { setLoc } from './core.js';
 import { weather, kpNow, kpNeed, passes, ics, standalone, SITE, SAT_ZH, sats } from './live.js';
 const A = window.Astronomy; const N = 109, STEP = 6e5; // 15:00 到次日 09:00
 export function tonight() {
@@ -21,6 +23,7 @@ export function tonight() {
   const dso = DB.dso.map(d => { let m = -90, at = 0; Rm.forEach((R, i) => { if (!dk(i)) return; const a = altaz(R, d.v)[0]; if (a > m) { m = a; at = i; } }); return { d, m, at }; }).filter(x => x.m > 22 && x.d.mag < 6.6).sort((a, b) => a.d.mag - b.d.mag).slice(0, 6);
   const hrs = [15, 18, 21, 24, 27, 30, 33].map(h => `<span style="left:${(h - 15) / 18 * 100}%">${h % 24}</span>`).join('');
   el.innerHTML = `<div class="band"><p class="sub">${S.loc.n} · ${md(n)} ${wd(n)}夜里</p><h2>${title}</h2><p class="lead">${verdict}</p>
+  <section id="go" class="go"><div class="gl"><p class="sub">值得出门吗</p><p class="big">正在算…</p></div></section>
   <div class="night" role="img" aria-label="今晚各天体出现的时间"><div class="nr"><b>天色</b><div class="tr" style="background:linear-gradient(90deg,${grad})"></div></div>
   <div class="nr"><b>月亮</b><div class="tr">${bar(mu, `rgba(244,239,224,${.3 + .7 * moon.frac})`)}</div></div>
   ${pl.map(p => `<div class="nr"><b>${p.zh}</b><div class="tr">${bar(p.r, p.col)}</div></div>`).join('')}<div class="nr hrs"><b></b><div>${hrs}</div></div></div>
@@ -29,9 +32,10 @@ export function tonight() {
   ${pl.map(p => `<button class="row" data-b="${p.id}"><b>${p.zh}</b><span>${p.r.length ? `${p.r.map(r => hm(T[r[0]]) + '–' + hm(T[r[1]])).join('、')}，${dirName(p.az)}方最高 ${Math.round(p.mx)}°，在${p.con}` : '今晚看不到'}</span></button>`).join('')}</div></section>
   <section><h3>先看这些星座</h3><div class="list">${cons.map(x => `<button class="row" data-c="${x.c.id}" data-at="${T[x.at]}"><b>${x.c.zh}</b><span>${hm(T[x.at])} 最好，高 ${Math.round(x.m)}°${store.seen[x.c.id] ? ' · 看过' : ''}</span></button>`).join('') || '<p>今晚没有足够黑的时间。</p>'}</div></section>
   <section><h3>双筒镜可以试试</h3><div class="list">${dso.map(x => `<button class="row" data-d="${esc(x.d.id)}" data-at="${T[x.at]}">${thumb(x.d.id)}<b>${esc(x.d.zh || x.d.id)}</b><span>${hm(T[x.at])}，高 ${Math.round(x.m)}°，${x.d.mag} 等</span></button>`).join('')}</div></section></div>
+  <section class="lp"><div><h3>附近哪里更黑</h3><div id="dkt"><p class="dim">正在看周围的灯光…</p></div></div><div class="mapw"><canvas id="dkm" aria-label="周围的光害地图，可拖动，点一处查看"></canvas><div class="mz"><button data-z=".55" aria-label="放大">+</button><button data-z="1.8" aria-label="缩小">−</button></div></div></section>
   <section class="tips"><h3>出门前</h3><ul><li>眼睛适应黑暗要二十分钟左右，看一眼手机就得重来。在“星空”的图层里打开红光模式。</li><li>星星要等云散才看得见，天体位置再准也挡不住云。出门前看一眼上面的云量。</li><li>双筒镜先于望远镜。7×50 或 10×50 就能看到昴星团、猎户大星云和木星的卫星。</li><li><b>绝不要用双筒镜或望远镜看太阳。</b>没有专用滤镜会立刻造成永久失明。</li></ul></section></div>`;
   el.onclick = e => { const b = e.target.closest('.row'); if (!b) return; const o = b.dataset.c ? DB.con[b.dataset.c] : b.dataset.d ? DB.dso.find(d => d.id === b.dataset.d) : null; if (o) { setTime(+b.dataset.at); location.hash = 'sky'; setTimeout(() => select(o, true), 60); } else { const p = pl.find(p => p.id === b.dataset.b), r = p ? p.r[0] : mu[0]; if (r) setTime(T[(r[0] + r[1]) >> 1]); location.hash = 'sky'; setTimeout(() => select({ k: 'body', id: b.dataset.b, zh: p?.zh || '月亮' }, true), 60); } };
-  live(T, D);
+  live(T, D); go(); darkSky();
 }
 async function live(T, D) {
   const here = S.loc, ok = () => S.loc === here && $('#wx'), off = `<p class="dim">预览里连不上外部数据，在 <a href="${SITE}">你的网站</a> 上会显示。</p>`;
@@ -43,3 +47,19 @@ async function live(T, D) {
   $('#iss').onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-p]'); if (b) { const p = L[b.dataset.p]; setTime(p.tm); location.hash = 'sky'; setTimeout(() => { const s = sats.find(x => x.id === p.id); if (s?.v) select(s, 90); }, 120); } if (e.target.closest('[data-ics]')) ics(L.map(p => ({ a: p.a, b: p.b, n: `${SAT_ZH[p.id]}过境`, d: `${dirName(p.da)}方升起，最高 ${Math.round(p.mx)}°，往${dirName(p.db)}方落下`, m: 10 }))); };
 }
 const parts2 = t => +hm(t).slice(0, 2);
+
+async function go() {
+  const here = S.loc, t0 = S.t, v = await verdict(), el = $('#go'); if (!el || S.loc !== here || S.t !== t0) return; const n = v.N[0], m = Math.round(n.mx), au = n.au.length;
+  const word = !n.dark ? '今晚不会真正天黑' : !n.hasC ? (m > 62 ? '只看天空条件，今晚很好' : m > 38 ? '月光或灯光偏亮，看亮星正好' : '条件一般，看月亮和行星') : m > 60 ? '值得，穿暖和点出去' : m > 34 ? '可以试试，挑云缝' : m > 15 ? '不太值得专门出门' : '今晚在家吧，云太厚';
+  const why = []; if (n.dark) why.push(`${hm(n.a)}–${hm(n.b)} 最好`); if (n.hasC) why.push(`那时云量 ${n.best.c}%`); why.push(n.best.moon < .08 ? '没有月光干扰' : n.best.moon < .4 ? '月光有一点影响' : '月光很亮'); why.push(darkWord(v.s0));
+  const wdn = i => i ? wd(v.N[i].n) : '今晚', best = v.N.map((x, i) => [x.mx, i]).filter(x => v.N[x[1]].hasC || !v.w).sort((a, b) => b[0] - a[0])[0];
+  el.innerHTML = `<div class="gl"><p class="sub">值得出门吗</p><p class="gw">${word}</p><p>${why.join('，')}。${au ? `<b>北边有机会看到极光</b>，${hm(n.au[0].t)} 起留意。` : ''}</p><div class="acts"><button class="hot" data-tour>带我看今晚</button></div></div><div class="wk7">${v.N.map((x, i) => `<button data-n="${x.best.t}" class="${best && best[1] === i && x.mx > 25 ? 'tp' : ''}" aria-label="${md(x.n)}，${Math.round(x.mx)} 分"><i><u style="height:${Math.max(5, x.mx)}%"></u></i><b>${wdn(i)}</b><span>${x.hasC ? '云 ' + x.best.c + '%' : v.w ? '无预报' : ''}</span></button>`).join('')}</div><p class="dim">综合天黑程度、云量、月光和光害打分，柱子越高越值得。${v.w ? '' : `<br>${standalone ? '天气暂时取不到，这次没算云量。' : `这里没法取天气，没算云量。在 <a href="${SITE}">你的网站</a> 上会算。`}`}</p>`;
+  el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-tour]')) { if (n.dark) setTime(Math.abs(Date.now() - t0) < 36e5 && sunAlt(Date.now()) < -9 ? Date.now() : n.best.t); location.hash = 'sky'; setTimeout(guide, 200); } const b = e.target.closest('[data-n]'); if (b) { const y = scrollY; setTime(+b.dataset.n); tonight(); scrollTo(0, y); } };
+}
+async function darkSky() {
+  try { await loadDark(); } catch { const e = $('#dkt'); if (e) e.innerHTML = '<p>光害数据没有加载出来，刷新再试。</p>'; return; } const el = $('#dkt'), cv = $('#dkm'); if (!el || !cv) return; const q = sqm(S.loc.lat, S.loc.lon), D = darker();
+  const here = `<p class="big">${darkWord(q)}</p><p>${S.loc.n}肉眼大约能看到 ${nelm(q).toFixed(1)} 等星。</p>`;
+  const li = D.filter(d => d.q > q + .2).map((d, i) => `<button class="row" data-go="${i}"><b>${dirName(d.az)}边 ${Math.round(d.km)} 公里</b><span>能看到 ${nelm(d.q).toFixed(1)} 等，${darkWord(d.q)}</span></button>`); const LL = D.filter(d => d.q > q + .2);
+  const paint = pick => { el.innerHTML = here + (pick ? `<div class="pk"><p><b>${pick.km < 2 ? '这里' : `${dirName(pick.az)}边 ${Math.round(pick.km)} 公里`}</b>：${darkWord(pick.q)}，能看到 ${nelm(pick.q).toFixed(1)} 等。</p><button data-set>按这个地点看星空</button> <a class="btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${pick.lat.toFixed(4)}&mlon=${pick.lon.toFixed(4)}#map=11/${pick.lat.toFixed(4)}/${pick.lon.toFixed(4)}">打开地图</a></div>` : '') + (li.length ? `<div class="list">${li.join('')}</div>` : '<p>160 公里内没有明显更黑的地方，你已经在好位置了。</p>') + '<p class="dim">直线距离，由 NASA 夜间灯光估算，没有考虑山、海和能不能到。去之前先看地图和安全。</p>'; el.onclick = e => { e.stopPropagation(); const g = e.target.closest('[data-go]'); if (g) paint(LL[g.dataset.go]); if (e.target.closest('[data-set]')) setLoc({ n: `${dirName(pick.az)}边 ${Math.round(pick.km)} 公里`, lat: +pick.lat.toFixed(3), lon: +pick.lon.toFixed(3), tz: S.loc.tz }); }; };
+  paint(); const M = darkMap(cv, paint); cv.parentElement.onclick = e => { e.stopPropagation(); const z = e.target.closest('[data-z]'); if (z) M.zoom(+z.dataset.z); };
+}
