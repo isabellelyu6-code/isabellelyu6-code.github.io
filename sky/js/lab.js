@@ -7,9 +7,9 @@ export function vel(s) { // 光年/年
 }
 export function lab(root, con) {
   root.innerHTML = `<div class="labbox"><canvas tabindex="0" aria-label="${con.zh}的三维图，可拖动旋转"></canvas><p class="labcap"></p></div>
-  <div class="sliders"><label><span>离开地球，绕过去看</span><input type="range" min="0" max="100" value="0" class="s1"><output></output></label>
-  <label><span>把时间拨动</span><input type="range" min="-100" max="100" value="0" class="s2"><output></output></label></div>
-  <div class="acts"><button class="go">看它散开</button><button class="rs">回到地球视角</button></div>`;
+  <div class="sliders"><label><span>观察角度</span><input type="range" min="0" max="100" value="0" class="s1"><output></output></label>
+  <label><span>时间</span><input type="range" min="-100" max="100" value="0" class="s2"><output></output></label></div>
+  <div class="acts"><button class="gob">从侧面看</button><button class="rs">回到地球</button></div>`;
   const cv = root.querySelector('canvas'), cx = cv.getContext('2d'), s1 = root.querySelector('.s1'), s2 = root.querySelector('.s2'), [o1, o2] = root.querySelectorAll('output'), cap = root.querySelector('.labcap');
   const st = con.st.map(s => ({ s, d: s.ly || 500, p: s.v.map(x => x * (s.ly || 500)), w: vel(s), col: starColor(s.ci) })), ix = new Map(con.st.map((s, i) => [s.i, i]));
   const ds = st.map(x => x.d).sort((a, b) => a - b), med = ds[ds.length >> 1], mx = ds[ds.length - 1];
@@ -39,12 +39,12 @@ export function lab(root, con) {
     if (sun) { const g = cx.createRadialGradient(sun[0], sun[1], 0, sun[0], sun[1], 22); g.addColorStop(0, 'rgba(232,201,142,.9)'); g.addColorStop(1, 'rgba(232,201,142,0)'); cx.globalAlpha = rot; cx.fillStyle = g; cx.fillRect(sun[0] - 22, sun[1] - 22, 44, 44); cx.fillStyle = '#e8c98e'; cx.beginPath(); cx.arc(sun[0], sun[1], 4, 0, 7); cx.fill(); cx.font = '500 14px "Noto Sans SC",sans-serif'; const t = '太阳和我们'; cx.fillText(t, clamp(sun[0] - 34, 6, W - 78), sun[1] + 24); cx.globalAlpha = 1; }
     const boxes = sun && rot > .3 ? [[sun[0] - 34, sun[1] + 10, sun[0] + 44, sun[1] + 28]] : []; st.map((x, i) => [x, pp[i], pos[i].d]).sort((a, b) => a[0].s.mag - b[0].s.mag).forEach(([x, p, d], n) => { if (!p) return; const r = clamp(5.4 - x.s.mag * .85, 1.6, 6.5); cx.fillStyle = x.col; cx.beginPath(); cx.arc(p[0], p[1], r, 0, 7); cx.fill(); if (n > 8 || !(x.s.zh || x.s.en || x.s.by)) return; const t = starName(x.s) + (x.s.ly ? ` ${lyText(d).replace(' 光年', '')}` : ' ?'); cx.font = '13px "Noto Sans SC",sans-serif'; const w = cx.measureText(t).width; let X = p[0] + r + 5; if (X + w > W - 4) X = p[0] - r - 5 - w; const b = [X, p[1] - 11, X + w, p[1] + 5]; if (boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) return; boxes.push(b); cx.fillStyle = 'rgba(238,243,250,.92)'; cx.fillText(t, X, p[1] + 4); });
     cx.fillStyle = 'rgba(159,177,201,.8)'; for (const [t, a, y] of rings) { const b = [a, y - 11, a + cx.measureText(t).width, y + 4]; if (boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; boxes.push(b); cx.fillText(t, a, y); }
-    const nr = st.filter(x => x.s.ly).sort((a, b) => a.d - b.d); o1.textContent = u < .02 ? '在地球上' : u > .98 ? '从侧面看' : Math.round(u * 100) + '%'; o2.textContent = yr ? `${Math.abs(yr / 1e4)} 万年${yr < 0 ? '前' : '后'}` : '现在';
-    cap.textContent = u < .1 ? (yr ? '每颗星都在各自飞行，连线会慢慢变形。' : '数字是距离（光年）。看着像在同一个平面上，拖第一条滑杆试试。') : nr.length > 1 ? `最近的${starName(nr[0].s)}约 ${lyText(nr[0].d)}，最远的${starName(nr[nr.length - 1].s)}约 ${lyText(nr[nr.length - 1].d)}，相差 ${Math.round(nr[nr.length - 1].d / nr[0].d * 10) / 10} 倍。` : '';
+    const nr = st.filter(x => x.s.ly).sort((a, b) => a.d - b.d); o1.textContent = u < .02 ? '地球' : u > .98 ? '侧面' : Math.round(u * 100) + '%'; o2.textContent = yr ? `${Math.abs(yr / 1e4)} 万年${yr < 0 ? '前' : '后'}` : '现在';
+    cap.textContent = u < .1 ? (yr ? '每颗星都在各自飞行，连线会慢慢变形。' : '数字是距离（光年）。') : nr.length > 1 ? `最近的${starName(nr[0].s)}约 ${lyText(nr[0].d)}，最远的${starName(nr[nr.length - 1].s)}约 ${lyText(nr[nr.length - 1].d)}，相差 ${Math.round(nr[nr.length - 1].d / nr[0].d * 10) / 10} 倍。` : '';
   }
   s1.oninput = s2.oninput = () => { playing = 0; ask(); };
   const run = to => { const a = +s1.value, t0 = performance.now(), me = ++playing, d = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 3400; if (!to) { s2.value = 0; yawx = 0; pitch = .16; } const f = n => { if (me !== playing || dead) return; const k = sm((n - t0) / d); s1.value = lerp(a, to, k); ask(); k < 1 && requestAnimationFrame(f); }; requestAnimationFrame(f); };
-  root.querySelector('.go').onclick = () => run(100); root.querySelector('.rs').onclick = () => run(0);
+  root.querySelector('.gob').onclick = () => run(100); root.querySelector('.rs').onclick = () => run(0);
   let dn = null; cv.onpointerdown = e => { dn = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); if (+s1.value < 15) run(100); }; cv.onpointermove = e => { if (!dn) return; yawx += (e.clientX - dn[0]) * -.008; pitch = clamp(pitch + (e.clientY - dn[1]) * .006, -1.3, 1.3); dn = [e.clientX, e.clientY]; ask(); }; cv.onpointerup = cv.onpointercancel = () => dn = null;
   const ro = new ResizeObserver(size); ro.observe(cv); size(); document.fonts?.ready.then(ask);
   return { el: root, play: () => run(100) };
