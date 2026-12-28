@@ -2,6 +2,7 @@
 import { DB, S, $, $$, esc, hm, md, wd, parts, obs, altOf, sunAlt, unit, bodyVec, dot, LS } from './core.js';
 import { SHOWERS } from '../data/lore.js';
 import { setTime, local, phaseName } from './core.js'; import { ics, standalone } from './live.js'; import { select } from './sky.js';
+import { icon } from './icons.js';
 const A = window.Astronomy, zh = { Mercury: '水星', Venus: '金星', Mars: '火星', Jupiter: '木星', Saturn: '土星', Uranus: '天王星', Neptune: '海王星' };
 let type = 'all', cache = {};
 export function compute(from, months = 13) {
@@ -32,8 +33,9 @@ export function events() {
     el.onclick = ev => { const f = ev.target.closest('[data-f]'), b = ev.target.closest('[data-e]'); if (f) { type = f.dataset.f; $$('[data-f]', el).forEach(x => x.setAttribute('aria-pressed', x === f)); paint(); } if (b) { const e = L.find(x => x.t + x.n === b.dataset.e); if (!e?.look) return; location.hash = 'sky'; const isB = typeof e.look === 'string'; let t = isB ? e.t : e.look.at || e.t; if (isB && e.k === 'pla') { for (let i = 0; i < 48; i++) { const u = e.t + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 18e5; if (sunAlt(u) < -5 && altOf(bodyVec(e.look, u).v, u) > 6) { t = u; break; } } } setTime(t); setTimeout(() => { if (isB) select({ k: 'body', id: e.look, zh: { Moon: '月亮', Sun: '太阳' }[e.look] || zh[e.look] }, true); else import('./sky.js').then(m => m.look(e.look.v, 100)); }, 60); } };
   }, 30);
 }
-const row = e => `<button class="ev" data-e="${e.t + e.n}" ${e.look ? '' : 'disabled'}><time><b>${md(e.t)}</b>${wd(e.t)} ${hm(e.t)}</time><div><b style="color:${C[e.k]}">${e.n}</b><p>${esc(e.x)}</p></div></button>`;
-const card = e => `<button data-e="${e.t + e.n}"><time>${md(e.t)}</time><b>${e.n}</b><p>${esc(e.x)}</p></button>`;
+const ei = (e, c = '') => e.k === 'ecl' ? icon({ k: 'body', id: e.look === 'Moon' ? 'Moon' : 'Sun', ph: 180 }, `${c} ${e.look === 'Moon' ? 'ired' : 'isol'}`) : icon(typeof e.look === 'string' ? { k: 'body', id: e.look, ph: e.look === 'Moon' ? 180 : undefined } : e.k === 'met' ? { k: 'met' } : e.k === 'sea' ? { k: 'sea' } : { k: 'body', id: 'Moon', ph: 0 }, c);
+const row = e => `<button class="ev" data-e="${e.t + e.n}" ${e.look ? '' : 'disabled'}><time><b>${md(e.t)}</b>${wd(e.t)} ${hm(e.t)}</time><div class="ed">${ei(e)}<div><b style="color:${C[e.k]}">${e.n}</b><p>${esc(e.x)}</p></div></div></button>`;
+const card = e => `<button data-e="${e.t + e.n}">${ei(e, 'md')}<time>${md(e.t)}</time><b>${e.n}</b><p>${esc(e.x)}</p></button>`;
 
 let mo = 0; const moonSvg = (ph, r = 15) => { const k = Math.cos(ph * Math.PI / 180), w = ph < 180; return `<svg viewBox="-16 -16 32 32"><circle r="${r}" fill="#0b1626"/><path d="M0 ${-r}A${r} ${r} 0 0 ${w ? 1 : 0} 0 ${r}A${Math.abs(k) * r} ${r} 0 0 ${(k > 0) === w ? 0 : 1} 0 ${-r}" fill="#eef3fa" stroke="none"/></svg>`; };
 function moonCal() { const p = parts(Date.now()), d0 = new Date(Date.UTC(p.year, p.month - 1 + mo, 1)), y = d0.getUTCFullYear(), m = d0.getUTCMonth() + 1, n = new Date(Date.UTC(y, m, 0)).getUTCDate(), lead = (d0.getUTCDay() + 6) % 7, el = $('#mc'); if (!el) return; let h = ''; for (let d = 1; d <= n; d++) { const t = local(y, m, d, 21), ph = A.MoonPhase(new Date(t)); h += `<button data-md="${t}" class="${!mo && d === p.day ? 'td' : ''}" aria-label="${m}月${d}日 ${phaseName(ph)}">${moonSvg(ph)}<span>${d}</span></button>`; } el.innerHTML = `<div class="mh"><button data-mv="-1" aria-label="上个月">‹</button><b>${y} 年 ${m} 月</b><button data-mv="1" aria-label="下个月">›</button></div><div class="mg">${'一二三四五六日'.split('').map(x => `<em>${x}</em>`).join('')}${'<u></u>'.repeat(lead)}${h}</div><p class="dim">每晚九点的样子。点一天，去看那晚的星空。</p>`; el.onclick = e => { e.stopPropagation(); const v = e.target.closest('[data-mv]'), b = e.target.closest('[data-md]'); if (v) { mo += +v.dataset.mv; moonCal(); } if (b) { setTime(+b.dataset.md); location.hash = 'sky'; } }; }
