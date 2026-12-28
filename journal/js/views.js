@@ -31,7 +31,7 @@ function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback
   /* two-finger swipe on a trackpad */
   let acc=0,t=0;addEventListener('wheel',e=>{if(!ok()||Math.abs(e.deltaX)<Math.abs(e.deltaY)*1.5)return;const now=Date.now();if(now-t>300)acc=0;t=now;acc+=e.deltaX;if(acc<-160){acc=0;t=now+600;goBack()}},{passive:true})})();
 function nbFold(){try{return JSON.parse(localStorage.getItem('lyra-nbfold')||'[]')}catch(e){return[]}}
-function render(){tidyTrips();
+function render(){tidyTrips();autoTravel();
   if(S.view!=='journal'&&S.sel)S.sel=null;setTimeout(renderSel,0);
   $('#tabs').innerHTML=VIEWS.map(([k,n,i])=>`<button data-go="${k}" aria-current="${S.view===k}">${i}<span>${n}</span></button>`).join('');
   const counts=nbCounts();

@@ -38,13 +38,19 @@ function nbGroupPick(nb){const L=S.notebooks.filter(n=>n!==nb&&!nbKids(n.id).len
   modal(`<h3>「${esc(nb?nb.name:'旅游')}」里放哪些？</h3><div class="ednbs">${L.map(n=>`<button type="button" data-sn="${esc(n.id)}" style="--c:${esc(n.color)}" aria-pressed="${pick.has(n.id)}">${nbLabel(n)}</button>`).join('')}</div><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn pri" data-a="ok">${nb?'保存':'建好'}</button></div>`);
   $('#modalBox').onclick=e=>{const b=e.target.closest('[data-sn]');if(b){const id=b.dataset.sn;pick.has(id)?pick.delete(id):pick.add(id);b.setAttribute('aria-pressed',pick.has(id));return}
     const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='ok'&&!nb&&!pick.size)return toast('先点选分区');$('#modalBox').onclick=null;closeModal();if(a!=='ok')return;
-    const save=n=>Store.put('notebooks',structuredClone(n)).catch(()=>toast('保存失败'));let g=nb;
+    trNew=null;S.settings.travelAuto=1;Store.put('meta',S.settings).catch(()=>{});const save=n=>Store.put('notebooks',structuredClone(n)).catch(()=>toast('保存失败'));let g=nb;
     if(!g){g=nbById('grp-travel');if(!g){g={id:'grp-travel',name:'旅游',icon:'mountain',color:COLORS[2]||COLORS[0],created:Date.now()};const i=S.notebooks.findIndex(n=>pick.has(n.id));S.notebooks.splice(i<0?S.notebooks.length:i,0,g)}}
-    for(const n of L){const want=pick.has(n.id)?g.id:undefined;if((n.parent||undefined)!==want){if(want)n.parent=want;else delete n.parent;save(n)}}
+    for(const n of L){const want=pick.has(n.id)?g.id:undefined;if((n.parent||undefined)!==want){if(want)n.parent=want;else delete n.parent}save(n)}
     S.notebooks.forEach((n,k)=>{if(n.order!==k){n.order=k;if(n!==g)save(n)}});save(g);render();if(!nb)toast(`已建好「${g.name}」，里面 ${pick.size} 个`)}}
-/* offered once, after the data is up to date */
-async function askTravel(){if(!S.account||S.settings.travelAsked||nbById('grp-travel'))return;if(!$('#editor').hidden||!$('#modal').hidden||document.hidden)return setTimeout(askTravel,8000);
-  if(S.mode==='supa'&&!SBRAW.fresh)return setTimeout(askTravel,15000);if(S.notebooks.filter(TRIPY).length<2)return;S.settings.travelAsked=1;Store.put('meta',S.settings).catch(()=>{});nbGroupPick(null)}
+/* 旅游 is made by itself: shown at once on any connection, stored as soon as the cloud's data has been read.
+   Done once per account (settings.travelAuto), so deleting it later sticks. */
+let trNew=null,trT=null;
+function autoTravel(){if(!S.account||S.settings.travelAuto||nbById('grp-travel'))return;const K=S.notebooks.filter(n=>TRIPY(n)&&!nbPar(n)&&!nbKids(n.id).length);if(!K.length)return;
+  const i=Math.min(1,S.notebooks.indexOf(K[0]));/* right after the first partition, so it is in sight on a phone */trNew={id:'grp-travel',name:'旅游',icon:'mountain',color:COLORS[2]||COLORS[0],created:Date.now(),order:i};S.notebooks.splice(i,0,trNew);for(const n of K)n.parent='grp-travel';if(!trT)trT=setTimeout(keepTravel,1500)}
+async function keepTravel(){trT=null;if(!S.account||!trNew||nbById('grp-travel')!==trNew)return;
+  if(S.mode==='supa'&&!SBRAW.fresh){trT=setTimeout(keepTravel,4000);return}
+  S.notebooks.forEach((n,k)=>{n.order=k});trNew=null;S.settings.travelAuto=1;for(const n of S.notebooks)await Store.put('notebooks',structuredClone(n)).catch(()=>{});await Store.put('meta',S.settings).catch(()=>{});
+  toast(`已建好「旅游」，里面 ${nbKids('grp-travel').length} 个。长按它可以改`,5000)}
 function nbMenu(nb,cx,cy){const sib=nbSibs(nb),i=sib.indexOf(nb),move=d=>moveNb(nb,d);
   ctxMenu(cx,cy,[{icon:ICN.open,label:'打开',act:()=>{S.nb=nb.id;S.view='journal';render()}},
    {icon:ICN.edit,label:'重命名 / 换图标…',act:()=>nbEdit(nb)},

@@ -81,7 +81,7 @@ async function enterAccount(acc,key,isNew){
   render();if(moved)toast(`之前保存的 ${moved} 篇日记已加密放进这个账号`,5000);
   if(fromCache)setTimeout(()=>refreshFromCloud(acc),30);
   if(OFFLINE&&!fromCache)toast('离线模式：显示的是这台设备上次同步的内容',4000);
-  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,fromCache?6000:3000);setTimeout(findLost,7000);setTimeout(askTravel,9000);
+  applyHubTheme();startRealtime();setTimeout(autoBackup,5000);setTimeout(enter,30);setTimeout(backupNudge,9000);setTimeout(whatsNew,1500);setTimeout(tripSync,fromCache?6000:3000);setTimeout(findLost,7000);
 }
 /* never let an older copy replace what is on screen */
 const newer=(a,b)=>(+a.updated||0)>(+b.updated||0);
