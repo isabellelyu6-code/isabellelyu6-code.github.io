@@ -826,3 +826,9 @@ select{-webkit-appearance:none;appearance:none;background:var(--bg2) url("data:i
 .modal input[type=checkbox]:not(.sr input):not([hidden]){-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border:1.8px solid var(--mut);border-radius:7px;background:none center/15px no-repeat;cursor:pointer}
 .modal input[type=checkbox]:not(.sr input):checked{border-color:var(--acc);background-color:var(--acc);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1a24' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E")}
 .sr.bad{color:#ff8a8a}
+/* swipe a card left for 收藏 / 删除 */
+.list{position:relative}.card[data-open]{touch-action:pan-y pinch-zoom}
+.swact{position:absolute;display:flex;gap:6px;padding-left:8px;box-sizing:border-box}
+.swact button{flex:1;display:grid;place-content:center;justify-items:center;gap:5px;border:0;border-radius:14px;font:inherit;font-size:13px;cursor:pointer;background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--acc)}
+.swact button svg{width:21px;height:21px}.swact button[data-sw=del]{background:color-mix(in srgb,#ff6b6b 20%,var(--card));color:#ff9a9a}body.light .swact button[data-sw=del]{color:#b3261e}
+.swact.on{z-index:2}

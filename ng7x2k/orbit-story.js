@@ -196,9 +196,40 @@ function openStory(start,instant){
     for(const a of entrances)a.cancel();
     entrances=[]
   }
+  /* 手指滑多少，下一页就展开多少：背景颜色、标题、文字、照片和进度条都跟着手走，往回滑就退回去 */
+  const clamp1=v=>Math.max(0,Math.min(1,v)),leafItems=page=>[...page.querySelectorAll('.leaf > :is(.rv,h2)')];
+  const progAt=i=>100*i/Math.max(1,secs.length-1);
+  function scrubTo(s,p){
+    if(!s.items){
+      s.items=leafItems(s.next);if(s.dir<0)s.items.reverse();
+      s.sky=secs[curIdx+s.dir].theme!==curTheme;
+      if(s.sky){shade?.cancel();shade=null;(THEMES[secs[curIdx+s.dir].theme]||THEMES.rose).forEach((c,n)=>previousSky.style.setProperty('--c'+(n+1),c))}
+      prog.style.transition='none'
+    }
+    s.p=p;
+    s.items.forEach((el,i)=>{
+      const k=clamp1((p*1.35-Math.min(i,7)*.085)/.5),e=1-(1-k)*(1-k),film=el.matches('.film');
+      el.style.opacity=e.toFixed(3);el.style.translate=(film?(1-e)*46*s.dir:0).toFixed(1)+'px '+((1-e)*(film?30:22)*s.dir).toFixed(1)+'px'
+    });
+    if(s.sky)previousSky.style.opacity=p.toFixed(3);
+    prog.style.width=(progAt(curIdx)+(progAt(curIdx+s.dir)-progAt(curIdx))*p)+'%'
+  }
+  /* 松手：没展开完的从现在的样子接着展开，不会闪一下重来 */
+  function scrubEnd(s,commit,duration){
+    if(!s.items)return;
+    prog.style.transition='';
+    s.items.forEach((el,i)=>{
+      const o=+el.style.opacity,t=el.style.translate;el.style.opacity='';el.style.translate='';
+      if(commit&&o<1)entrances.push(el.animate([{opacity:o,translate:t},{opacity:1,translate:'0px 0px'}],{duration:480,delay:Math.min(i,8)*45,easing:'cubic-bezier(.16,.8,.2,1)',fill:'backwards'}))
+    });
+    if(s.sky&&!commit){shade=previousSky.animate([{opacity:s.p},{opacity:0}],{duration,easing:'ease-out'})}
+    if(s.sky)previousSky.style.opacity='';
+    if(!commit)prog.style.width=progAt(curIdx)+'%'
+  }
   function releasePair(){
     cancelAnimationFrame(dragFrame);dragFrame=0;
     if(!pair)return;
+    if(pair.items&&!pair.done)scrubEnd(pair,false,1);
     const {old,next,animations}=pair;pair=null;
     for(const anim of animations)anim.cancel();
     for(const el of [old,next]){
@@ -229,7 +260,8 @@ function openStory(start,instant){
     s.y=-s.dir*Math.min(s.h*.94,Math.abs(gesture.dy));
     const p=Math.min(1,Math.abs(s.y)/s.h);
     s.old.style.transform=move(s.y)+' scale('+(1-.055*p).toFixed(4)+')';s.old.style.opacity=(1-.75*p).toFixed(3);
-    s.next.style.transform=move(s.y+s.dir*s.h)+' scale('+(.97+.03*p).toFixed(4)+')';s.next.style.opacity=(.5+.5*p).toFixed(3)
+    s.next.style.transform=move(s.y+s.dir*s.h)+' scale('+(.97+.03*p).toFixed(4)+')';s.next.style.opacity=(.5+.5*p).toFixed(3);
+    scrubTo(s,p)
   }
   function settle(commit){
     const s=pair;if(!s)return;
@@ -238,6 +270,7 @@ function openStory(start,instant){
     const opt={duration,easing:'cubic-bezier(.22,.8,.18,1)',fill:'both'};
     const st=(y,k)=>'translate3d(0,'+y+'px,0) scale('+k.toFixed(4)+')';
     s.committed=commit;
+    if(s.items&&!s.done){s.done=true;scrubEnd(s,commit,duration)}
     /* 走的那一页慢慢缩小、变淡，来的那一页从略小、略淡里舒展开，像翻过一张相纸 */
     s.animations.push(s.old.animate([{transform:st(s.y,1-.055*p0),opacity:1-.75*p0},{transform:st(dy,1-.055*p1),opacity:1-.75*p1}],opt));
     s.animations.push(s.next.animate([{transform:st(s.y+s.dir*s.h,.97+.03*p0),opacity:.5+.5*p0},{transform:st(dy+s.dir*s.h,.97+.03*p1),opacity:.5+.5*p1}],opt));
@@ -282,13 +315,16 @@ function openStory(start,instant){
     page.classList.add('reading','in');page.inert=false;
     if(animate&&secs[i].theme!==curTheme){
       const palette=THEMES[curTheme]||THEMES.rose;
+      const mixed=pair?.sky?1-pair.p:1;
       palette.forEach((c,n)=>previousSky.style.setProperty('--c'+(n+1),c));
-      shade?.cancel();shade=previousSky.animate([{opacity:1},{opacity:0}],{duration:630,easing:'ease-out'})
+      previousSky.style.opacity='';root.style.transition='none';
+      shade?.cancel();shade=previousSky.animate([{opacity:mixed},{opacity:0}],{duration:630,easing:'ease-out'});
+      requestAnimationFrame(()=>requestAnimationFrame(()=>root.style.transition=''))
     }
     activate(i);
     if(animate)settle(true);
     else {compose(page);page.scrollTop=(dir>0||instant)?0:page.scrollHeight}
-    if(!animate||Math.abs(pair.y)<pair.h*.18)reveal(page,!animate);else reveal(page,false,true);
+    if(!pair?.items)reveal(page,!animate);
     prog.style.width=(100*i/Math.max(1,secs.length-1))+'%';
     film=new AbortController();watchFilm(page,film.signal)
   }

@@ -24,7 +24,7 @@ function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback
   if(!vbackUI.io&&'IntersectionObserver' in window)vbackUI.io=new IntersectionObserver(en=>{const x=$('#vback2');if(x)x.classList.toggle('on',!en[0].isIntersecting)});
   if(vbackUI.io){vbackUI.io.disconnect();vbackUI.io.observe(b)}}
 (function swipeBack(){let x0=null,y0=0,dx=0,on=false;const tip=document.createElement('div');tip.id='swTip';tip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';document.body.appendChild(tip);
-  const ok=()=>S.back.length>0&&$('#editor').hidden&&$('#modal').hidden;
+  const ok=()=>S.back.length>0&&$('#editor').hidden&&$('#modal').hidden&&!document.querySelector('.swact');
   document.addEventListener('touchstart',e=>{if(!ok()||e.touches.length>1||e.target.closest('input,textarea,.chips,.nbtabs,.wcloud,.hmons,[data-noswipe]'))return;const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;on=false},{passive:true});
   document.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;const dy=Math.abs(t.clientY-y0);
     if(!on){if(dy>14&&dy>Math.abs(dx)){x0=null;return}if(dx>16)on=true;else return}const p=Math.min(1,dx/110);tip.style.opacity=p;tip.style.transform=`translate(${Math.min(dx*.5,56)-48}px,-50%) scale(${.7+p*.3})`;tip.classList.toggle('go',dx>110)},{passive:true});

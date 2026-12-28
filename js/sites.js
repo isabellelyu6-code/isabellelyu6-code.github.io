@@ -135,7 +135,7 @@ function startDrag(x,y){if(!DG||DG.on)return;DG.on=true;const r=DG.a.getBounding
 addEventListener('pointermove',e=>{if(!DG)return;const d=Math.hypot(e.clientX-DG.x,e.clientY-DG.y);
   if(!DG.on){if(DG.touch){if(d>8){clearTimeout(DG.t);DG=null}return}if(d<6)return;startDrag(DG.x,DG.y)}
   DG.g.style.left=(e.clientX-DG.ox)+'px';DG.g.style.top=(e.clientY-DG.oy)+'px';
-  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('a.site');if(!over||over===DG.a)return;
+  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('a.site');if(!over||over===DG.a||Date.now()-(DG.sw||0)<200)return;DG.sw=Date.now();
   const all=[...$('#sites').children],i=all.indexOf(DG.a),j=all.indexOf(over);over.parentNode.insertBefore(DG.a,i<j?over.nextSibling:over)});
 addEventListener('touchmove',e=>{if(DG&&DG.on)e.preventDefault()},{passive:false});
 function endDrag(){if(!DG)return;clearTimeout(DG.t);if(DG.on){DG.g.remove();DG.a.classList.remove('dragging');$('#sites').classList.remove('reordering');DRAGGED=Date.now();
@@ -150,6 +150,8 @@ const extUrl=u=>{try{const x=new URL(u,location.href);if(!/^https?:$/.test(x.pro
 function renderSites(){
   const list=[...S.sites].sort((a,b)=>(a.order??0)-(b.order??0));const safeUrl=siteUrl;
   $('#sites').className='sites'+(S.editing?' editing':'');$('#editBtn').textContent=S.editing?'完成':'编辑';
+  /* 拼贴: how many cards are drawn wide so the wide-screen rows always come out full */
+  $('#sites').dataset.k=list.length<4?'':(4-(list.length+3)%4)%4;
   $('#sites').innerHTML=list.map(x=>{const u=safeUrl(x.url);return `<a class="site" draggable="false" style="--c:${esc(COLORS.includes(x.color)?x.color:'#a9b8cc')}" ${u?`href="${esc(u)}"${extUrl(u)?' target="_blank" rel="noopener"':''}`:''} data-site="${esc(x.id)}"><span class="ic">${svgIcon(iconKey(x))}</span><b>${esc(x.name)}</b>${appUrl(x.url)?'<i class="apptag">App</i>':''}<button class="ed" data-editsite="${esc(x.id)}" aria-label="编辑 ${esc(x.name)}">✎</button></a>`}).join('')||'<div class="empty">还没有网站</div>';
 }
 function siteModal(x){

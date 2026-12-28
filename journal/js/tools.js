@@ -259,3 +259,22 @@ async function importZip(file,nb,useOcr,progress){
   if(photoFail)setTimeout(()=>toast(`${photoFail} 张照片没能读取（多半是 HEIC 格式，用 iPhone 的 Safari 导入可以读）`,6000),4200);
   return n}
 $('#fileImport').onchange=ev=>{const fs=[...ev.target.files];ev.target.value='';if(fs.length)importFiles(fs)};
+/* swipe a diary card left: 收藏 and 删除 appear beside it and stay until you tap one, tap the card or scroll away. Deleting can be undone */
+(function swipeCards(){const main=$('#main'),W=152;let cur=null,g=null,ate=0;
+  const box=c=>c.closest('.lay-cards')?c:c.lastElementChild;
+  const slide=(o,x,ms)=>{o.b.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.85,.25,1)`:'none';o.b.style.transform=x?`translateX(${x}px)`:''};
+  const shut=now=>{if(!cur)return;const o=cur;cur=null;o.a.classList.remove('on');slide(o,0,now?0:220);setTimeout(()=>{o.a.remove();o.b.style.transition=''},now?0:220)};
+  const open=c=>{shut();const b=box(c),e=S.entries.find(x=>x.id===c.dataset.open),L=c.parentNode;if(!e)return null;const r=b.getBoundingClientRect(),q=L.getBoundingClientRect(),z=q.width/L.offsetWidth||1,a=document.createElement('div');a.className='swact';
+    a.style.cssText=`top:${(r.top-q.top)/z}px;left:${(r.right-q.left)/z-W}px;height:${r.height/z}px;width:${W}px`;
+    a.innerHTML=`<button data-sw="fav">${e.fav?ICN.unfav:ICN.fav}<span>${e.fav?'取消收藏':'收藏'}</span></button><button data-sw="del">${ICN.del}<span>删除</span></button>`;
+    a.onclick=async v=>{v.stopPropagation();const k=v.target.closest('[data-sw]')?.dataset.sw;if(!k)return;haptic();shut(true);if(k==='del')return delEntry(e);e.fav=!e.fav;render();try{await Store.put('entries',structuredClone(e))}catch(err){toast('保存失败')}};
+    L.insertBefore(a,c);return cur={c,b,a}};
+  main.addEventListener('touchstart',e=>{g=null;if(e.touches.length>1||e.target.closest('.swact'))return;const c=e.target.closest('.card[data-open]');if(cur&&cur.c!==c){shut();ate=Date.now();return}if(!c||S.sel)return;const t=e.touches[0];g={c,x:t.clientX,y:t.clientY,b:cur?-W:0,d:0,on:false}},{passive:true});
+  main.addEventListener('touchmove',e=>{if(!g)return;const t=e.touches[0],X=t.clientX-g.x,Y=Math.abs(t.clientY-g.y);
+    if(!g.on){if(Y>10&&Y>Math.abs(X)||X>12&&!g.b){g=null;return}if(Math.abs(X)<12)return;if(!cur&&!open(g.c)){g=null;return}g.on=true}
+    cur.a.classList.remove('on');let x=g.b+X;x=x>0?x*.2:x<-W?-W+(x+W)*.25:x;g.d=x;g.v=X;slide(cur,x)},{passive:true});
+  const end=()=>{if(!g)return;const q=g;g=null;if(!q.on){if(cur){shut();ate=Date.now()}return}ate=Date.now();if(!cur)return;if(q.b?q.v<40:q.d<-52){slide(cur,-W,220);cur.a.classList.add('on');if(!q.b)haptic()}else shut()};
+  main.addEventListener('touchend',end,{passive:true});main.addEventListener('touchcancel',end,{passive:true});
+  main.addEventListener('click',e=>{if(Date.now()-ate<350&&e.target.closest('.card')){e.preventDefault();e.stopPropagation()}},true);
+  addEventListener('scroll',()=>{if(!g)shut()},{passive:true});
+})();
