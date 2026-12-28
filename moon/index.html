@@ -31,13 +31,14 @@ button.tag{cursor:pointer;min-height:0}button.tag:hover{background:none}button.t
 #where{display:flex;align-items:center;gap:8px;padding:0 15px 0 11px;border-radius:22px;max-width:44vw}#where svg{color:var(--acc)}#wn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #head{pointer-events:none!important;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;line-height:1.35;padding-top:2px;text-shadow:0 0 6px #0b172a,0 0 6px #0b172a}#head b{display:block;font:900 19px/1.3 var(--hf)}
 #tape{position:fixed;z-index:4;left:0;width:100%;top:calc(66px + var(--st));height:38px;pointer-events:none}
+#bk{width:44px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}.insky #where{margin-right:auto}@media(max-width:899px){.insky #where{max-width:126px}.insky #head{left:59%!important}}.insky #head{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--st))}
 #mode{display:flex;padding:3px;border-radius:24px}#mode button{background:none;border-radius:20px;min-height:42px;padding:0 13px}
 .rail{display:grid;gap:8px}.rail button{width:52px;min-height:52px;padding:4px 0;border-radius:17px;display:grid;place-items:center;align-content:center;gap:1px;font-size:13px;line-height:1.2}.rail svg{width:21px;height:21px}
 #pl{position:fixed;z-index:9;top:calc(64px + var(--st));left:12px;width:min(340px,calc(100vw - 24px));padding:14px;display:grid;gap:10px;background:#14243cf5}#pl select{width:100%}#custom{display:grid;grid-template-columns:1fr 1fr;gap:10px}#custom label{font-size:14px;color:var(--mut)}#custom input{width:100%;background:var(--bg2)}
 </style>
 <div id="stage"><canvas id="gl" aria-label="3D 天空，拖动看四周，双指或滚轮缩放"></canvas><div id="tags"></div><button id="ptr" class="glass" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span></span></button></div>
 <canvas id="tape" class="look" aria-hidden="true"></canvas>
-<div id="top"><button id="where" class="glass" aria-expanded="false" aria-controls="pl"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.700" r="2.400"/></svg><span id="wn"></span></button>
+<div id="top"><button id="bk" class="glass" aria-label="返回星空" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="where" class="glass" aria-expanded="false" aria-controls="pl"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.700" r="2.400"/></svg><span id="wn"></span></button>
  <div id="head" class="look"><b id="hd"></b><span id="hu"></span></div>
  <div class="rail look"><button id="find" class="glass"><svg class="i" viewBox="0 0 24 24"><path d="M19 14.500A8 8 0 0 1 9.500 5 7.500 7.500 0 1 0 19 14.500z"/></svg>找月亮</button><button id="aim" class="glass" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M15.500 8.500l-2.200 5-4.800 2 2.200-5z"/></svg>对准</button></div>
  <div class="space" style="display:grid;justify-items:end;gap:8px"><div id="mode" class="glass" role="group" aria-label="比例"><button data-m="0">示意</button><button data-m="1">真实比例</button></div><div class="rail"><button id="zi" class="glass" aria-label="放大"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="zo" class="glass" aria-label="缩小"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div></div>
@@ -58,9 +59,9 @@ body[data-tab] :is(.look,.space){display:none!important}body[data-tab=look] .loo
 #ex{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:6px 0}#ex>*{background:rgba(120,160,210,.18)}#ex #speed{grid-column:1/-1}
 #tabs{position:fixed;z-index:8;left:0;right:0;bottom:0;display:flex;padding:4px 4px calc(4px + var(--sb));background:rgba(12,24,42,.96);border-top:1px solid var(--hair)}#tabs a{flex:1;height:52px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;line-height:1.2;color:var(--mut);text-decoration:none;white-space:nowrap}#tabs a[aria-current=page]{color:var(--acc)}
 body[data-tab=month] :is(#dock,#top),body[data-tab=events] :is(#dock,#top),body[data-tab=world] #top{display:none}body:is([data-tab=month],[data-tab=events],[data-tab=world]) #stage{visibility:hidden}
-main section{display:none;max-width:1100px;margin:auto;padding:calc(28px + var(--st)) max(16px,3vw) calc(96px + var(--sb))}body[data-tab=month] #month,body[data-tab=events] #events,body[data-tab=world] #world{display:block}#world{padding-bottom:calc(200px + var(--sb))}
+main section{display:none;max-width:1100px;margin:auto;padding:calc(28px + var(--st)) max(16px,3vw) calc(96px + var(--sb))}body[data-tab=month] #month,body[data-tab=events] #events,body[data-tab=world] #world{display:block}body.insky:is([data-tab=month],[data-tab=events],[data-tab=world]) #top{display:flex}body.insky:is([data-tab=month],[data-tab=events],[data-tab=world]) #where{display:none}@media(max-width:899px){body.insky main section{padding-top:calc(66px + var(--st))}}#world{padding-bottom:calc(200px + var(--sb))}
 .lead{color:var(--ink2);max-width:42em;margin-top:8px}
-@media(min-width:900px){#tabs{top:14px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);padding:4px;border:1px solid var(--hair);border-radius:28px}#tabs a{display:flex;gap:7px;height:44px;padding:0 16px;font-size:15px;border-radius:22px}#tabs a[aria-current=page]{background:rgba(134,217,195,.13)}#dock{right:auto;width:400px;bottom:20px;left:20px}#views{flex-wrap:wrap}#tape{top:124px;left:25%;width:50%}#head{position:fixed;top:72px;left:50%;transform:translateX(-50%)}main section{padding-top:104px}body[data-tab=world] #dock{left:50%;transform:translateX(-50%)}}
+@media(min-width:900px){#tabs{top:14px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);padding:4px;border:1px solid var(--hair);border-radius:28px}#tabs a{display:flex;gap:7px;height:44px;padding:0 16px;font-size:15px;border-radius:22px}#tabs a[aria-current=page]{background:rgba(134,217,195,.13)}#dock{right:auto;width:400px;bottom:20px;left:20px}#views{flex-wrap:wrap}#tape{top:124px;left:25%;width:50%}.insky #head,#head{position:fixed;top:72px;left:50%;transform:translateX(-50%)}main section{padding-top:104px}body[data-tab=world] #dock{left:50%;transform:translateX(-50%)}}
 </style>
 <div id="dock">
  <div id="card" class="glass look"><div id="face"><canvas id="moon" role="img" aria-label="当地看到的月亮形状"></canvas><div><div id="pos"></div><p id="say"></p><p id="pinfo"></p></div></div><dl id="rst"></dl></div>
@@ -442,6 +443,9 @@ $('nx').onclick=e=>{const b=e.target.closest('button');if(b){playing=false;T=+b.
 $('rows').onclick=e=>{const b=e.target.closest('.row');if(b){playing=false;const{p}=dayData();step(b.dataset.d-p.day);show('look');find()}};
 const mstep=k=>{playing=false;const{p}=dayData(),n=new Date(Date.UTC(p.year,p.month-1+k,1)),y=n.getUTCFullYear(),m=n.getUTCMonth()+1,L=new Date(Date.UTC(y,m,0)).getUTCDate();T=zoned(y,m,Math.min(p.day,L),p.hour*60+p.minute,C.tz);clampT();jump()};$('pm').onclick=()=>mstep(-1);$('nm').onclick=()=>mstep(1);
 $('wd').onclick=e=>{const b=e.target.closest('button');if(b){setCity(CITY[b.dataset.i]);show('look');find(1)}};
+/* 嵌在「抬头看星」里打开时：接过那边的时间和地点，左上角能回去 */
+let host=null;try{host=parent!==self&&parent.moonIn||null}catch{}
+if(host){document.body.classList.add('insky');$('bk').hidden=false;$('bk').onclick=()=>host.back()}
 /* ---------- 标签页和面板 ---------- */
 $('tabs').innerHTML=Object.entries(TABS).map(([k,[n,p]])=>`<a href="#${k}"><svg class="i" viewBox="0 0 24 24">${p}</svg>${n}</a>`).join('');
 function show(t,first){const ch=t!==tab;tab=t;document.body.dataset.tab=t;document.querySelectorAll('#tabs a').forEach(a=>a.hash=='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('pl').hidden=true;$('where').setAttribute('aria-expanded',false);if(ch&&!$('ex').hidden)$('more').click();if(ch||first){scrollTo(0,0);try{if(location.hash!='#'+t)history.replaceState(null,'','#'+t)}catch{}if(t=='events')requestAnimationFrame(phDraw)}if(t=='look'&&(ch||first))requestAnimationFrame(()=>find(1));if(t=='space'&&ch)requestAnimationFrame(()=>go(view));if(t!='look'&&aim.on){aimOff();$('aim').setAttribute('aria-pressed',false)}touch()}
@@ -453,11 +457,12 @@ $('aim').onclick=async()=>{const b=$('aim');if(aim.on){aimOff();b.setAttribute('
 
 const ro=new ResizeObserver(()=>{phDraw();touch()});ro.observe($('stage'));ro.observe($('dock'));
 function start(s){try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;C=CITY.find(c=>c.tz===z)||C;const v=JSON.parse(localStorage.getItem('moon-city'));if(v&&isFinite(v.lat)&&isFinite(v.lon)){const k=CITY.find(c=>c.name===v.name);k?C=k:custom(v.lat,v.lon,v.tz,v.name)}}catch{}
- if(s?.T){S=T0=T=s.T;view=s.view;mode=s.mode?1:0;if(TABS[s.tab])tab=s.tab;const k=CITY.find(c=>c.name===s.C.name);k?C=k:custom(s.C.lat,s.C.lon,s.C.tz,s.C.name)}
+ if(host){S=T0=T=host.T;tab='look';const l=host.loc,k=CITY.find(c=>Math.abs(c.lat-l.lat)<.3&&Math.abs(c.lon-l.lon)<.3&&c.tz===l.tz);k?C=k:custom(l.lat,l.lon,l.tz,l.n)}
+ else if(s?.T){S=T0=T=s.T;view=s.view;mode=s.mode?1:0;if(TABS[s.tab])tab=s.tab;const k=CITY.find(c=>c.name===s.C.name);k?C=k:custom(s.C.lat,s.C.lon,s.C.tz,s.C.name)}
  try{G3=init3()}catch(e){console.error(e);$('fact').textContent=$('hu').textContent='这个浏览器没能打开 3D 画面，其余部分照常可用。'}
  const h=location.hash.slice(1);show(TABS[h]?h:tab,1);requestAnimationFrame(frame)}
 /* 单独打开（GitHub Pages）时：可定位、可离线、可加到主屏幕 */
-if(self===top&&location.protocol=='https:'){
+if((self===top||host)&&/^https:|^http:\/\/localhost/.test(location.href)){
  document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><meta name="theme-color" content="#0f1d32">');
  navigator.serviceWorker?.register('sw.js').catch(()=>{});
  if(navigator.geolocation){$('me').hidden=false;if('DeviceOrientationEvent'in window&&matchMedia('(pointer:coarse)').matches)$('aim').hidden=false;$('me').onclick=()=>{$('me').textContent='定位中…';navigator.geolocation.getCurrentPosition(p=>{$('me').textContent='用我的位置';$('pl').hidden=true;custom(p.coords.latitude,p.coords.longitude,Intl.DateTimeFormat().resolvedOptions().timeZone,'我的位置');find()},()=>{$('me').textContent='没定位到'},{timeout:15000,maximumAge:36e5})}}}
