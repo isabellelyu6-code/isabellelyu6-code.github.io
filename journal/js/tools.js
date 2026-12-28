@@ -51,6 +51,17 @@ async function keepTravel(){trT=null;if(!S.account||!trNew||nbById('grp-travel')
   if(S.mode==='supa'&&!SBRAW.fresh){trT=setTimeout(keepTravel,4000);return}
   S.notebooks.forEach((n,k)=>{n.order=k});trNew=null;S.settings.travelAuto=1;for(const n of S.notebooks)await Store.put('notebooks',structuredClone(n)).catch(()=>{});await Store.put('meta',S.settings).catch(()=>{});
   toast(`已建好「旅游」，里面 ${nbKids('grp-travel').length} 个。长按它可以改`,5000)}
+/* settings: one list; tap a row to edit, drag the dots to reorder (a big partition moves with its small ones) */
+function nbListHtml(){const c=nbCounts(),fold=nbFold(),grip='<span class="nbgrip" aria-label="拖动排序"><svg viewBox="0 0 24 24"><path d="M9 7h.01M15 7h.01M9 12h.01M15 12h.01M9 17h.01M15 17h.01"/></svg></span>';
+  const row=(n,x='')=>`<div class="nbrw" style="--c:${esc(n.color)}"><button class="nbm" data-nbedit="${esc(n.id)}"><span class="ico">${nbIco(n)}</span><span class="nm">${esc(n.name)}</span><em>${c[n.id]||0}</em></button>${x}${grip}</div>`;
+  return `<div class="nblist" data-nblist>${nbTops().map(n=>{const K=nbKids(n.id),o=!fold.includes(n.id);return `<div class="nbblk" data-nid="${esc(n.id)}">${row(n,K.length?`<button class="nbfo" data-nbfold="${esc(n.id)}" aria-expanded="${o}" aria-label="${o?'收起':'展开'}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`:'')}${K.length?`<div class="nbsubl" data-nblist ${o?'':'hidden'}>${K.map(k=>`<div class="nbblk" data-nid="${esc(k.id)}">${row(k)}</div>`).join('')}</div>`:''}</div>`}).join('')}</div>`}
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.nbgrip');if(!g||e.button)return;e.preventDefault();const blk=g.closest('.nbblk'),box=blk.parentNode;blk.classList.add('drag');let y=e.clientY,raf=0;
+  const place=()=>{let ref=null;for(const r of box.children){if(r===blk)continue;const b=r.getBoundingClientRect();if(y<b.top+b.height/2){ref=r;break}}if((ref||null)!==blk.nextElementSibling)box.insertBefore(blk,ref)};
+  const tick=()=>{const m=90,v=y<m?-(m-y)/7:y>innerHeight-m-40?(y-innerHeight+m+40)/7:0;if(v){scrollBy(0,v);place()}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  const mv=ev=>{if(ev.pointerId!==e.pointerId)return;y=ev.clientY;place()};
+  const up=ev=>{if(ev.pointerId!==e.pointerId)return;cancelAnimationFrame(raf);['pointermove','pointerup','pointercancel'].forEach((n,i)=>document.removeEventListener(n,i?up:mv));blk.classList.remove('drag');if(!blk.isConnected)return;
+    const L=[...document.querySelectorAll('.nblist .nbblk')].map(x=>x.dataset.nid),at=n=>{const i=L.indexOf(n.id);return i<0?1e4:i};S.notebooks.sort((p,q)=>at(p)-at(q));nbReorder();render()};
+  ['pointermove','pointerup','pointercancel'].forEach((n,i)=>document.addEventListener(n,i?up:mv))});
 function nbMenu(nb,cx,cy){const sib=nbSibs(nb),i=sib.indexOf(nb),move=d=>moveNb(nb,d);
   ctxMenu(cx,cy,[{icon:ICN.open,label:'打开',act:()=>{S.nb=nb.id;S.view='journal';render()}},
    {icon:ICN.edit,label:'重命名 / 换图标…',act:()=>nbEdit(nb)},
