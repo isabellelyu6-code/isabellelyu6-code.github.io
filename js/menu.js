@@ -31,9 +31,11 @@ function workMenu(w,cx,cy){const f=isFin(w);ctxMenu(cx,cy,[
   '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delUndo('work',w,w.task)}])}
 function planMenu(p,cx,cy){ctxMenu(cx,cy,[
   {icon:p.done?ICN.undo:ICN.done,label:p.long?'打卡 / 取消打卡':p.done?'标记为未完成':'完成',act:()=>{if(p.long)return toggleCheck(p);p.done=!p.done;p.doneAt=Date.now();DB.put('plans',p);renderPlans()}},
+  !p.done&&!p.long&&{icon:ICN.redo||ICN.undo,label:'挪到明天',act:()=>planTomorrow(p)},
+  !p.done&&!p.long&&p.due&&p.due<dk(new Date())&&{icon:ICN.redo||ICN.undo,label:'挪到今天',act:()=>planMove(p,0)},
   {icon:ICN.edit,label:'编辑',act:()=>planModal(p)},
   {icon:ICN.copy,label:'复制文字',act:()=>copyText(p.text)},
-  '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delUndo('plans',p,p.text)}])}
+  '-',{icon:ICN.del,label:'删除',danger:true,act:()=>delUndo('plans',p,p.text)}].filter(Boolean))}
 function moduleMenu(key,cx,cy){ctxMenu(cx,cy,[{icon:ICN.hide,label:'隐藏这个模块',act:()=>{SET.hidden=[...new Set([...(SET.hidden||[]),key])];saveSettings();toast('已隐藏，可以在 ⚙ 设置 › 模块 里打开')}},{icon:ICN.set,label:'设置…',act:settingsModal}])}
 const MODKEY=[['#sky,#skymini','sky'],['#mod-terminal','terminal'],['#mod-today','today'],['#trip','trip'],['#plans-s','plans'],['#work-s','work'],['#grades-s','grades'],['#sites-s','sites']];
 function ctxFor(t,cx,cy){

@@ -59,10 +59,11 @@ function randomMemory(){const L=S.entries;if(!L.length)return;const e=L[Math.flo
 const GEO_KEY='lyra-geo';
 function geoCache(){try{return JSON.parse(localStorage.getItem(GEO_KEY)||'{}')}catch(e){return{}}}
 function geoSave(c){try{localStorage.setItem(GEO_KEY,JSON.stringify(c))}catch(e){}}
+let MAPF=null; /* only these entries on the map (trip page) */
 function mapPins(){const gc=geoCache(),g=new Map(),add=(e,name,ll)=>{const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);let o=g.get(k);if(!o){o={lat:0,lng:0,n:0,pl:{},ids:new Set()};g.set(k,o)}o.lat+=ll[0];o.lng+=ll[1];o.n++;o.pl[name]=(o.pl[name]||0)+1;o.ids.add(e.id)};
-  for(const e of S.entries){const p=(e.place||'').trim(),seen=new Set();
+  for(const e of MAPF||S.entries){const p=(e.place||'').trim(),seen=new Set();
     if(p){const ll=Array.isArray(e.geo)&&e.geo.length===2?e.geo:(Array.isArray(gc[p])?gc[p]:null);if(ll){add(e,p,ll);seen.add(ll[0].toFixed(2)+','+ll[1].toFixed(2))}}
-    for(const m of Array.isArray(e.ment)?e.ment:[]){const ll=e.mll&&Array.isArray(e.mll[m])?e.mll[m]:(Array.isArray(gc[m])?gc[m]:null);if(!ll)continue;const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(seen.has(k))continue;seen.add(k);add(e,m,ll)}}
+    for(const m of !MAPF&&Array.isArray(e.ment)?e.ment:[]){const ll=e.mll&&Array.isArray(e.mll[m])?e.mll[m]:(Array.isArray(gc[m])?gc[m]:null);if(!ll)continue;const k=ll[0].toFixed(2)+','+ll[1].toFixed(2);if(seen.has(k))continue;seen.add(k);add(e,m,ll)}}
   return [...g.values()].map(o=>({lat:o.lat/o.n,lng:o.lng/o.n,n:o.ids.size,name:Object.entries(o.pl).sort((a,b)=>b[1]-a[1])[0][0].split(/\s*[,，]\s*/)[0],ids:[...o.ids]}))}
 const hasPlaces=()=>S.entries.some(e=>(e.place||'').trim()||(e.ment&&e.ment.length));
 let mapSt=null,geoBusy=false;

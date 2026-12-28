@@ -10,11 +10,11 @@ function openEditor(e,isNew=false){
    <input type="text" class="ed-title" id="edTitle" placeholder="标题" value="${esc(S.ed.title)}">
    <div class="photos" id="edPhotos"></div>
    <div class="atts" id="edAtts"></div>
-   <div class="ed-wrap" id="edWrap"><div class="ed-text ed-hl" id="edHl" aria-hidden="true"></div><textarea class="ed-text" id="edText" placeholder="开始写…" spellcheck="false">${esc(S.ed.body)}</textarea></div>
+   <div class="ed-wrap" id="edWrap"><div class="ed-text ed-hl" id="edHl" aria-hidden="true"></div><div class="ed-text ed-rich blank" id="edRich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="正文" data-ph="开始写…" spellcheck="false"></div><textarea class="ed-text" id="edText" placeholder="开始写…" spellcheck="false">${esc(S.ed.body)}</textarea></div>
    <div class="moods" id="edMoods"></div>
    <div class="field"><label for="edPlace">地点</label><div class="placein"><input type="text" id="edPlace" value="${esc(S.ed.place)}" placeholder="地点"><button type="button" class="btn line" id="edLoc" title="用现在的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>定位</span></button></div></div>
-   <div class="field" style="display:none"><div class="tagin" id="edTags"></div></div>`;
-  $('#edTools').innerHTML=`<span class="fmt"><button data-t="undo" id="undoBtn" title="撤销（Ctrl+Z）" aria-label="撤销"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button data-t="redo" id="redoBtn" title="重做（Ctrl+Shift+Z）" aria-label="重做"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="预览排版">预览</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="att">${IC.clip}附件</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
+   <div class="field" style="display:none"><div class="tagin" id="edTags"></div></div>${isNew?'':'<button type="button" class="edver" id="edVer">历史版本</button>'}`;
+  $('#edTools').innerHTML=`<span class="fmt"><button data-t="undo" id="undoBtn" title="撤销（Ctrl+Z）" aria-label="撤销"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button data-t="redo" id="redoBtn" title="重做（Ctrl+Shift+Z）" aria-label="重做"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button data-t="h" title="小标题"><b>H</b></button><button data-t="b" title="加粗（Ctrl+B）"><b>B</b></button><button data-t="li" title="列表">•≡</button><button data-t="mk" title="高亮"><mark>A</mark></button><button data-t="pv" id="pvBtn" title="看带符号的原文">原文</button></span><button data-t="photo">${IC.photo}照片</button><button data-t="att">${IC.clip}附件</button><button data-t="ocr">${IC.scan}识别文字</button><button data-t="mic" id="micBtn">${IC.mic}语音</button>${caps.sample?`<button data-t="ai">${IC.spark}智能标签</button>`:''}`;
   renderEdPhotos();renderEdAtts();renderEdMoods();renderEdTags();renderEdFav();
   $('#edStatus').textContent=isNew?'新日记':'';
   {const b=$('#edBody');if(b&&motionOk()&&innerWidth>=900){b.classList.remove('rv');void b.offsetWidth;b.classList.add('rv');setTimeout(()=>b.classList.remove('rv'),600)}}
@@ -28,11 +28,11 @@ function openEditor(e,isNew=false){
   if(phone){const mt=$('#edBody .ed-meta'),dI=$('#edDate');if(mt){$('#editor .sh-top').appendChild(mt);
     const up=()=>{if(S.ed&&dI.value&&dI.value.slice(0,16)!==S.ed.date){S.ed.date=dI.value.slice(0,16);touch()}};dI.addEventListener('input',up);dI.addEventListener('change',up);dI.addEventListener('blur',up)}}
   if(isNew&&!S.ed.place)autoPlace();
-  histReset();autosize();if(isNew)setTimeout(()=>$('#edText').focus(),60);
+  richOpen();histReset();autosize();verOpen(e,isNew);if(isNew)setTimeout(()=>{if(RICH.on)rBox().focus();else $('#edText').focus()},60);
 }
 /* the writing box always grows to fit the text, so the page scrolls as one piece (no scrollbar inside the box) */
 let edRO=null,edW=0;
-function autosize(){const t=$('#edText');if(!t)return;histSync();edLive();const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
+function autosize(){const t=$('#edText');if(!t)return;if(RICH.on){richSync();histSync();return}histSync();edLive();const sc=[];for(let p=t.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight)sc.push([p,p.scrollTop]);const wy=scrollY;
   /* collapsing the box to measure it makes the page jump: only needed when the text got shorter or the width changed */
   const n=t.value.length,w0=t.clientWidth;if(!(n>=(t._n||0)&&t._w===w0&&t.style.height))t.style.height='auto';t._n=n;t._w=w0;if(t.style.height==='auto'||t.scrollHeight>t.clientHeight)t.style.height=Math.max(t.scrollHeight+2,window.innerHeight*(innerWidth<900?.3:.4))+'px';/* the formatted layer may break lines a little differently: never let its last lines be cut off */
   const o=$('#edHl');if(o&&!o.hidden&&o.scrollHeight>t.clientHeight+2)t.style.height=o.scrollHeight+2+'px';sc.forEach(([p,y])=>p.scrollTop=y);if(scrollY!==wy)scrollTo(0,wy);
@@ -65,7 +65,7 @@ function touch(){S.dirty=true;$('#edStatus').classList.remove('ok');$('#edStatus
 async function persist(){
   clearTimeout(saveT);touchT0=0;const e=S.ed;if(!e||!S.dirty)return saveQ;
   if(!e.title.trim()&&!e.body.trim()&&!e.photos.length&&!(e.files||[]).length)return;
-  S.dirty=false;e.updated=Date.now();const copy=structuredClone(e);
+  verKeep(e);S.dirty=false;e.updated=Date.now();const copy=structuredClone(e);
   const i=S.entries.findIndex(x=>x.id===e.id);if(i<0)S.entries.push(copy);else S.entries[i]=copy;S.edNew=false;
   const st=Store,base=edBase;return saveQ=saveQ.catch(()=>{}).then(()=>st.put('entries',copy,base)).then(()=>{if(S.ed&&S.ed.id===copy.id)edSaved()})
   .catch(err=>{S.dirty=!!S.ed;$('#edStatus').textContent='保存失败';toast(err&&err.code==='quota_exceeded'?'存储已满：请导出备份并删除一些照片':'保存失败，稍后会再试');saveT=setTimeout(persist,5000)})
@@ -115,13 +115,13 @@ async function forceUpdate(){toast('正在检查更新…');try{const t=await (a
   location.replace(location.pathname+'?r='+Date.now())}catch(e){toast('没连上网，稍后再试')}}
 const buildLabel=()=>{const d=new Date(+BUILD*1000);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 async function checkUpdate(){if(Date.now()-lastChk<60000||!/github\.io$/.test(location.hostname))return;lastChk=Date.now();
-  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!S.ed&&!document.querySelector('input:focus,textarea:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open((await caches.keys()).filter(k=>/^lyra-v\d/.test(k)).pop()||'lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
+  try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&performance.now()<8000&&!S.ed&&!document.querySelector('input:focus,textarea:focus,[contenteditable]:focus')&&!sessionStorage.getItem('lyra-au'+m[1])){sessionStorage.setItem('lyra-au'+m[1],1);try{const c=await caches.open((await caches.keys()).filter(k=>/^lyra-v\d/.test(k)).pop()||'lyra-v5');const r=()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}});await c.put(location.pathname,r());await c.put(location.href.split('?')[0],r())}catch(e){}location.reload();return}
   if(m&&m[1]!==BUILD)toastAct('有新版本'+((n=>n?'：'+n[1]:'')(t.match(/\{v:'[^']*',d:'[^']*',t:'([^']*)'/))),'刷新',async()=>{try{await persist()}catch(e){}location.reload()})}catch(e){}}
 addEventListener('focus',checkUpdate);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,1200);
 
 /* iPad / phone keyboard: keep the editor inside the visible area so the top bar doesn't slide away */
 /* phones: the bottom toolbar steps aside while the keyboard is open */
-(function(){const isTxt=t=>t&&t.matches&&t.matches('#editor textarea,#editor input[type=text]'),set=()=>document.body.classList.toggle('kbopen',innerWidth<900&&isTxt(document.activeElement));
+(function(){const isTxt=t=>t&&t.matches&&t.matches('#editor textarea,#editor input[type=text],#edRich'),set=()=>document.body.classList.toggle('kbopen',innerWidth<900&&isTxt(document.activeElement));
   document.addEventListener('focusin',set);document.addEventListener('focusout',()=>setTimeout(set,120))})();
 if(window.visualViewport){const vv=visualViewport,fit=()=>{const ed=$('#editor');if(!ed||ed.hidden||!matchMedia('(hover:none)').matches||innerWidth<900){if(ed){ed.style.height='';ed.style.top='';ed.style.bottom=''}return}
   ed.style.top=vv.offsetTop+'px';ed.style.height=vv.height+'px';ed.style.bottom='auto'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
@@ -130,7 +130,7 @@ new MutationObserver(()=>{const open=!$('#editor').hidden;document.body.classLis
 $('#edFav').onclick=()=>{S.ed.fav=!S.ed.fav;renderEdFav();touch()};
 $('#edDel').onclick=async()=>{const e=S.ed;clearTimeout(saveT);try{await persist()}catch(err){}const real=S.entries.find(x=>x.id===e.id);S.ed=null;$('#editor').hidden=true;document.body.style.overflow='';stopMic();if(real)delEntry(real);else render()};
 $('#edBody').addEventListener('input',ev=>{const id=ev.target.id,e=S.ed;if(!e)return;
-  if(id==='edTitle')e.title=ev.target.value;else if(id==='edText'){e.body=ev.target.value;autosize()}else if(id==='edPlace'){e.place=ev.target.value;delete e.geo}else if(id==='edDate'){if(ev.target.value)e.date=ev.target.value.slice(0,16)}else if(id==='edNb')e.nb=ev.target.value;else return;touch()});
+  if(id==='edTitle')e.title=ev.target.value;else if(id==='edRich'){richInput(ev);return}else if(id==='edText'){e.body=ev.target.value;autosize()}else if(id==='edPlace'){e.place=ev.target.value;delete e.geo}else if(id==='edDate'){if(ev.target.value)e.date=ev.target.value.slice(0,16)}else if(id==='edNb')e.nb=ev.target.value;else return;touch()});
 $('#edBody').addEventListener('click',ev=>{const b=ev.target.closest('[data-ednb]');if(!b||!S.ed)return;const id=b.dataset.ednb;let L=nbsOf(S.ed);
   if(L.includes(id)){if(L.length===1)return toast('至少要在一个分区里');L=L.filter(x=>x!==id)}else L.push(id);
   S.ed.nb=L[0];S.ed.also=L.slice(1);$('#edNbs').querySelectorAll('[data-ednb]').forEach(x=>x.setAttribute('aria-pressed',L.includes(x.dataset.ednb)));$('#edNbT').innerHTML=edNbSum();touch()});
@@ -141,6 +141,7 @@ $('#edBody').addEventListener('focusout',ev=>{if(ev.target.id!=='edTagIn')return
 function addTags(v,refocus=true){const inp=$('#edTagIn');if(inp)inp.value='';const ts=v.split(/[\s,，#]+/).map(s=>s.trim()).filter(Boolean);for(const t of ts)if(!S.ed.tags.includes(t))S.ed.tags.push(t.slice(0,30));renderEdTags();if(refocus)$('#edTagIn').focus();touch()}
 $('#edBody').addEventListener('click',async ev=>{const t=ev.target.closest('button,img');if(!t)return;const e=S.ed;
   if(t.dataset.moodSet){const m=+t.dataset.moodSet;e.mood=e.mood===m?null:m;renderEdMoods();touch()}
+  else if(t.id==='edVer')verModal(e);
   else if(t.closest('#edLoc'))fillPlace(false);
   else if(t.dataset.tagdel){e.tags.splice(+t.dataset.tagdel,1);renderEdTags();touch()}
   else if(t.dataset.pdel){const p=t.dataset.pdel;e.photos=e.photos.filter(x=>x!==p);delete e.thumbs[p];renderEdPhotos();touch();Store.del('photos',p).catch(()=>{})}
@@ -151,13 +152,16 @@ $('#edTools').addEventListener('click',ev=>{const t=ev.target.closest('[data-t]'
   if(k==='undo')return histGo(-1);if(k==='redo')return histGo(1);if(['h','b','li','mk'].includes(k))return fmtText(k);if(k==='pv')return togglePreview();
   if(k==='photo')$('#filePhoto').click();else if(k==='att')$('#fileAtt').click();else if(k==='ocr')$('#fileOcr').click();else if(k==='mic')toggleMic();else if(k==='ai')aiSuggest(t)});
 /* formatting buttons work on the selection (or the current line) */
-function fmtText(k){const ta=$('#edText');if(!ta||ta.hidden)return;EH.burst=false;const v=ta.value;let a=ta.selectionStart,b=ta.selectionEnd;
+function fmtText(k){if(RICH.on)return richFmt(k);const ta=$('#edText');if(!ta||ta.hidden)return;EH.burst=false;const v=ta.value;let a=ta.selectionStart,b=ta.selectionEnd;
   if(k==='b'||k==='mk'){const w=k==='b'?'**':'==';const sel=v.slice(a,b)||'';const ins=w+(sel||'文字')+w;ta.setRangeText(ins,a,b,'end');if(!sel){ta.selectionStart=a+w.length;ta.selectionEnd=a+w.length+2}}
   else{const ls=v.lastIndexOf('\n',a-1)+1;let le=v.indexOf('\n',b);if(le<0)le=v.length;const pre=k==='h'?'## ':'- ';
     const lines=v.slice(ls,le).split('\n');const on=lines.every(l=>l.startsWith(pre));const out=lines.map(l=>on?l.slice(pre.length):(k==='h'?l.replace(/^#{1,3}\s+/,''):l.replace(/^\s*[-•·]\s+/,''))).map(l=>on?l:pre+l).join('\n');
     ta.setRangeText(out,ls,le,'end')}
   ta.focus();S.ed.body=ta.value;autosize();touch()}
-function togglePreview(){const ta=$('#edText');if(!ta)return;let pv=$('#edPv');const on=!pv;
+function togglePreview(){const ta=$('#edText');if(!ta)return;
+  if(RICH.on){richSet(false);try{localStorage.setItem('lyra-raw','1')}catch(e){}autosize();return}
+  if(!$('#edPv')&&rSafe(ta.value)){richSet(true);try{localStorage.removeItem('lyra-raw')}catch(e){}return}
+  let pv=$('#edPv');const on=!pv;
   if(on){pv=document.createElement('div');pv.id='edPv';pv.className='ed-text mdv';pv.innerHTML=mdHtml(ta.value)||'<p class="muted">（空）</p>';ta.after(pv);ta.hidden=true;$('#edHl').hidden=true;pv.onclick=()=>togglePreview()}else{pv.remove();ta.hidden=false;$('#edHl').hidden=false;ta.focus()}
   $('#pvBtn')?.classList.toggle('on',on)}
 $('#filePhoto').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;toast('正在处理照片…',8000);for(const f of fs)await attachPhoto(S.ed,f);renderEdPhotos();touch();toast('已添加 '+fs.length+' 张照片')};
@@ -208,7 +212,7 @@ async function aiSuggest(btn){
 /* ---------- dictation ---------- */
 let rec=null,listening=false;
 function setupDictation(){const d=caps.dict;if(!d)return;try{d.onFinal(({text})=>appendSpeech(text));d.onState(({state})=>{listening=state==='listening';$('#micBtn')?.classList.toggle('on',listening)})}catch(e){}}
-function appendSpeech(text){if(!S.ed||!text)return;const ta=$('#edText');if(ta&&!ta.hidden&&document.activeElement===ta){ta.setRangeText(text,ta.selectionStart,ta.selectionEnd,'end');S.ed.body=ta.value}else{S.ed.body+=text;if(ta)ta.value=S.ed.body}if(ta)autosize();touch()}
+function appendSpeech(text){if(!S.ed||!text)return;if(RICH.on&&document.activeElement===rBox()){richInsert(text);return}const ta=$('#edText');if(ta&&!ta.hidden&&document.activeElement===ta){ta.setRangeText(text,ta.selectionStart,ta.selectionEnd,'end');S.ed.body=ta.value}else{S.ed.body+=text;if(ta)ta.value=S.ed.body}if(ta)autosize();touch()}
 let wantMic=false;
 function toggleMic(){
   if(caps.dict){if(listening){caps.dict.stop().catch(()=>{});return}caps.dict.start().catch(e=>toast(e&&e.code==='not_granted'?'没有麦克风权限':'无法开始语音输入'));return}
@@ -269,7 +273,7 @@ function edLiveHtml(v){const e=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').r
     h=h.replace(/\*\*([^*\n]+?)\*\*/g,'<i class="mk">**</i><b class="bd">$1</b><i class="mk">**</i>').replace(/==([^=\n]+?)==/g,'<i class="mk">==</i><mark>$1</mark><i class="mk">==</i>');
     h=h.replace(/([。，、！？；：…．]+)/g,'<span class="pn">$1</span>');
     if(hd)h='<span class="hd"><i class="mk">'+hd[1]+'</i>'+h.slice(hd[1].length)+'</span>';return h}).join('\n')+'\n'}
-function edLive(){const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;if(o.hidden||TOUCH&&document.activeElement===ta)return;o.innerHTML=edLiveHtml(ta.value)}
+function edLive(){if(RICH.on)return;const ta=$('#edText'),o=$('#edHl');if(!ta||!o)return;if(o.hidden||TOUCH&&document.activeElement===ta)return;o.innerHTML=edLiveHtml(ta.value)}
 /* phones: while typing, the real text is shown (so the caret always matches); the formatted view appears when the keyboard closes */
 const TOUCH=matchMedia('(hover:none)').matches||navigator.maxTouchPoints>0&&matchMedia('(any-pointer:coarse)').matches; /* also an iPad with a trackpad */
 if(TOUCH){$('#edBody').addEventListener('focusin',ev=>{if(ev.target.id==='edText')$('#edWrap').classList.add('typing')});$('#edBody').addEventListener('focusout',ev=>{if(ev.target.id==='edText'){$('#edWrap')?.classList.remove('typing');setTimeout(()=>{edLive();refit()},0)}})}
@@ -277,9 +281,9 @@ const EH={u:[],r:[],last:'',sel:[0,0],burst:false,t:null};
 function histReset(){EH.u=[];EH.r=[];EH.last=S.ed?S.ed.body:'';EH.burst=false;clearTimeout(EH.t);histBtns()}
 function histBtns(){const a=$('#undoBtn'),b=$('#redoBtn');if(a)a.disabled=!EH.u.length;if(b)b.disabled=!EH.r.length}
 function histSync(){const ta=$('#edText');if(!ta||EH.busy)return;if(ta.value!==EH.last){if(!EH.burst){EH.u.push({v:EH.last,s:EH.sel});if(EH.u.length>200)EH.u.shift();EH.r=[]}EH.burst=true;clearTimeout(EH.t);EH.t=setTimeout(()=>EH.burst=false,700);EH.last=ta.value}histBtns()}
-function histGo(d){const ta=$('#edText');if(!ta||ta.hidden)return;const from=d<0?EH.u:EH.r,to=d<0?EH.r:EH.u;if(!from.length)return;
+function histGo(d){const ta=$('#edText');if(!ta||ta.hidden)return;if(RICH.on)return richHist(d);const from=d<0?EH.u:EH.r,to=d<0?EH.r:EH.u;if(!from.length)return;
   const st=from.pop();to.push({v:ta.value,s:[ta.selectionStart,ta.selectionEnd]});EH.busy=true;ta.value=st.v;const p=Math.min(st.s?st.s[1]:st.v.length,st.v.length);ta.setSelectionRange(p,p);EH.last=st.v;EH.burst=false;clearTimeout(EH.t);EH.busy=false;
   S.ed.body=st.v;autosize();touch();ta.focus();histBtns()}
-document.addEventListener('selectionchange',()=>{const ta=document.activeElement;if(ta&&ta.id==='edText')EH.sel=[ta.selectionStart,ta.selectionEnd]});
-$('#edBody').addEventListener('keydown',ev=>{if(ev.target.id!=='edText')return;const m=ev.ctrlKey||ev.metaKey;if(!m||ev.altKey)return;const k=ev.key.toLowerCase();
-  if(k==='z'&&!ev.shiftKey){ev.preventDefault();histGo(-1)}else if((k==='z'&&ev.shiftKey)||k==='y'){ev.preventDefault();histGo(1)}});
+document.addEventListener('selectionchange',()=>{if(RICH.on){if(RICH.comp||!S.ed)return;const p=rSelPts();if(p){RICH.sel=rRead(rBox(),p).pos;EH.sel={r:RICH.sel}}return}const ta=document.activeElement;if(ta&&ta.id==='edText')EH.sel=[ta.selectionStart,ta.selectionEnd]});
+$('#edBody').addEventListener('keydown',ev=>{if(ev.target.id!=='edText'&&ev.target.id!=='edRich')return;const m=ev.ctrlKey||ev.metaKey;if(!m||ev.altKey)return;const k=ev.key.toLowerCase();
+  if(k==='b'){ev.preventDefault();fmtText('b')}else if(k==='z'&&!ev.shiftKey){ev.preventDefault();histGo(-1)}else if((k==='z'&&ev.shiftKey)||k==='y'){ev.preventDefault();histGo(1)}});

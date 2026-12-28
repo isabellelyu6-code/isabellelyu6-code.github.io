@@ -77,7 +77,7 @@ function makeSupa(sb){
         if(o.k==='entries'){chk(await T().upsert({kind:'conflicts',id:o.id+'~'+Date.parse(o.at),iv:o.row.iv,ct:o.row.ct,updated_at:u},{onConflict:'user_id,kind,id'}));fire('lyra-conflict')}
         o.lost=true;return}}
     chk(await T().upsert({kind:o.k,id:o.id,iv:o.row.iv||'',ct:o.row.ct,updated_at:u},{onConflict:'user_id,kind,id'}));o.u=Date.parse(u);if(o.k==='entries')SENT.set(o.id,o.u)}
-  const RANK=o=>o.k==='entries'?0:o.k==='journalBackup'||o.k==='hubBackup'?3:o.k==='photos'?2:1;
+  const RANK=o=>o.k==='entries'?0:o.k==='journalBackup'||o.k==='hubBackup'||o.k==='hist'?3:o.k==='photos'?2:1;
   let retry=null,wait=5000;
   const later=()=>{clearTimeout(retry);retry=setTimeout(()=>api.flush().catch(()=>{}),wait);wait=Math.min(60000,wait*1.7)};
   const api={
@@ -98,6 +98,9 @@ function makeSupa(sb){
     const iso=new Date(sync-3e5).toISOString(),out=[];for(let f=0;f<10000;f+=100){const d=chk(await T().select(COLS).eq('kind',k).gt('updated_at',iso).order('id').range(f,f+99));out.push(...d.map(slim));if(d.length<100)break}
     if(!out.length)await sure();else await RowCache.tx('readwrite',s=>{const g=s.get('all:'+k);g.onsuccess=()=>{if(!g.result)return;const m=new Map(g.result.map(r=>[r.id,r]));out.forEach(r=>m.set(r.id,r));s.put([...m.values()],'all:'+k)};return g});
     RowCache.set('sync:'+k,t0);api.fresh=true;return out.filter(r=>!PEND.has(k+'/'+r.id))}catch(e){api.fresh=false;return isNetErr(e)?[]:null}},
+  /* rows of a kind whose id starts with p (never cached as a whole) */
+  async list(k,p){await obLoad();const own=[...PEND.values()].filter(o=>o.k===k&&o.id.startsWith(p));let rows=[];try{rows=chk(await T().select('id,iv,ct').eq('kind',k).gte('id',p).lt('id',p+'\uffff').limit(100))}catch(e){if(!own.length)throw e}
+    const m=new Map(rows.filter(r=>r.id.startsWith(p)).map(r=>[r.id,r]));for(const o of own)o.op==='put'?m.set(o.id,o.row):m.delete(o.id);return [...m.values()]},
   async get(k,id){await obLoad();const o=PEND.get(k+'/'+id);if(o)return o.op==='put'?o.row:null;
     try{const r=chk(await T().select('id,iv,ct').eq('kind',k).eq('id',id).maybeSingle());if(!r)await sure();RowCache.set('one:'+k+'/'+id,r);return r}
     catch(e){const c=await RowCache.get('one:'+k+'/'+id);if(c!==null){if(isNetErr(e))OFFLINE=true;return c}throw e}},

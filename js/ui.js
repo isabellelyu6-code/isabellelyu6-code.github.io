@@ -74,3 +74,16 @@ $('#plans').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-g
   const mv=ev=>{const rs=[...box.querySelectorAll('.sub')].filter(r=>r!==row);let ref=null;for(const r of rs){const b=r.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){ref=r;break}}box.insertBefore(row,ref||box.querySelector('.addsub'))};
   const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);row.classList.remove('drag');const q=S.plans.find(x=>x.id===g.dataset.grip);if(!q)return renderPlans();const order=[...box.querySelectorAll('.sub')].map(r=>+r.dataset.i);const ns=order.map(i=>q.subs[i]);let un=null;if(order.some((v,i)=>v!==i)){un=planUndo(q,'顺序已调整');q.subs=ns;DB.put('plans',q)}renderPlans();if(un)un()};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)});
+
+/* plans: swipe left to move one to tomorrow */
+function planMove(p,n){const d=new Date();d.setDate(d.getDate()+n);const un=planUndo(p,n?'已挪到明天':'已挪到今天');p.due=dk(d);DB.put('plans',p);renderPlans();un()}
+const planTomorrow=p=>planMove(p,1);
+(function(){let row=null,x0=0,y0=0,dx=0,on=false,tag=null,hold=0;const box=$('#plans');
+  const end=()=>{if(tag)tag.remove();tag=null;row=null;on=false;dx=0};
+  box.addEventListener('touchstart',e=>{if(row||e.touches.length>1)return;const r=e.target.closest('.prow'),t=r&&r.closest('.todo');if(!t||e.target.closest('input'))return;const p=S.plans.find(q=>q.id===t.dataset.pid);if(!p||p.done||p.long)return;row=r;row._p=p;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;on=false},{passive:true});
+  box.addEventListener('touchmove',e=>{if(!row)return;const t=e.touches[0],X=t.clientX-x0,Y=t.clientY-y0;
+    if(!on){if(Math.abs(Y)>10&&Math.abs(Y)>Math.abs(X)||X>12){row=null;return}if(X>-12)return;on=true;tag=document.createElement('span');tag.className='swtag';tag.textContent='明天';row.parentNode.insertBefore(tag,row);row.style.transition='none'}
+    if(e.cancelable)e.preventDefault();dx=Math.min(0,X);const go=dx<-84;if(go&&!tag.classList.contains('go'))haptic();tag.classList.toggle('go',go);row.style.transform=`translateX(${dx<-90?-90+(dx+90)*.12:dx}px)`},{passive:false});
+  const fin=c=>{if(!row)return;if(!on){row=null;return}hold=Date.now();const r=row,p=r._p,go=!c&&dx<-84;r.style.transition='transform .2s ease-out';r.style.transform=go?'translateX(-105%)':'';const T=tag;tag=null;row=null;on=false;setTimeout(()=>{T.remove();r.style.cssText='';if(go)planTomorrow(p)},200)};
+  box.addEventListener('touchend',()=>fin(false),{passive:true});box.addEventListener('touchcancel',()=>fin(true),{passive:true});
+  box.addEventListener('click',e=>{if(Date.now()-hold<350){e.preventDefault();e.stopPropagation()}},true)})();

@@ -16,6 +16,7 @@ function goBack(fromPop){if(!$('#modal').hidden){closeModal();return}if(!$('#edi
 addEventListener('popstate',()=>{if(S.ignorePop){S.ignorePop=false;return}if(S.back.length||!$('#modal').hidden||(!$('#editor').hidden&&innerWidth<900))goBack(true)});
 /* 「‹ Lyra」 in front of the title goes home; swiping right (or the phone/browser back) goes to the previous page */
 function vbackUI(){const m=$('#main');if(!m)return;let b=$('#vback'),f=$('#vback2');
+  if(S.view==='trip'){vbackUI.io&&vbackUI.io.disconnect();if(b)b.remove();if(f)f.classList.remove('on');return}
   const ch='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
   if(!b){b=document.createElement('button');b.id='vback';b.className='vback';b.dataset.act='gohome';b.setAttribute('aria-label','回到 Lyra 主页');b.innerHTML=ch+'<span>Lyra</span>'}
   const h=m.querySelector('h1,h2.disp');if(h){if(h.firstElementChild!==b)h.prepend(b)}else if(m.firstElementChild!==b)m.prepend(b);
@@ -44,13 +45,14 @@ function render(){tidyTrips();autoTravel();
     ${full.map(n=>{const K=nbKids(n.id);if(!K.length)return nbBtn(n);const o=!fold.includes(n.id)||K.some(k=>k.id===S.nb);return `<div class="nbgr">${nbBtn(n)}<button class="nbfold" data-nbfold="${esc(n.id)}" aria-expanded="${o}" aria-label="${o?'收起':'展开'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>${o?`<div class="nbkids">${K.map(k=>nbBtn(k,true)).join('')}</div>`:''}`}).join('')}
     ${empty.length?`<button class="more" data-act="toggleempty">${showEmpty?'收起':'还有'} ${empty.length} 个空分区 ${showEmpty?'▴':'▾'}</button>${showEmpty?empty.map(n=>nbBtn(n)).join(''):''}`:''}</div>
     <div class="rfoot"><span>${esc(S.account?.name||'')}</span><button data-act="logout">退出</button></div>`;
-  $('#fab').hidden=S.view==='settings';
+  $('#fab').hidden=S.view==='settings'||S.view==='trip';
   const m=$('#main');
   if(S.view==='journal'){const on=asideOn();m.innerHTML=`<div class="jwrap${on?'':' noside'}"><div class="jmain">${renderJournal()}</div>${on?`<aside class="jside" aria-label="概览"><div class="as-head"><span>概览</span><button data-act="asideoff" title="收起">收起 ⇥</button></div>${renderAside()}</aside>`:'<button class="as-open" data-act="asideon" title="打开概览">概览</button>'}</div>`}
+  else if(S.view==='trip')m.innerHTML=renderTrip();
   else if(S.view==='calendar')m.innerHTML=renderCalendar();
   else if(S.view==='insights')m.innerHTML=renderInsights();
   else m.innerHTML=renderSettings();
-;document.querySelectorAll('.nbchips').forEach(r=>{const b=r.querySelector('[aria-pressed=true]');if(b)r.scrollLeft=Math.max(0,b.offsetLeft-r.offsetLeft-r.clientWidth/2+b.offsetWidth/2)});vbackUI();if(S.view==='insights')setTimeout(initMap,0)}
+;document.querySelectorAll('.nbchips').forEach(r=>{const b=r.querySelector('[aria-pressed=true]');if(b)r.scrollLeft=Math.max(0,b.offsetLeft-r.offsetLeft-r.clientWidth/2+b.offsetWidth/2)});vbackUI();MAPF=S.view==='trip'?tripList():null;if(S.view==='insights'||S.view==='trip')setTimeout(initMap,0);if(S.view==='trip')setTimeout(tripPhotos,0)}
 function banner(){return S.banner?`<div class="banner">${esc(S.banner)}</div>`:''}
 
 /* ---------- right-hand overview (wide screens) ---------- */
@@ -109,16 +111,17 @@ function listChunk(list,from,to,toks){const parts=[];let cur=from>0?(d=>`${d.get
 function moreList(){const L=S._list;if(!L)return;const el=$('#more');if(!el)return;const from=S.listN,to=Math.min(L.length,from+LIST_STEP*2);S.listN=to;
   el.insertAdjacentHTML('beforebegin',listChunk(L,from,to,S._toks));if(to>=L.length)el.remove()}
 let moreIO=null;function watchMore(){const el=$('#more');if(!el)return;if(!moreIO)moreIO=new IntersectionObserver(en=>{if(en.some(x=>x.isIntersecting))requestAnimationFrame(moreList)},{rootMargin:'1200px 0px'});moreIO.disconnect();moreIO.observe(el)}
+/* one small card: a question to write about, or a line from your past self; the arrow switches */
+function miniCard(){const aside=asideOn()&&matchMedia('(min-width:1240px)').matches;if(S.mini===undefined)S.mini=new Date().getDate()%2?'p':'q';if(S.mini==='p'&&!asQ)pickQuote();const past=S.mini==='p'&&!aside&&asQ&&S.entries.find(e=>e.id===asQ.id);
+  return `<div class="mini"><button class="mini-t" ${past?`data-open="${esc(asQ.id)}"`:'data-act="new-prompt"'}><small>${past?'以前的你说 · '+asQ.date.slice(0,10).replace(/-/g,'/'):'今天的问题'}</small><span>${past?'“'+esc(asQ.t)+'”':esc(PROMPTS[S.prompt])}</span></button><button class="mini-n" data-act="mini" aria-label="换一个"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>`}
 function renderJournal(){
   const t=new Date(),st=streaks(),otd=onThisDay();
   const toks=tokens(),list=visible();
   const searching=toks.length||S.day||S.f.fav||S.f.photo||S.f.mood;
   const hero=searching?'':`<section class="hero"><h1 class="disp">${t.getMonth()+1}月${t.getDate()}日 · 星期${WD[t.getDay()]}</h1>
     <div class="sub">${esc(S.account?.name||'')} · ${st.cur?`已连续写了 <b>${st.cur}</b> 天`:'今天还没有写'} · 共 <b>${S.entries.length}</b> 篇</div>
-    <p class="prompt serif">${esc(PROMPTS[S.prompt])}</p>
-    <div class="row"><button class="btn pri" data-act="new-prompt">回答这个问题</button><button class="btn ghost" data-act="new">随便写写</button><button class="btn ghost" data-act="shuffle">换一个</button></div>
+    ${miniCard()}
     ${caps.sample&&S.entries.filter(e=>!e.ai).length>=5?`<div class="otd">有 ${S.entries.filter(e=>!e.ai).length} 篇日记还没整理：<button data-act="aiorg">让 AI 自动分区、加心情和地点</button></div>`:''}
-    ${quoteCard(' mquote')}
     ${otd.length?`<div class="otd">那年今日：${otd.slice(0,3).map(e=>`<button data-open="${esc(e.id)}">${e.date.slice(0,4)}年 · ${esc(e.title||snippet(e.body,[]).slice(0,18)||'无标题')}</button>`).join('，')}</div>`:''}
   </section>`;
   const counts=nbCounts();
@@ -131,7 +134,7 @@ function renderJournal(){
     <button class="chip" data-mood="calm" aria-pressed="${S.f.mood==='calm'}"><span class="dot" style="background:${MOODS[3].c}"></span>平静</button>
     <button class="chip" data-mood="bad" aria-pressed="${S.f.mood==='bad'}"><span class="dot" style="background:${MOODS[1].c}"></span>不愉快</button></div>`;
   const bar=`<div class="bar"><label class="search">${IC.search}<input type="search" id="q" placeholder="搜索" value="${esc(S.q)}" aria-label="搜索日记"></label>${nbchips}${filt}</div>`;
-  let body='';
+  let body='';const trip=cur&&(cur.parent==='grp-travel'||nbIconKey(cur)==='plane')&&cur.id!=='grp-travel'&&!searching&&list.length?tripLink(cur,list):'';
   if(!S.entries.length){body=`<div class="empty"><h2 class="disp">日记本还是空的</h2><div class="row"><button class="btn pri" data-act="import">导入过去的日记</button><button class="btn line" data-act="new">写第一篇</button></div></div>`}
   else if(!list.length){body=`<div class="empty"><h2 class="disp">没有找到</h2><p>换个关键词，或清除筛选。</p><div class="row"><button class="btn line" data-act="clearall">清除筛选</button></div></div>`}
   else{
@@ -142,7 +145,7 @@ function renderJournal(){
     parts.push(listChunk(list,0,S.listN,toks));if(S.listN<list.length)parts.push('<div id="more" class="more"></div>');setTimeout(watchMore,0);
     body=parts.join('');
   }
-  return hero+banner()+bar+`<div class="list lay-${esc(S.settings.listLay||'tl')}">${body}</div>`;
+  return hero+banner()+bar+trip+`<div class="list lay-${esc(S.settings.listLay||'tl')}">${body}</div>`;
 }
 
 /* ---------- calendar ---------- */

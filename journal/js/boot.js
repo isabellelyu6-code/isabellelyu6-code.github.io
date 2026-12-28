@@ -26,7 +26,10 @@ document.addEventListener('click',async ev=>{
     if(a==='repprev')return repShift(-1);if(a==='repnext')return repShift(1);if(a==='repgen')return genReport();
     if(a==='aiorg')return aiOrganize(S.entries.filter(e=>!e.ai).map(e=>e.id));
     if(a==='new')newEntry(false);else if(a==='new-prompt')newEntry(true);
-    else if(a==='shuffle'){S.prompt=(S.prompt+1)%PROMPTS.length;render()}
+    else if(a==='mini'){const was=S.mini;S.mini=was==='p'?'q':'p';if(was==='q')pickQuote();else S.prompt=(S.prompt+1)%PROMPTS.length;if(was==='q'&&(!asQ||asideOn()&&matchMedia('(min-width:1240px)').matches)){S.mini='q';S.prompt=(S.prompt+1)%PROMPTS.length}const c=document.querySelector('.mini');if(c)c.outerHTML=miniCard()}
+    else if(a==='trip'){nav(()=>{S.view='trip'});render();scrollTo(0,0);swap(1)}
+    else if(a==='tripback'){if(S.back.length)goBack();else{S.view='journal';render()}}
+    else if(a==='tripexport')exportModal();
     else if(a==='newnb')newNotebook();else if(a==='mktravel')nbGroupPick(null);
     else if(a==='asideoff'){toggleAside(false)}else if(a==='asideon'){toggleAside(true)}
     else if(a==='toggleempty'){try{localStorage.setItem('lyra-empty',localStorage.getItem('lyra-empty')==='1'?'0':'1')}catch(e){}render()}
