@@ -32,9 +32,9 @@ function setDone(w,done){const prev=w.status;w.status=done?S2:S0;DB.put('work',w
   lastUndo=()=>{w.status=prev;DB.put('work',w);renderWork()};
   toast(done?`✓ 完成：${w.task}`:`已恢复：${w.task}`,{label:'撤销',fn:()=>{if(lastUndo){lastUndo();lastUndo=null}}})}
 function renderWork(){
-  const courses=[...new Set(S.work.map(w=>cKey(w.course)))].filter(Boolean).sort();
-  $('#workChips').innerHTML=[['todo','待办'],['all','全部'],['fin','已完成']].map(([k,n])=>`<button class="chip" data-wf="${k}" aria-pressed="${S.wf===k}">${n}</button>`).join('')+`<span style="width:1px;background:var(--line);flex:none"></span>`+
-    [['all','全部课程'],...courses.map(c=>[c,c])].map(([k,n])=>`<button class="chip" data-wc="${esc(k)}" aria-pressed="${S.wc===k}">${k!=='all'?`<span class="dot" style="background:${cColor(k)}"></span>`:''}${esc(n)}</button>`).join('');
+  const courses=[...new Set(S.work.map(w=>cKey(w.course)))].filter(Boolean).sort(),busy=S.wc!=='all'||(courses.length>1&&S.work.filter(w=>S.wf==='all'||(S.wf==='fin')===isFin(w)).length>8);/* filter by course only when the list is long */
+  $('#workChips').innerHTML=[['todo','待办'],['all','全部'],['fin','已完成']].map(([k,n])=>`<button class="chip" data-wf="${k}" aria-pressed="${S.wf===k}">${n}</button>`).join('')+(busy?`<span style="width:1px;background:var(--line);flex:none"></span>`:'')+
+    (!busy?[]:[['all','全部课程'],...courses.map(c=>[c,c])]).map(([k,n])=>`<button class="chip" data-wc="${esc(k)}" aria-pressed="${S.wc===k}">${k!=='all'?`<span class="dot" style="background:${cColor(k)}"></span>`:''}${esc(n)}</button>`).join('');
   const now=new Date();
   const pool=workSorted().filter(w=>S.wc==='all'||cKey(w.course)===S.wc);
   const open=S.work.filter(w=>!isFin(w)),soon=open.filter(w=>['soon','now'].includes(workDue(w).c)).length,late=open.filter(w=>workDue(w).c==='late').length;

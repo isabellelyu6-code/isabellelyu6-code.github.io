@@ -176,3 +176,7 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 /* 回忆里的照片说明：压在照片底部，不再和边框挤在一起 */
 #story .leaf .film .mc.has b{height:auto}
 #story .leaf .film .mc.has .mc-n{inset:auto 7px 9px;padding:16px 7px 5px;border-radius:0 0 2px 2px;background:linear-gradient(transparent,rgba(32,10,26,.66));color:#fff;font-size:11.5px;line-height:1.35;white-space:nowrap;pointer-events:none}
+
+.er-d small{letter-spacing:.04em}
+#bd-dates .dm{margin-top:18px}
+#bd-album .us-grid .us-ph{background-color:rgba(212,88,122,.09)}

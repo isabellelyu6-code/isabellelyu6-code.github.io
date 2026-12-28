@@ -109,13 +109,13 @@ function renderTop(){
   if(pool.length){
     dlK=Math.floor(Math.random()*pool.length);
     const t=h('div',{class:'dl-t'}),w=h('span',{class:'dl-w'}),show=()=>{const o=pool[dlK%pool.length];t.textContent=o.t;w.textContent=o.w?'— '+o.w:''};show();
-    note=h('div',{class:'dl',onclick:()=>{let k;do{k=Math.floor(Math.random()*pool.length)}while(pool.length>1&&k%pool.length===dlK%pool.length);dlK=k;t.style.opacity=0;setTimeout(()=>{show();t.style.opacity=1},220)}},h('div',{class:'dl-k'},'今日一句 · 轻点换一句'),t,w);
+    note=h('div',{class:'dl',onclick:()=>{let k;do{k=Math.floor(Math.random()*pool.length)}while(pool.length>1&&k%pool.length===dlK%pool.length);dlK=k;t.style.opacity=0;setTimeout(()=>{show();t.style.opacity=1},220)}},h('div',{class:'dl-k'},'今日一句'),t,w);
   }
   const nd=S.dates.filter(d=>d.date<=tdy).length,cp=coverPhoto();
   const cnt=S.story?(S.story.chapters||[]).length:0;
   const sd=S.cfg.since?S.cfg.since.slice(2).replace(/-/g,'.'):'';
   const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.setProperty('--ph','url('+u+')')}}).catch(()=>{});
-  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-k'},'THE STORY SO FAR'),h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
+  const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
   top.replaceChildren(...[hero,bdc,cd,note,story].filter(Boolean));
 }
 /* save in the background: the screen updates at once; if the cloud write fails twice, roll back and say so */
@@ -124,10 +124,10 @@ async function bgPut(kind,o,undo){
   try{undo&&undo()}catch(e){}toast('没存上，网络不好，请再保存一次');
 }
 /* one entry on the timeline: a memory or a デート */
-function entryRow(x,isDate,no,fut,extra){
+function entryRow(x,isDate,no,fut,extra,own){
   const p=dateParts(x.date),wd=WD[new Date(+p.y,p.m-1,p.d).getDay()],ph=uniq((x.photos||[]).concat(extra||[]));
   const body=h('div',{class:'er-body'},
-    h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':'デート · '+no):nameOf(x.who??2)),
+    h('div',{class:'er-tag'+(isDate?' dt':'')},isDate?(fut?'出発 · 即将':own?'第 '+no+' 次':'デート · '+no):nameOf(x.who??2)),
     (()=>{const t=isDate?(lowTitle(x)&&ph.length?'':dateTitle(x)):cleanTitle(x.title);return t&&h('div',{class:'er-t'},t)})(),
     x.place&&!(isDate&&ph.length)&&h('div',{class:'er-p'},h('i',{class:'f7-icons'},'location_fill'),x.place),
     x.text&&h('div',{class:'er-x'},x.text),mosaic(extra&&extra.length?Object.assign({},x,{photos:ph}):x));
@@ -151,7 +151,7 @@ function renderTL(){
   for(const o of ms){
     const[y,m]=(o.x.date||'0000-00-00').split('-');
     if(y!==cy){cy=y;cm='';wrap.append(h('div',{class:'er-y'},h('b',{},y),h('i')))}
-    if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[+m]),h('span',{},MCN[+m])))}
+    if(m!==cm){cm=m;wrap.append(h('div',{class:'er-m'},h('span',{},MCN[+m])))}
     wrap.append(entryRow(o.x,o.d,no.get(o.x.id),o.d&&o.x.date>tdy,o.d?fold.get(o.x.id):null));
   }
 
@@ -218,7 +218,7 @@ function openMem(x){
   const isNew=!x;x=x||{id:uid(),date:todayStr(),who:0,photos:[],created:Date.now()};
   const photos=x.photos.slice(),pending=[];let touched=!isNew;
   const date=h('input',{type:'date',value:x.date,oninput:()=>touched=true}),title=h('input',{type:'text',value:x.title||'',placeholder:'可以不写',maxlength:80}),text=h('textarea',{class:'resizable',placeholder:'今天发生了什么…',style:'min-height:120px'},x.text||''),place=h('input',{type:'text',value:x.place||'',placeholder:'可选',maxlength:60});
-  const who=h('select',{},[0,1,2].map(i=>h('option',{value:i,selected:(x.who??0)===i},i===2?'我们一起':nameOf(i)+' 写的')));
+  const who=h('select',{},[0,1,2].map(i=>h('option',{value:i,selected:(x.who??0)===i},i===2?'我们一起':nameOf(i))));
   const top=(x.top||[]).filter(id=>photos.includes(id)),pad=photoPad(photos,pending,top),pv=pad.el,drawPv=pad.draw;
   const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files){pending.push({f,url:URL.createObjectURL(f)});if(!touched&&pending.length===1&&f.lastModified)date.value=ymd(new Date(f.lastModified))}e.target.value='';drawPv()}});
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{

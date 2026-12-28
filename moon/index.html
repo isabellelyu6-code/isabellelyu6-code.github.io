@@ -27,7 +27,7 @@ canvas{display:block}
 #gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 #stage header{position:absolute;left:max(16px,3vw);top:20px;pointer-events:none}
 #mode{position:absolute;right:max(16px,2vw);top:20px;display:flex;background:#0d3d49;border-radius:24px;padding:4px}
-#mode button{border:0;border-radius:20px;background:none;min-height:44px;padding:0 16px}#mode button[aria-pressed=true]{background:var(--hot);color:#2b0d05}
+#mode button{border:0;border-radius:20px;background:none;min-height:44px;padding:0 16px}#mode button[aria-pressed=true]{background:var(--ivory);color:var(--dark)}
 .tag{all:unset;position:absolute;left:0;top:0;width:0;height:0}.tag[hidden]{display:none}
 .tag span{position:absolute;white-space:nowrap;font-size:15px;line-height:1.3;padding:3px 10px 12px;text-shadow:0 0 4px #04191f,0 0 4px #04191f,0 0 8px #04191f}
 button.tag{cursor:pointer}button.tag:hover{background:none}button.tag:hover span{text-decoration:underline;text-underline-offset:4px}button.tag:focus-visible span{outline:3px solid var(--hot);border-radius:6px}
@@ -46,7 +46,7 @@ button.tag{cursor:pointer}button.tag:hover{background:none}button.tag:hover span
 #pname{font:400 34px/1.1 "ZCOOL XiaoWei","Songti SC",serif}
 #face p{color:var(--soft);font-size:15px}
 #sky{touch-action:pan-y;cursor:ew-resize;width:100%;height:210px;border-radius:8px}
-#say{font-size:17px;min-height:3.2em}#tip{font-size:14px;color:var(--soft);margin-top:-6px}
+#say{font-size:17px;min-height:3.2em}
 #rst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border-top:1px solid var(--line);padding-top:10px}
 #rst dt{font-size:14px;color:var(--soft)}#rst dd{margin:0;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}#rst small{display:block;font-size:13px;color:var(--soft)}
 @media(max-width:880px){#hero{grid-template-columns:minmax(0,1fr)}#stage{height:66vh;min-height:470px;max-height:600px}}
@@ -67,7 +67,6 @@ button.tag{cursor:pointer}button.tag:hover{background:none}button.tag:hover span
   <div id="face"><canvas id="moon" role="img" aria-label="当地看到的月亮"></canvas><div><div id="pname"></div><p id="pinfo"></p></div></div>
   <p id="say" aria-live="off"></p>
   <canvas id="sky" role="img" aria-label="当地天空：月亮今天走过的路线"></canvas>
-  <p id="tip">在天空里左右拖，月亮会沿着今天的路线走。</p>
   <dl id="rst"></dl>
  </div>
 </section>
@@ -151,14 +150,14 @@ footer{background:var(--space);color:var(--soft);font-size:14px}
 <p><b>时间：由经度和纬度决定</b>地球自转让各地先后看到月出。到了北极圈里，月亮有时整天不落，有时整天不出来。</p></div>
 </div></section>
 <style>
-#time{position:sticky;bottom:0;z-index:5;background:var(--hot);color:#2b0d05;padding:10px max(5vw,16px)}
+#time{position:sticky;bottom:0;z-index:5;background:#072830f2;color:var(--ink);border-top:1px solid var(--line);padding:10px max(5vw,16px)}
 #time .in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 16px;align-items:center}
-#time button,#time select,#time input[type=date]{background:#ffe9dc;border-color:#ffe9dc;color:#2b0d05;color-scheme:light}
-#time button:hover{background:#fff}
+#time button,#time select,#time input[type=date]{background:#0d3d49;border-color:var(--line);color:var(--ink)}
+#time button:hover{background:#15505e}
+#time #play{background:var(--hot);border-color:var(--hot);color:#2b0d05}
 #time .r{display:flex;gap:8px;align-items:center}
 #time output{font-size:20px;font-variant-numeric:tabular-nums;min-width:3em}
-#play{min-width:76px}#time input[type=range]{accent-color:#2b0d05}
-#time :focus-visible{outline-color:#2b0d05}
+#play{min-width:76px}#time input[type=range]{accent-color:var(--hot)}
 @media(max-width:880px){#time{padding-block:8px}#time .in{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}#time .r{display:contents}
 #time button,#time select,#time input[type=date]{padding:0 6px;min-width:0;width:100%}#dm,#dp,#now{grid-column:span 2}#date{grid-column:span 6}#now{order:1}#clock,#mins,#play,#speed{order:2}
 #time output{grid-column:span 2;font-size:18px;min-width:0}#mins{grid-column:span 5}#play{grid-column:span 2}#speed{grid-column:span 3}
@@ -393,7 +392,7 @@ const clampT=()=>{T=Math.max(Date.UTC(1900,0,2),Math.min(Date.UTC(2100,0,1),T))}
 function step(d){const p=parts(T,C.tz);T=zoned(p.year,p.month,p.day+d,p.hour*60+p.minute,C.tz);clampT();jump()}
 $('city').innerHTML=CITY.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('')+'<option value="-1">自定义经纬度（按经度估算时区）</option>';
 $('views').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('');
-$('ph').innerHTML=PH.map(p=>`<button><canvas></canvas><b>${p[0]}</b><span>${p[1]}</span><u>跳到下一次</u></button>`).join('');
+$('ph').innerHTML=PH.map(p=>`<button><canvas></canvas><b>${p[0]}</b><span>${p[1]}</span></button>`).join('');
 $('wd').innerHTML=WORLD.map(n=>`<button data-i="${CITY.findIndex(c=>c.name==n)}"><canvas></canvas><b>${n}</b><span></span><span></span></button>`).join('');
 const phDraw=()=>document.querySelectorAll('#ph canvas').forEach((c,i)=>drawMoon(c,flat(i*45),[0,1,0],240));phDraw();
 $('views').onclick=e=>{const v=e.target.dataset.v;if(v)go(v)};

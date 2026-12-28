@@ -16,7 +16,7 @@ function mascotFoot(opt){
 /* 连点五下设置顶上的名字卡片：他们跳出来 */
 function mascotParty(){
   const el=h('div',{class:'mc-party',onclick:()=>{el.classList.add('bye');setTimeout(()=>el.remove(),400)}},
-    h('div',{class:'mc-card'},mascotImg(210,'hop'),h('div',{class:'mc-t'},'被你发现啦'),h('div',{class:'mc-s'},'我们会一直在这里，守着你们的小宇宙。'),h('small',{},'轻点任意处关闭')));
+    h('div',{class:'mc-card'},mascotImg(210,'hop'),h('div',{class:'mc-t'},'被你发现啦')));
   document.body.append(el);
 }
 

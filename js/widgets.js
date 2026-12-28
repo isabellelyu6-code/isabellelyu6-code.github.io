@@ -51,7 +51,7 @@ async function gradesClick(d){let g=gradesDoc();
   if(d.gpdel){const [a,b]=d.gpdel.split(':').map(Number);g.mods[a].parts.splice(b,1);DB.put('meta',g);renderGrades();return true}
   if(d.gdel!=null){if(!(await askConfirm(`删除 ${g.mods[+d.gdel].code}？`)))return true;g.mods.splice(+d.gdel,1);DB.put('meta',g);renderGrades();return true}
   return false}
-function askConfirm(msg){return new Promise(res=>{modal(`<h3>${esc(msg)}</h3><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn danger" data-a="yes">删除</button></div>`);$('#box').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeModal();res(a==='yes')}})}
+function askConfirm(msg,ok='删除'){return new Promise(res=>{modal(`<h3>${esc(msg)}</h3><div class="row"><button class="btn line" data-a="no">取消</button><button class="btn danger" data-a="yes">${esc(ok)}</button></div>`);$('#box').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeModal();res(a==='yes')}})}
 
 /* ---------- weekly encrypted backup in the cloud ---------- */
 async function autoBackup(){if(S.mode==='local'||S.mode==='memory')return;
@@ -65,7 +65,7 @@ async function backupsModal(){const idx=S.meta.find(m=>m.id==='backups');const l
    ${list.length?list.map(b=>`<div class="mrow"><span>${new Date(b.at).toLocaleString('zh-CN',{hour12:false})}</span><button class="btn line" data-restore="${esc(b.id)}">恢复这一份</button></div>`).join(''):'<div class="empty">还没有备份</div>'}
    <div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);
   $('#box').onclick=async e=>{if(e.target.closest('[data-a=no]'))return closeModal();const r=e.target.closest('[data-restore]');if(!r)return;
-    if(!(await askConfirm('用这份备份替换现在的内容？')))return;const snap=await Store.get('hubBackup',r.dataset.restore);if(!snap)return toast('这份备份读不出来');
+    if(!(await askConfirm('用这份备份替换现在的内容？','替换')))return;const snap=await Store.get('hubBackup',r.dataset.restore);if(!snap)return toast('这份备份读不出来');
     for(const k of ['sites','plans','work']){for(const x of S[k])if(!snap[k].some(y=>y.id===x.id))await DB.del(k,x.id);for(const x of snap[k])await DB.put(k,x);S[k]=snap[k]}
     for(const m of snap.meta){await DB.put('meta',m)}S.meta=[...snap.meta,...S.meta.filter(m=>m.id==='backups')];deriveMeta();applySettings();renderAll();toast('已恢复')}}
 

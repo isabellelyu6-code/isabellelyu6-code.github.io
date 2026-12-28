@@ -118,3 +118,6 @@ body:not(.issky)::before{content:"";position:fixed;inset:0;z-index:-1;background
 .card,.panel,.dock,.rail,.pill,#sky .bar .ico{border-width:.5px;border-color:rgba(214,232,255,.2)}.time{background:linear-gradient(transparent,rgba(8,16,30,.5))}
 .tabs a[aria-current=page]{background:none}@media(max-width:760px){.tabs a{position:relative}.tabs a[aria-current=page]::before{content:"";position:absolute;top:-4px;width:22px;height:2px;border-radius:2px;background:var(--acc)}}
 .bar .tw{padding-top:2px}#hud{letter-spacing:.01em}
+
+/* 选中的筛选和选项用淡绿，实心绿只留给真正的操作 */
+.card button[aria-pressed=true],.panel .citys button[aria-pressed=true],.panel [data-seg][aria-pressed=true],.seg button[aria-pressed=true],main button[aria-pressed=true]:not(.ico,.hot){background:color-mix(in srgb,var(--acc) 20%,var(--bg2));color:var(--acc)}

@@ -616,3 +616,8 @@ section.s.fold{padding:16px 0 4px}section.s.fold .sh{margin-bottom:0}section.s.f
 .find mark{background:none;color:var(--acc);font-weight:600}
 #work{position:relative}
 #work .swtag{max-height:none}.todayh .fbtn{margin-left:-6px!important}
+
+/* chosen filters and options are tinted; solid green is only for real actions */
+.chip[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 17%,var(--card));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+/* no coloured bars down the left of cards; the course colour is on its name */
+.wk::before{display:none}.wk{padding-left:0}.gcard{border-left:1px solid var(--line)}.gcard .gcode{color:var(--c);font-weight:600}

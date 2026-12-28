@@ -4,7 +4,7 @@ const sortDates=()=>S.dates.slice().sort((a,b)=>(a.date||'').localeCompare(b.dat
 const dateParts=s=>{const[y,m,d]=(s||'0000-00-00').split('-');return{y,m:+m,d:+d}};
 const MON=['','JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
-const MCN=['','一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],WD=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const MCN=['','一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],WD=['周日','周一','周二','周三','周四','周五','周六'];
 const MONEN=['','JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 const UTC=s=>{const[y,m,d]=s.split('-');return Date.UTC(+y,m-1,+d)},ISO=t=>new Date(t).toISOString().slice(0,10),DAY=864e5;
 function nextTrip(){const t=(S.story&&S.story.ending&&S.story.ending.trip)||'',d=t?dayNum(t)-dayNum(todayStr()):-1;return d>=0?{d,t}:null}
@@ -69,10 +69,10 @@ function renderDates(){
   for(const x of asc.slice().reverse()){
     const p=dateParts(x.date);
     if(p.y!==cy){cy=p.y;cm='';wrap.append(h('div',{class:'er-y'},h('b',{},p.y),h('i')))}
-    if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('b',{},MONEN[p.m]),h('span',{},MCN[p.m])))}
-    wrap.append(entryRow(x,1,no.get(x.id),x.date>tdy));
+    if(p.m!==cm){cm=p.m;wrap.append(h('div',{class:'er-m'},h('span',{},MCN[p.m])))}
+    wrap.append(entryRow(x,1,no.get(x.id),x.date>tdy,null,true));
   }
-  box.replaceChildren(...[hero,trip,h('div',{class:'dm-cap'},'亮着的每一格 都是我们一起过的一天'),dateMap(asc),actions,wrap,mascotFoot()].filter(Boolean));
+  box.replaceChildren(...[hero,trip,dateMap(asc),actions,wrap,mascotFoot()].filter(Boolean));
 }
 
 function openDate(x){
