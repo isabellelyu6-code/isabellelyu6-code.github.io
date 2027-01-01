@@ -198,3 +198,8 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 #story section[data-th=aurora][data-th] .film .rail .mc{background:linear-gradient(165deg,#f3f6ee,#dde9e0 55%,#c3d9d0);box-shadow:0 10px 22px rgba(0,14,16,.5),0 0 0 1px rgba(255,255,255,.3)}
 #story section[data-th=aurora][data-th] .film .rail .mc b{background-color:#b9cdc6}
 #story section[data-th=aurora][data-th] .film .rail .mc-n{color:#2f4a45}
+
+/* 按住拖动换顺序 */
+.pg-pad .pad-g,.pg-pad .us-ph{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pg-pad .us-ph.lift{opacity:.25}.pg-pad .pad-h a{color:var(--rose)}
+.pg-ghost{position:fixed;left:0;top:0;z-index:20000;border-radius:14px;background:#eadfd8 center/cover;box-shadow:0 14px 30px rgba(80,40,50,.32);pointer-events:none;will-change:transform}

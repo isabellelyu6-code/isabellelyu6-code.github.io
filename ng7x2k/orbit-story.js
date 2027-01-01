@@ -98,6 +98,7 @@ function openStory(start,instant){
     /* 手动插入的图放最前，其余这段时间的照片全部放进来，按拍的那天从早到晚 */
     ids.sort((a,b)=>(dayBy[a]||'').localeCompare(dayBy[b]||''));
     ids.splice(0,ids.length,...uniq(ids));
+    if(c.order)ids.sort(byOrder(c.order));
     let mq=null;
     const setCap=(id,t)=>root.querySelectorAll('.mc[data-id="'+id+'"]').forEach(e=>{const o=e.querySelector('.mc-n');if(o)o.remove();e.classList.toggle('has',!!t);if(t)e.append(h('span',{class:'mc-n'},t))});
     if(ids.length){
@@ -476,7 +477,7 @@ function editChapter(i,after){
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     const o={date:date.value.trim(),title:title.value.trim()||'无题',score:+score.value,theme:theme.value,lines:lines.value.split('\n').map(t=>t.trim()).filter(Boolean),imgs};
     if(qt.value.trim())o.quote={who:+qw.value,text:qt.value.trim()};if(from.value){o.from=from.value;o.to=to.value||from.value}
-    for(const k of ['fonts','notes','trip','skip'])if(c[k])o[k]=c[k];S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
+    for(const k of ['fonts','notes','trip','skip','order'])if(c[k])o[k]=c[k];S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
   const mv=d=>async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];await saveStory();app.popup.close();after()};
   popup({title:'编辑本章',cls:'us-over',right:save,body:h('div',{},
     list(row('日期标签',date),row('标题',title),row('主题色',theme,true),row('本章钢琴配乐',score,true)),
