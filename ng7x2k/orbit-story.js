@@ -72,6 +72,8 @@ function openStory(start,instant){
     const title=subst(t);
     return h('h2',{},/^[㐀-鿿、，。！·]{2,14}$/u.test(title)?Array.from(title,c=>h('span',{class:'ink-glyph'},c)):title)
   };
+  /* 最后一页的标题：在空格那里换行，不把词拆开 */
+  const endTitle=t=>{const w=subst(t).trim().split(/\s+/);return w.length<2?titleEl(t):h('h2',{},w.flatMap((x,i)=>i?[' ',h('span',{class:'end-w'},x)]:[h('span',{class:'end-w'},x)]))};
   const n=together();
   /* intro */
   const intro=D.intro||{};
@@ -128,11 +130,11 @@ function openStory(start,instant){
     tl>0?[h('div',{},h('b',{},'0'),h('small',{},'天后出发')),...(S.cfg.specials||[]).filter(x=>/^\d\d-\d\d$/.test(x.md||'')).map(x=>prep(x,true)).sort((a,b)=>a.occ.localeCompare(b.occ)).slice(0,2).map(x=>h('div',{},h('b',{},''+Math.max(0,daysTo(x.occ))),h('small',{},nameOf(x.who)+(x.age>0?' '+x.age+' 岁':' 生日'))))]:null);
   const cdN=cd.firstChild&&cd.firstChild.querySelector&&cd.querySelector('b');
   secs.push({theme:'aurora',kind:'end',el:h('section',{class:'end'},h('div',{class:'aur'},h('i'),h('i'),h('i')),
-    h('div',{class:'kick rv'},subst(e.kicker||'下一章')),titleEl(e.title||'北欧，极光，和两个 19 岁'),
+    h('div',{class:'kick rv'},subst(e.kicker||'下一章')),endTitle(e.title||'北欧，极光，和两个 19 岁'),
     (e.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.5+i*.45)+'s'},subst(t))),tl>0?cd:null,
     h('div',{class:'btns rv',style:'--d:1.6s'},
-      h('a',{class:'button button-large button-round button-fill',href:'#',onclick:tap(()=>{turn(0,true)})},'再看一遍'),
-      h('a',{class:'button button-large button-round',href:'#',onclick:tap(()=>{close();try{app.tab.show('#tab-tl');S.view='tl';UI.render()}catch(e){}})},'回到主页'))),
+      h('a',{class:'end-go',href:'#',onclick:tap(()=>{turn(0,true)})},'再看一遍'),
+      h('a',{class:'end-home',href:'#',onclick:tap(()=>{close();try{app.tab.show('#tab-tl');S.view='tl';UI.render()}catch(e){}})},'回到主页'))),
     on(){const b=cd.querySelector&&cd.querySelector('b');if(b&&tl>0)countUp(b,tl,1800)}});
   secs.forEach((s,i)=>{dots.append(h('i'))});
   const previousSky=h('div',{class:'bgfx old-sky','aria-hidden':'true'});
