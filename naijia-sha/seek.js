@@ -2,11 +2,11 @@
 /* ========== 角色资料（躲法来自原系列动画里每个人的习惯） ========== */
 const SC=.74;
 // 身高、最大宽度
-const SIZE={egg:[1.74,1.3],frog:[2.7,1.6],baby:[1.7,1.7],sigma:[2.57,1.9],bean:[1.35,1.25],chick:[2.28,2.1],powder:[2.7,1.6],mouse:[2.1,1.9],dog:[1.96,1.77],poop:[1.83,1.42],cat:[1.63,2],fish:[2.03,1.6],rabbit:[2.44,1.5],tea:[1.71,1.89]};
+const SIZE={egg:[1.9,1.18],frog:[2.78,1.6],baby:[1.7,1.7],sigma:[2.57,1.9],bean:[1.35,1.25],chick:[2.28,2.1],powder:[2.78,1.6],mouse:[2.1,1.9],dog:[1.96,1.77],poop:[1.83,1.42],cat:[1.63,2],fish:[2.03,1.6],rabbit:[2.44,1.5],tea:[1.71,1.89]};
 // 每类地方能塞下多宽的人
 const WIDE={cab:1.3,box:1.1,barrel:.86,roll:.66,drawer:1.1,basket:1.35,vent:1.25,secret:1.6,pumpkin:1.35,bag:.86,under:1.1,well:1.4,leaf:1.5,ball:1.25,hay:1.15};
 // 缩起来时的左右前后（收起尾巴、抱住肚子），和各种容器里面的深度
-const DEEP={egg:[-.66,.66,-.65,.65],frog:[-.73,.73,-.63,.85],baby:[-.57,.57,-.45,.5],sigma:[-.85,.85,-.43,.62],bean:[-.61,.61,-.59,.65],chick:[-.68,.68,-.62,.64],powder:[-.73,.73,-.63,.85],mouse:[-.82,.78,-.61,.63],dog:[-.61,.58,-.85,.77],poop:[-.77,.77,-.77,.77],cat:[-.75,.76,-1.15,.72],fish:[-.78,.78,-.8,.54],rabbit:[-.62,.62,-.57,.6],tea:[-.72,1.13,-.66,.74]},DEP={box:.86,barrel:.84,roll:.84,bag:.84,cab:.8,drawer:.9,ball:1.3,basket:1.2},TIGHT=s=>!!DEP[s.k];
+const DEEP={egg:[-.63,.63,-.61,.61],frog:[-.76,.76,-.71,1.03],baby:[-.57,.57,-.45,.5],sigma:[-.85,.85,-.43,.62],bean:[-.61,.61,-.59,.65],chick:[-.68,.68,-.62,.64],powder:[-.76,.76,-.71,1.04],mouse:[-.82,.78,-.61,.63],dog:[-.61,.58,-.85,.77],poop:[-.77,.77,-.77,.77],cat:[-.75,.76,-1.15,.72],fish:[-.78,.78,-.8,.54],rabbit:[-.62,.62,-.57,.6],tea:[-.72,1.13,-.66,.74]},DEP={box:.86,barrel:.84,roll:.84,bag:.84,cab:.8,drawer:.9,ball:1.3,basket:1.2},TIGHT=s=>!!DEP[s.k];
 // 爱躲哪儿：越靠前越喜欢
 const LIKE={frog:['secret','vent','prop','curtain','cab'],baby:['box','basket','cab','pumpkin','drawer'],sigma:['prop','cab','secret','behind','curtain'],bean:['roll','leaf','ball','bag','basket','drawer'],chick:['basket','high','hay','box'],powder:['curtain','cab','rack','behind'],mouse:['high','drawer','cab','box','basket'],dog:['hole','under','behind','hay'],poop:['barrel','bag','box','under'],cat:['under','high','hay','seat','basket'],fish:['tub','well','barrel'],rabbit:['door','rack','curtain','behind'],tea:['prop','barrel','box','cab'],egg:['seat','pumpkin','leaf','ball']};
 // 藏着的时候忍不住露的马脚：[字, 间隔, 声音]
@@ -31,7 +31,9 @@ function fxInit(){const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustum
 const pass=(m,t)=>{FX3.q.material=m;R.setRenderTarget(t);R.render(FX3.sc,FX3.cam)};
 function fxSize(){const s=R.getDrawingBufferSize(new THREE.Vector2),k=s.x+'x'+s.y;if(FX3.k===k)return;FX3.k=k;['A','O','B','D'].forEach(i=>FX3[i]&&FX3[i].dispose());const mk=(w,h,o)=>new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});FX3.A=mk(s.x,s.y,{depthBuffer:true,samples:4});FX3.A.depthTexture=new THREE.DepthTexture(s.x,s.y);FX3.A.depthTexture.type=THREE.UnsignedIntType;FX3.O=mk(s.x/2,s.y/2,{type:THREE.UnsignedByteType});FX3.B=mk(s.x/4,s.y/4);FX3.D=mk(s.x/4,s.y/4)}
 const post=()=>!TOUCH&&lvl<2&&SET.q!=='low';
-function draw3(sc,c,g={}){WARM.value=1;const M=HX.C.M;if(!post()){R.setRenderTarget(null);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=M.ev*1.15;R.render(sc,c);R.domElement.style.filter=g.gray>.01?`grayscale(${g.gray})`:'';return}
+// 庄园、法庭、过场动画的调色；躲猫猫用各地图自己的
+const GRADE={manor:{ev:.88,tint:[1.02,1,.97],sat:1.05},court:{ev:.92,tint:[1.02,1,.96],sat:1.06},vig:{ev:.56,tint:[1,1,1],sat:1}};
+function draw3(sc,c,g={}){const M=g.M||HX.C.M;WARM.value=g.M?0:1;if(!post()){R.setRenderTarget(null);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=M.ev*.66;R.render(sc,c);R.domElement.style.filter=g.gray>.01?`grayscale(${g.gray})`:'';return}
  if(!FX3.sc)fxInit();fxSize();R.domElement.style.filter='';R.toneMapping=THREE.ACESFilmicToneMapping;R.setRenderTarget(FX3.A);R.render(sc,c);const o=FX3.out.uniforms,a=FX3.ao.uniforms,th=Math.tan(c.fov*Math.PI/360);a.d.value=FX3.A.depthTexture;a.nf.value.set(c.near,c.far);a.th.value.set(th*c.aspect,th);a.px.value.set(1/FX3.A.width,1/FX3.A.height);pass(FX3.ao,FX3.O);FX3.br.uniforms.t.value=FX3.A.texture;pass(FX3.br,FX3.B);for(let i=0;i<2;i++){FX3.bl.uniforms.t.value=FX3.B.texture;FX3.bl.uniforms.s.value.set((1+i)/FX3.B.width,0);pass(FX3.bl,FX3.D);FX3.bl.uniforms.t.value=FX3.D.texture;FX3.bl.uniforms.s.value.set(0,(1+i)/FX3.B.height);pass(FX3.bl,FX3.B)}
  o.t.value=FX3.A.texture;o.a.value=FX3.O.texture;o.b.value=FX3.B.texture;o.ap.value.set(1/FX3.O.width,1/FX3.O.height);o.tint.value.set(...M.tint);o.ev.value=M.ev;o.sat.value=M.sat;o.gray.value=g.gray||0;o.red.value=g.red||0;o.tm.value=T%10;pass(FX3.out,null)}
 
