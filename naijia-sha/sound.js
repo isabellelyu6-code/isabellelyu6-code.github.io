@@ -25,7 +25,7 @@ night:[1.1,'0m -4M 0m -57',[0,0,0,0,12,0,0,0, 0,0,0,0,8,0,0,0, 0,0,0,0,15,0,14,0
 end:[.62,'3M -2M 0m -4M 3M -2M -4M 3M',[7,0,10,0,15,0,0,14, 10,0,5,0,0,0,0,0, 12,0,15,0,19,0,0,17, 15,0,12,0,0,0,0,0, 7,0,10,0,15,0,17,19, 22,0,17,0,14,0,10,0, 12,0,15,0,20,0,19,15, 15,0,0,0,0,0,0,0],{pad:.018,bass:'two',br:1}]};
 for(const k in SONG){const s=SONG[k];s[1]=s[1].split(' ').map(c=>[+c.slice(0,-1),CH[c.slice(-1)]])}
 // 现在该放哪首
-function tune(){if(typeof mode==='undefined'||mode==='load')return'';if(rolling)return'end';if(mode==='title')return'title';if(view==='vig')return'';if(HS)return'seek';if(U)return'duel';if(night)return'night';if(view==='manor')return S&&S.ph==='inv'?(mood?'inv':''):'walk';return mood}
+function tune(){if(typeof mode==='undefined'||mode==='load')return'';if(rolling)return'end';if(mode==='title')return'title';if(view==='vig')return'';if(HS)return HS.kind==='dodge'&&HS.U?(HS.U.st==='chase'||HS.U.st==='hold'?'duel':HS.prep>0||HS.done?'seek':'inv'):'seek';if(U)return'duel';if(night)return'night';if(view==='manor')return S&&S.ph==='inv'?(mood?'inv':''):'walk';return mood}
 function music(){if(!AC||mute||document.hidden)return;const k=tune(),now=AC.currentTime;if(k!==tuneNow){tuneNow=k;mi=0;mt=now+.45}const s=SONG[k];if(!s||!VOL.mus)return;if(mt<now)mt=now+.05;
  const e=s[0]/2,L=s[2].length,o=s[3];while(mt<now+.4){const at=mt-now,i=mi%L,[r,c]=s[1][(i/8|0)%s[1].length],b=i%8,n=s[2][i],lap=mi/L|0,soft=o.br&&lap%3===2;
   if(n&&!soft){beep(HZ(n),.34,.03,'triangle',HZ(n),at,busM);beep(HZ(n)*2,.16,.007,'sine',HZ(n)*2,at,busM)}
