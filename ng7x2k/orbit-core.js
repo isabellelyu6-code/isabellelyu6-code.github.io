@@ -75,8 +75,11 @@ const chk=r=>{if(r.error)throw r.error;return r.data};
 async function allowSave(){
  if(VIEW)throw Error('纯享模式下不能修改，到设置里切换成编辑模式');
  if(linking)await linking;
+ /* 刚才没网、现在有了：先连上再存，不用重开网站 */
+ if(!isOff()&&(!sb||Store.offline))await link(true);
  if(isOff()||!sb||Store.offline||Store.bad||!Store.ready)throw Error('现在没网，只能看，连上网再改');
- const session=(await sb.auth.getSession()).data.session;
+ const gs=await sb.auth.getSession(),session=gs.data.session;
+ if(!session&&(gs.error||Store.local))throw Error('网络不太好，没连上云端');
  if(!session||session.user.email?.toLowerCase()!==ACCOUNT_EMAIL.toLowerCase())throw Error('请重新登录小宇宙');
 }
 const Store={ready:false,

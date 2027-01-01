@@ -98,13 +98,9 @@ function renderTop(){
   const hero=h('div',{class:'hero',onclick:e=>burstHearts(e.clientX,e.clientY)},petals,h('div',{class:'eyebrow'},'我们已经在一起'),h('div',{class:'hero-n'},num,n!=null&&h('span',{class:'hu'},'天')),
     h('div',{class:'hero-s'},n!=null?ymd3():'去设置里填写在一起的日期'),n!=null&&h('div',{class:'hero-w'},nameOf(0),ndImg('heart',22,'inl'),nameOf(1)));
   if(n!=null)countOnce('days',num,n);
-  /* countdown row: birthdays + next trip */
-  const chips=[];
-  (S.cfg.specials||[]).filter(x=>/^\d\d-\d\d$/.test(x.md||'')).forEach(x=>{const d=nextBday(x);chips.push({d,t:nameOf(x.who)+' 生日',e:'🎂',sp:x})});
-  const nt=nextTrip();if(nt)chips.push({d:nt.d,t:'北欧',e:'✈️'});
-  chips.sort((a,b)=>a.d-b.d);
-  const cd=chips.length&&h('div',{class:'cd'},...chips.map(c=>h('div',{class:'cd-i'+(c.d===0?' now':''),onclick:()=>{if(c.sp)showBirthday(S.bday&&S.bday.md===c.sp.md&&S.bday.who===c.sp.who?S.bday:prep(c.sp,c.d!==0))}},h('i',{class:'f7-icons cd-e'},c.sp?'gift':'airplane'),h('span',{class:'cd-t'},c.t),h('b',{},c.d===0?'今天':c.d+' 天'))));
-  const bdc=bd&&h('div',{class:'us-bdcard',onclick:()=>showBirthday(bd)},h('span',{},'今天是 '+specialTitle(bd)),h('b',{},'打开 ›'));
+  const nt=nextTrip(),cd=nt&&h('div',{class:'cd'},h('div',{class:'cd-i'},h('i',{class:'f7-icons cd-e'},'airplane'),h('span',{class:'cd-t'},'北欧'),h('b',{},nt.d===0?'今天':nt.d+' 天')));
+  /* 生日那两天只留一行小字，点了能再打开生日页 */
+  const bdl=bd&&h('button',{type:'button',class:'bd-line',onclick:()=>showBirthday(bd)},specialTitle(bd));
   const pool=dailyPool();let note=null;
   if(pool.length){
     dlK=Math.floor(Math.random()*pool.length);
@@ -117,7 +113,7 @@ function renderTop(){
   const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.setProperty('--ph','url('+u+')')}}).catch(()=>{});
   const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
   const addp=!VIEW&&S.story&&h('button',{type:'button',class:'add-pg',onclick:()=>openPage()},'＋ 回忆里加一页');
-  top.replaceChildren(...[hero,bdc,cd,note,story,addp].filter(Boolean));
+  top.replaceChildren(...[hero,bdl,cd,note,story,addp].filter(Boolean));
 }
 /* save in the background: the screen updates at once; if the cloud write fails twice, roll back and say so */
 async function bgPut(kind,o,undo){
@@ -396,45 +392,39 @@ async function shotDay(file,strict){
   return strict?'':ymd(new Date(file.lastModified||Date.now()));
 }
 const fileKey=f=>f.name+'|'+f.size;
-function bulkImport(done){
-  const fin=()=>{if(typeof done==='function'&&!(done instanceof Event))done()};
-  const f=h('input',{type:'file',accept:'image/*',multiple:true});
-  f.onchange=async()=>{
-    const all=[...f.files];if(!all.length)return;
-    const seen=new Set();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach(k=>seen.add(k)));S.home.forEach(x=>{if(x.type==='photoTrash')(x.items||[]).forEach(q=>q.src&&seen.add(q.src))});
-    const files=all.filter(x=>!seen.has(fileKey(x))),skipped=all.length-files.length;
-    const dlg=app.dialog.progress('正在读取拍摄时间…',0);
-    /* photos imported before: fill in their shot day so each can go to its own chapter */
-    let filled=0;
-    if(skipped){
-      const recOf=new Map();S.dates.concat(S.mem).forEach(x=>(x.srcs||[]).forEach((k,i)=>recOf.set(k,[x,i])));
-      const dirty=new Set();let n=0;
-      for(const f of all){if(seen.has(fileKey(f))){const r=recOf.get(fileKey(f));if(r){const[x,i]=r,id=(x.photos||[])[i];if(id&&(x.photos||[]).length===(x.srcs||[]).length&&!(x.pd&&x.pd[id])){const sd=await shotDay(f,true);if(sd){x.pd=x.pd||{};x.pd[id]=sd;dirty.add(x);filled++}}}}if(++n%20===0)dlg.setProgress(Math.round(n/all.length*20))}
-      for(const x of dirty)await Store.put(S.dates.includes(x)?'date':'mem',x);
+/* 一张一张来，传好几张就记一次：中途断了，前面的都在。done(ids, 范围内没日期的算哪天) 给「加一页」用 */
+function bulkImport(done,span){
+  const page=typeof done==='function';
+  pickFiles(async all=>{
+    const known=new Map(),trash=new Set();
+    S.dates.concat(S.mem).forEach(x=>{const even=(x.srcs||[]).length===(x.photos||[]).length;(x.srcs||[]).forEach((k,i)=>{if(k)known.set(k,even?[x,x.photos[i]]:[x,''])})});
+    S.home.forEach(x=>{if(x.type==='photoTrash')(x.items||[]).forEach(q=>q.src&&trash.add(q.src))});
+    const dlg=app.dialog.progress('正在放照片…',0),got=[],fill=new Map();let pend=[],ok=0,skip=0,filled=0,toDates=0,bad=[],row=0,why='';
+    const put=async(kind,t)=>{await tries(()=>Store.put(kind,t));const a=S[LIVE_ARR[kind]],i=a.findIndex(z=>z.id===t.id);if(i>=0)a[i]=t;else a.push(t)};
+    const flush=async()=>{
+      while(pend.length){
+        const d=pend[0][0],now=pend.filter(q=>q[0]===d),[kind,x]=homeFor(d),t=JSON.parse(JSON.stringify(x));t.photos=t.photos||[];
+        const even=(t.srcs||[]).length===t.photos.length;t.pd=t.pd||{};
+        for(const [,id,key] of now){if(t.photos.includes(id))continue;t.photos.push(id);if(even)(t.srcs=t.srcs||[]).push(key);t.pd[id]=d}
+        await put(kind,t);if(kind==='date')toDates+=now.length;ok+=now.length;pend=pend.filter(q=>!now.includes(q));
+      }};
+    for(let n=0;n<all.length;n++){
+      const f=all[n],key=fileKey(f),old=known.get(key);
+      dlg.setTitle('正在放照片 '+(n+1)+' / '+all.length);dlg.setProgress(Math.round(n/all.length*100));
+      if(old&&(old[1]||!page)){
+        skip++;if(old[1]){got.push(old[1]);if(!(old[0].pd&&old[0].pd[old[1]])){const sd=await shotDay(f,true);if(sd){const m=fill.get(old[0].id)||{};m[old[1]]=sd;fill.set(old[0].id,m);filled++}}}continue}
+      if(!page&&trash.has(key)){skip++;continue}
+      let d=await shotDay(f,true);
+      if(!d){d=await shotDay(f);if(span){const [a,b]=span();if(d<a||d>b)d=b<todayStr()?b:todayStr()}}
+      try{const id=await uploadPhoto(f);pend.push([d,id,key]);got.push(id);known.set(key,[{pd:{[id]:d}},id]);row=0;if(pend.length>=4)await flush()}
+      catch(e){bad.push(f);why=e.message||String(e);if(++row>=2){bad.push(...all.slice(n+1));break}}
     }
-    if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了（删掉的可以在最近删除里放回来）');fin();return}
-    const groups={};let k=0;
-    for(const x of files){const d=await shotDay(x);(groups[d]=groups[d]||[]).push(x);if(++k%20===0)dlg.setProgress(Math.round(k/files.length*20))}
-    const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0,again=0;
-    try{
-      for(const d of days){
-        const list=groups[d],ids=[];
-        for(let i=0;i<list.length;i+=4){
-          const part=await Promise.all(list.slice(i,i+4).map(uploadPhoto));ids.push(...part);done+=part.length;
-          dlg.setProgress(20+Math.round(done/total*80));dlg.setTitle('正在导入 '+done+'/'+total+'（请保持屏幕常亮）');
-        }
-        /* 本来就有的不再放一遍 */
-        const dup=await alreadyHave(ids);again+=dup.size;
-        const keep=ids.map((id,i)=>[id,fileKey(list[i])]).filter(q=>!dup.has(q[0]));if(!keep.length)continue;
-        const [kind,x]=homeFor(d),even=(x.srcs||[]).length===(x.photos||[]).length;x.pd=x.pd||{};
-        x.photos=(x.photos||[]).concat(keep.map(q=>q[0]));if(even)x.srcs=(x.srcs||[]).concat(keep.map(q=>q[1]));keep.forEach(q=>{x.pd[q[0]]=d});
-        await Store.put(kind,x);if(!S[LIVE_ARR[kind]].includes(x))S[LIVE_ARR[kind]].push(x);
-        if(kind==='date')toDates+=keep.length;else toNew+=keep.length;
-      }
-      dlg.close();render();fin();toast((filled?'补全 '+filled+' 张日期；':'')+'导入 '+(total-again)+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped+again?'；跳过本来就有的 '+(skipped+again)+' 张':''));
-    }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留，重新选一次会自动跳过）');fin()}
-  };
-  f.click();
+    try{await flush();for(const [id,m] of fill)for(const kind of ['date','mem']){const x=S[LIVE_ARR[kind]].find(z=>z.id===id);if(x)await put(kind,Object.assign({},x,{pd:Object.assign({},x.pd,m)}))}}
+    catch(e){why=e.message||String(e);for(const q of pend){const i=got.indexOf(q[1]);if(i>=0)got.splice(i,1)}bad.push(...pend)}
+    dlg.close();render();if(page)done(got);
+    if(bad.length)app.dialog.alert('放好了 '+(ok+(page?skip:0))+' 张，还有 '+bad.length+' 张没放进去（'+why+'）。再选一次就行，已经放好的不会重复。','没放完');
+    else toast(page?'放好了 '+got.length+' 张':(filled?'补全 '+filled+' 张日期；':'')+(ok?'导入 '+ok+' 张'+(toDates?'，'+toDates+' 张进了对应的约会':''):'')+(skip?(ok?'；':'')+skip+' 张之前就有了':''));
+  });
 }
 
 /* ---- public hooks used by core.js ---- */

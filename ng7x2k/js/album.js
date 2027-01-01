@@ -157,12 +157,14 @@ function scanDupes(){
 /* 刚传上来的照片如果本来就有，就用原来那张，不再多存一份。返回「新的 -> 原来的」 */
 async function alreadyHave(ids){
   const m=new Map();if(!ids.length)return m;
+  /* 比对太久就算了，先把照片存上；重复的之后相册会自己藏起来 */
+  const t0=Date.now(),late=()=>{if(Date.now()-t0>9000)throw 0},sig=id=>within(photoSig(id),4000).catch(()=>null);
   try{
     const mine=new Set(ids),old=rawPhotos().filter(p=>!mine.has(p.id)),pool=[];
-    for(let i=0;i<old.length;i+=8)(await Promise.all(old.slice(i,i+8).map(p=>photoSig(p.id).catch(()=>null)))).forEach((s,k)=>{if(s)pool.push([old[i+k].id,s])});
-    for(const id of ids){const s=await photoSig(id).catch(()=>null);if(!s)continue;const hit=pool.find(q=>sameLevel(s,q[1],false)===3);if(hit)m.set(id,DUP.m[hit[0]]||hit[0]);else pool.push([id,s])}
+    for(let i=0;i<old.length;i+=8){late();(await Promise.all(old.slice(i,i+8).map(p=>sig(p.id)))).forEach((s,k)=>{if(s)pool.push([old[i+k].id,s])})}
+    for(const id of ids){const s=await sig(id);if(!s)continue;const hit=pool.find(q=>sameLevel(s,q[1],false)===3);if(hit)m.set(id,DUP.m[hit[0]]||hit[0]);else pool.push([id,s])}
     for(const id of m.keys())for(const k of ['th','ph'])Store.drop(k,id).catch(()=>{});
-  }catch(e){}
+  }catch(e){m.clear()}
   return m;
 }
 /* 编辑页保存照片：上传、去重、并把每张的来源和日期跟着照片走，不会错位 */

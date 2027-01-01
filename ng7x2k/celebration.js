@@ -10,7 +10,7 @@ function specialToday(){
   const t=dayNum(todayStr());let best=null;
   for(const x of S.cfg.specials||[]){if(!/^\d\d-\d\d$/.test(x.md||''))continue;const p=prep(x,true),n=dayNum(p.occ)-t;if(n>=0&&n<=leadOf(x)&&(!best||n<best.n))best={n,p}}
   return best?Object.assign(best.p,{preview:false,ahead:best.n}):null}
-const specialTitle=s=>nameOf(s.who)+' 的 '+s.age+' 岁生日快乐';
+const specialTitle=s=>{const w=nameOf(s.who),n=s.ahead||0;return(n>1?'还有 '+n+' 天，'+w+' 就':n?'明天 '+w+' 就':'今天 '+w+' ')+(s.age>0?(n?' ':'')+s.age+' 岁啦':(n?'过':'')+'生日啦')};
 /* 生日那几天，每次打开网站第一眼就是生日页；首页等关掉它的时候才画，不会先闪一下。编辑模式不弹 */
 let shownFor='',bdHold=null;
 const bdKey=sp=>sp.occ+'|'+todayStr();
@@ -41,7 +41,7 @@ const later=(fn,ms)=>{const t=setTimeout(fn,ms);bdTimers.push(t);return t};
 let bdFrom='';
 function closeBirthday(silent){
   bdTimers.forEach(clearTimeout);bdTimers=[];cancelAnimationFrame(bdRaf);bdRaf=0;if(bdFx){bdFx.stop();bdFx=null}
-  if(!silent){const el=$('#bday');if(el.hidden)return;bdHold=null;document.documentElement.removeAttribute('data-bday');UI.render();stageOut(el,()=>bdFrom==='chip'&&S.view==='tl'?[...document.querySelectorAll('#tlTop .cd-i')].find(e=>/生日/.test(e.textContent)):null);if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
+  if(!silent){const el=$('#bday');if(el.hidden)return;bdHold=null;document.documentElement.removeAttribute('data-bday');UI.render();stageOut(el,()=>bdFrom==='chip'&&S.view==='tl'?document.querySelector('#tlTop .bd-line'):null);if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
 }
 /* 很轻的金色微光：慢慢往上飘；许愿、结尾时散开一小簇 */
 function makeDust(cv){
@@ -82,7 +82,7 @@ function birthdayLetter(sp){
 }
 function showBirthday(sp,now){
   closeBirthday(true);
-  const el=$('#bday'),tf=tapFrom();bdFrom=tf&&tf.classList.contains('cd-i')?'chip':'';el.className='';el.replaceChildren();if(now){el._k=(el._k||0)+1;stopAnim(el);el.style.pointerEvents='';el.hidden=false}else stageIn(el);
+  const el=$('#bday'),tf=tapFrom();bdFrom=tf&&tf.matches('.cd-i,.bd-line')?'chip':'';el.className='';el.replaceChildren();if(now){el._k=(el._k||0)+1;stopAnim(el);el.style.pointerEvents='';el.hidden=false}else stageIn(el);
   const age=sp.age||0,who=sp.demo?"亲爱的":nameOf(sp.who),occ=sp.occ;
   const cv=h('canvas',{class:'fx'}),wrap=h('div',{class:'wrap'}),seg=h('div',{class:'bd-seg'},[0,1,2,3].map(()=>h('i'))),sc=h('div',{class:'sc'},wrap);
   const fx=bdFx=makeDust(cv);let onTap=null;

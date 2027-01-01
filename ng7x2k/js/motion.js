@@ -2,7 +2,7 @@
 /* ============ 全屏页面的开和关 ============
    从点的那张卡片展开成整屏，关掉再收回那张卡片；找不到卡片就轻轻放大淡入、缩小淡出 */
 let tapEl=null,tapElAt=0;
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.arch,.cd-i,.us-bdcard,.us-quick .button,.navgrid button,.button,button');if(t){tapEl=t;tapElAt=Date.now()}},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.arch,.cd-i,.bd-line,.us-bdcard,.us-quick .button,.navgrid button,.button,button');if(t){tapEl=t;tapElAt=Date.now()}},true);
 const tapFrom=()=>tapEl&&tapEl.isConnected&&Date.now()-tapElAt<900&&onScreen(tapEl)?tapEl:null;
 const FULLC='inset(0px 0px 0px 0px round 0px)';
 function holeOf(t,root){const r=t.getBoundingClientRect(),q=root.getBoundingClientRect(),c=getComputedStyle(t);

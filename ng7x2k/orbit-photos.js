@@ -1,13 +1,24 @@
 'use strict';
 /* photos: compress -> encrypt -> upload; lazy fetch with a small queue; shared small utilities */
-async function bitmapOf(file){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}}
-function scaled(bm,max,q,asCanvas){const w=bm.width,hh=bm.height,k=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return asCanvas?c:c.toDataURL('image/jpeg',q)}
+/* 选照片：选择框要挂在页面上，不然 iPhone 选完有时没反应；选的时候网站不自动刷新 */
+function pickFiles(fn,accept='image/*'){
+  document.querySelectorAll('.pick-in').forEach(e=>e.remove());
+  const f=h('input',{type:'file',accept,multiple:true,class:'pick-in',style:'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none'});
+  f.addEventListener('change',async()=>{const files=[...f.files];window.picking=Date.now();try{if(files.length)await fn(files)}finally{window.picking=0;f.remove()}});
+  f.addEventListener('cancel',()=>{window.picking=0;f.remove()});
+  document.body.append(f);window.picking=Date.now();f.click();
+}
+/* 大图用 <img> 读，比 createImageBitmap 省内存，手机不容易崩 */
+function bitmapOf(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.close=()=>{URL.revokeObjectURL(u);i.src=''};i.onload=()=>ok(i);i.onerror=()=>{URL.revokeObjectURL(u);no(Error('这张照片读不出来'))};i.src=u})}
+async function tries(fn,ms=45000,n=3){for(let k=1;;k++)try{return await within(fn(),ms)}catch(e){if(k>=n||VIEW||isOff())throw e;await new Promise(r=>setTimeout(r,1000*k))}}
+function scaled(bm,max,q,asCanvas){const w=bm.naturalWidth||bm.width,hh=bm.naturalHeight||bm.height,k=Math.min(1,max/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return asCanvas?c:c.toDataURL('image/jpeg',q)}
 async function uploadPhoto(file){
   const bm=await bitmapOf(file),id=uid();
   const big=scaled(bm,1400,.8,true);            // decode once; thumbnail is made from the smaller canvas
   const th=document.createElement('canvas'),k=360/Math.max(big.width,big.height);th.width=Math.round(big.width*k);th.height=Math.round(big.height*k);th.getContext('2d').drawImage(big,0,0,th.width,th.height);
   if(bm.close)bm.close();
-  await Promise.all([Store.putStr('th',id,th.toDataURL('image/jpeg',.72)),Store.putStr('ph',id,big.toDataURL('image/jpeg',.8))]);
+  const t=th.toDataURL('image/jpeg',.72),p=big.toDataURL('image/jpeg',.8);th.width=th.height=big.width=big.height=0;
+  await tries(()=>Store.putStr('th',id,t));await tries(()=>Store.putStr('ph',id,p),90000);
   return id;
 }
 const queue=[];let active=0;const phKeys=[];

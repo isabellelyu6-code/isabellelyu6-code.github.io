@@ -82,9 +82,9 @@ function openStory(start,instant){
     h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.replaceChildren(ndImg('heart',72))}});
   /* chapters */
   /* which chapter a photo belongs to: before moving in = by date range; since moving in = the chapter of that exact day if there is one (11.1, 12.1 …), otherwise the home chapter */
-  const lv=liveStart(),homeCh=lv?D.chapters.find(x=>x.from&&x.from>lv&&!x.trip):null;
+  const lv=liveStart(),homeCh=homeChapter(D),trips=D.chapters.filter(x=>isTrip(x,D)),tripImg=new Set(trips.flatMap(x=>x.imgs||[]));
   /* 单独加的一页（旅行之类）：那几天的照片归它，不算进住在一起那一章 */
-  const tripCh=day=>D.chapters.find(x=>x.trip&&x.from&&day>=x.from&&day<=(x.to||x.from));
+  const tripCh=day=>trips.find(x=>x.from&&day>=x.from&&day<=(x.to||x.from));
   const oneDay=D.chapters.filter(x=>x.from&&(x.to||x.from)===x.from);
   const rangeCh=day=>D.chapters.filter(x=>x.from&&day>=x.from&&day<=(x.to||x.from)).sort((a,b)=>b.from.localeCompare(a.from)||((a.to||a.from).localeCompare(b.to||b.from)))[0]||null;
   const chFor=day=>{const t=tripCh(day);if(t)return t;if(lv&&day>=lv){const o=oneDay.find(x=>x.from===day);if(o)return o;if(homeCh)return homeCh}return rangeCh(day)};
@@ -94,7 +94,7 @@ function openStory(start,instant){
     let qEl=null,qt=null;
     if(c.quote){qt=h('div',{class:'t'},subst(c.quote.text));qEl=h('div',{class:'q rv',style:'--d:'+(.6+Math.min(lines.length,6)*.23)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
     const ids=[...(c.imgs||[])],dayBy={};
-    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)&&!(c.skip||[]).includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
+    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)&&!tripImg.has(id)&&!(c.skip||[]).includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
     /* 手动插入的图放最前，其余这段时间的照片全部放进来，按拍的那天从早到晚 */
     ids.sort((a,b)=>(dayBy[a]||'').localeCompare(dayBy[b]||''));
     ids.splice(0,ids.length,...uniq(ids));
@@ -110,7 +110,7 @@ function openStory(start,instant){
       mq=h('div',{class:'mq film rv'+(ids.length<=2?' pair':''),style:'--d:.2s'},rail)
 
     }
-    const el=h('section',{style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl);
+    const el=h('section',{'data-th':c.theme||'rose',style:'--fc:'+(THEMES[c.theme||'rose']||THEMES.rose)[2]},h('div',{class:'kick rv'},c.date||''),titleEl(c.title),lines,mq,qEl);
 
     secs.push({theme:c.theme||'rose',el,c,kind:'ch',ci:D.chapters.indexOf(c),on(){
       
@@ -166,7 +166,7 @@ function openStory(start,instant){
     secs.forEach((sec,index)=>{
     const cur=()=>sec;
     const menu=h('details',{class:'story-tools'},h('summary',{},'编辑'),h('div',{class:'edbar'},
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?(c.c.trip?openPage(c.ci,at=>{curIdx=at+1;reopen()}):editChapter(c.ci,reopen)):editMeta(reopen)})},'✎ 编辑本页'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?(isTrip(c.c,D)?openPage(c.ci,at=>{curIdx=at+1;reopen()}):editChapter(c.ci,reopen)):editMeta(reopen)})},'✎ 编辑本页'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>openPage(null,at=>{curIdx=at+1;reopen()}))},'＋ 加一页旅行'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);
@@ -419,11 +419,15 @@ function openStory(start,instant){
   document.fonts?.addEventListener('loadingdone',()=>{fontRev++;fitVisible()},{signal:controls.signal});
   reduced.addEventListener?.('change',()=>{stopMotion();film?.abort();film=new AbortController();watchFilm(pageNow(),film.signal)},{signal:controls.signal});
 }
+/* 住在一起那一章，和之后单独的几天（旅行）：旅行的照片归旅行 */
+function homeChapter(D){const lv=liveStart();return lv?D.chapters.find(x=>x.from&&x.from>lv&&!x.trip&&dayNum(x.from)-dayNum(lv)<=30)||null:null}
+function isTrip(x,D){const lv=liveStart();return !!(x.trip||(lv&&x.from&&x.from>lv&&x.to>x.from&&dayNum(x.to)-dayNum(x.from)<=21&&x!==homeChapter(D)))}
 async function saveStory(){S.story.id='main';await Store.put('story',S.story)}
 function pickImages(onDone){
-  const f=h('input',{type:'file',accept:'image/*',multiple:true});
-  f.onchange=async()=>{const files=[...f.files];if(!files.length)return;const ids=[];toast('上传中…');try{for(const x of files)ids.push(await uploadPhoto(x))}catch(e){toast('上传失败：'+(e.message||e))}if(ids.length)onDone(ids)};
-  f.click();
+  pickFiles(async files=>{
+    const ids=[],dlg=app.dialog.progress('正在放照片…',0);let why='';
+    for(let k=0;k<files.length;k++){dlg.setTitle('正在放照片 '+(k+1)+' / '+files.length);dlg.setProgress(Math.round(k/files.length*100));try{ids.push(await uploadPhoto(files[k]))}catch(e){why=e.message||String(e);break}}
+    dlg.close();if(ids.length)onDone(ids);if(why)toast('放好了 '+ids.length+' 张，后面的没传上：'+why)});
 }
 /* tap a photo in a chapter: full-screen viewer, swipe or arrows between the chapter's photos, a note under each; saves by itself, nothing reloads */
 function openChPhoto(c,ids,at,onNote){

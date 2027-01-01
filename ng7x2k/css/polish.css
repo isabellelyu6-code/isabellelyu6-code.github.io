@@ -191,3 +191,10 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 #bday .bd-bg:before{left:-50vmax;top:-46vmax;background:radial-gradient(closest-side,#f6c9c9,rgba(246,201,201,.55) 45%,rgba(246,201,201,0))}
 #bday .bd-bg:after{right:-54vmax;bottom:-50vmax;background:radial-gradient(closest-side,#f8e0b4,rgba(248,224,180,.55) 45%,rgba(248,224,180,0))}
 @keyframes bdglow{from{opacity:0}}
+
+/* 生日那两天首页的一行小字 */
+.bd-line{display:block;width:auto;margin:10px auto 2px;padding:6px 14px;border:0;background:none;color:var(--rose);font:600 15px/1.5 var(--ser);letter-spacing:.04em}.bd-line:active{opacity:.6}
+/* 极光那页的拍立得：雾一样的浅绿，不要荧光 */
+#story section[data-th=aurora][data-th] .film .rail .mc{background:linear-gradient(165deg,#f3f6ee,#dde9e0 55%,#c3d9d0);box-shadow:0 10px 22px rgba(0,14,16,.5),0 0 0 1px rgba(255,255,255,.3)}
+#story section[data-th=aurora][data-th] .film .rail .mc b{background-color:#b9cdc6}
+#story section[data-th=aurora][data-th] .film .rail .mc-n{color:#2f4a45}
