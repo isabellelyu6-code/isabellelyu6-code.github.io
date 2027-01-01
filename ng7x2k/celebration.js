@@ -86,7 +86,7 @@ function showBirthday(sp,now){
   const age=sp.age||0,who=sp.demo?"亲爱的":nameOf(sp.who),occ=sp.occ;
   const cv=h('canvas',{class:'fx'}),wrap=h('div',{class:'wrap'}),seg=h('div',{class:'bd-seg'},[0,1,2,3].map(()=>h('i'))),sc=h('div',{class:'sc'},wrap);
   const fx=bdFx=makeDust(cv);let onTap=null;
-  el.append(h('div',{class:'bd-bg'}),cv,seg,sc,h('button',{class:'bdclose',onclick:()=>closeBirthday()},sp.preview?'关闭预览':'结束庆祝'));
+  el.append(h('div',{class:'bd-bg'}),cv,seg,sc,h('button',{class:'bdclose',type:'button','aria-label':'关闭',onclick:()=>closeBirthday()},h('i',{class:'f7-icons'},'xmark')));
   sc.onclick=e=>{if(e.target.closest('a,button'))return;if(onTap)onTap()};
   const mark=n=>[...seg.children].forEach((s,i)=>s.className=i<n?'on':i===n?'cur':'');
   let first=true,stageName='';
@@ -189,8 +189,7 @@ function unbox(read=false,end=false){
         tag('stub',story?'从头翻起  →':'去时间线看看  →'));
       setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},sp.finalTitle||'怎么还有个礼物！是什么呢'),
         sp.finalText?tag('message',sp.finalText):tag('message',days>0?'我们在一起第 '+days+' 天啦':'从第一次见面到今天','\n我把我们的日子都放进这里了'),
-        ticket,tag('paths',action('path','打开相册',()=>tab('album'),'翻相册 · '+roll.length+' 张'),action('path','年度回忆',()=>leave(()=>Nest.open('year')),'这一年'),(!VIEW||Nest.wishes())&&action('path','一起许愿',()=>leave(()=>Nest.open('wish')),'下一岁想一起做的事 ↗')),
-        action('fold','回去读信',()=>{unbox(true)},'回去读信'))
+        ticket)
     }
     const screen=tag('screen',h('small',{},'● REC'),tag('digits',age+'!'));
     const camera=action('cam','按下 Action 5 Pro 快门',()=>{

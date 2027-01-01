@@ -213,3 +213,7 @@ input[type=date]{text-align:left}input[type=date]::-webkit-date-and-time-value{t
 .rec-p{display:flex;align-items:center;gap:5px;margin-top:8px;color:var(--faint);font-size:15px}.rec-p i{font-size:15px}
 .rec-x{margin-top:14px;font-size:17px;line-height:1.8;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
 .rec .rec-g{margin:20px 0 0;padding:0}.rec .rec-g.n1{grid-template-columns:1fr}.rec .rec-g.n2{grid-template-columns:1fr 1fr}
+
+/* 生日页的关闭：一个淡淡的小叉 */
+#bday .bdclose{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.5);color:#a07a6e;box-shadow:none}
+#bday .bdclose i{font-size:17px;line-height:1}
