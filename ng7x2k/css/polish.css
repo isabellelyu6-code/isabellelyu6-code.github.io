@@ -181,3 +181,7 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 #bd-dates .dm{margin-top:18px}
 #bd-album .us-grid .us-ph{background-color:rgba(212,88,122,.09)}
 .er-m span{letter-spacing:.06em}
+
+/* 回忆里加一页 */
+.add-pg{display:block;width:auto;margin:12px auto 0;border:0;border-radius:99px;min-height:42px;padding:0 20px;background:rgba(224,69,123,.1);color:var(--rose);font-size:15px;transition:transform .2s var(--out)}.add-pg:active{transform:scale(.95)}
+.pg-pad .us-ph{transition:opacity .18s}.pg-pad .us-ph.off{opacity:.28}.pg-pad .us-ph.off:after{content:'不放';position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--ink)}

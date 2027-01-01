@@ -82,17 +82,19 @@ function openStory(start,instant){
     h('div',{class:'hint'},'向上滑动 ↑')),on(){if(n!=null)countUp(big,n,2200);else big.replaceChildren(ndImg('heart',72))}});
   /* chapters */
   /* which chapter a photo belongs to: before moving in = by date range; since moving in = the chapter of that exact day if there is one (11.1, 12.1 …), otherwise the home chapter */
-  const lv=liveStart(),homeCh=lv?D.chapters.find(x=>x.from&&x.from>lv):null;
+  const lv=liveStart(),homeCh=lv?D.chapters.find(x=>x.from&&x.from>lv&&!x.trip):null;
+  /* 单独加的一页（旅行之类）：那几天的照片归它，不算进住在一起那一章 */
+  const tripCh=day=>D.chapters.find(x=>x.trip&&x.from&&day>=x.from&&day<=(x.to||x.from));
   const oneDay=D.chapters.filter(x=>x.from&&(x.to||x.from)===x.from);
   const rangeCh=day=>D.chapters.filter(x=>x.from&&day>=x.from&&day<=(x.to||x.from)).sort((a,b)=>b.from.localeCompare(a.from)||((a.to||a.from).localeCompare(b.to||b.from)))[0]||null;
-  const chFor=day=>{if(lv&&day>=lv){const o=oneDay.find(x=>x.from===day);if(o)return o;if(homeCh)return homeCh}return rangeCh(day)};
+  const chFor=day=>{const t=tripCh(day);if(t)return t;if(lv&&day>=lv){const o=oneDay.find(x=>x.from===day);if(o)return o;if(homeCh)return homeCh}return rangeCh(day)};
   const dayOf=dayPicker();
   for(const c of D.chapters){
     const lines=(c.lines||[]).map((t,i)=>h('p',{class:'ln rv',style:'--d:'+(.28+Math.min(i,6)*.23)+'s'},subst(t)));
     let qEl=null,qt=null;
     if(c.quote){qt=h('div',{class:'t'},subst(c.quote.text));qEl=h('div',{class:'q rv',style:'--d:'+(.6+Math.min(lines.length,6)*.23)+'s'},qt,h('div',{class:'w'},'— '+(c.quote.who===2?'我们':nameOf(c.quote.who))));}
     const ids=[...(c.imgs||[])],dayBy={};
-    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
+    for(const m of S.mem.concat(S.dates))for(const id of (m.photos||[]))if(chFor(dayOf(m,id))===c&&!ids.includes(id)&&!(c.skip||[]).includes(id)){ids.push(id);dayBy[id]=dayOf(m,id)}
     /* 手动插入的图放最前，其余这段时间的照片全部放进来，按拍的那天从早到晚 */
     ids.sort((a,b)=>(dayBy[a]||'').localeCompare(dayBy[b]||''));
     ids.splice(0,ids.length,...uniq(ids));
@@ -164,8 +166,9 @@ function openStory(start,instant){
     secs.forEach((sec,index)=>{
     const cur=()=>sec;
     const menu=h('details',{class:'story-tools'},h('summary',{},'编辑'),h('div',{class:'edbar'},
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?editChapter(c.ci,reopen):editMeta(reopen)})},'✎ 编辑本页'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?(c.c.trip?openPage(c.ci,at=>{curIdx=at+1;reopen()}):editChapter(c.ci,reopen)):editMeta(reopen)})},'✎ 编辑本页'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>openPage(null,at=>{curIdx=at+1;reopen()}))},'＋ 加一页旅行'),
       h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);
 
     menu.addEventListener('toggle',()=>{
@@ -469,7 +472,7 @@ function editChapter(i,after){
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     const o={date:date.value.trim(),title:title.value.trim()||'无题',score:+score.value,theme:theme.value,lines:lines.value.split('\n').map(t=>t.trim()).filter(Boolean),imgs};
     if(qt.value.trim())o.quote={who:+qw.value,text:qt.value.trim()};if(from.value){o.from=from.value;o.to=to.value||from.value}
-    if(c.fonts)o.fonts=c.fonts;if(c.notes)o.notes=c.notes;S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
+    for(const k of ['fonts','notes','trip','skip'])if(c[k])o[k]=c[k];S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
   const mv=d=>async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];await saveStory();app.popup.close();after()};
   popup({title:'编辑本章',cls:'us-over',right:save,body:h('div',{},
     list(row('日期标签',date),row('标题',title),row('主题色',theme,true),row('本章钢琴配乐',score,true)),

@@ -116,7 +116,8 @@ function renderTop(){
   const sd=S.cfg.since?S.cfg.since.slice(2).replace(/-/g,'.'):'';
   const cov=h('div',{class:'ar-cov'},h('i',{class:'ar-tape'}),h('div',{class:'ar-ph'},cp?null:h('span',{class:'ar-heart'},'♥')),h('small',{},sd||'♡'));if(cp)fetchPhoto('th',cp).then(u=>{if(u){const e=cov.querySelector('.ar-ph');e.style.setProperty('--ph','url('+u+')')}}).catch(()=>{});
   const story=h('div',{class:'arch',onclick:()=>(S.story||STORY_EDIT)?openStory():openSettings()},cov,h('div',{class:'ar-l'},h('div',{class:'ar-t'},S.story?storyTitle():'一路走来')),h('div',{class:'ar-go'},h('i',{class:'f7-icons'},'arrow_right')));
-  top.replaceChildren(...[hero,bdc,cd,note,story].filter(Boolean));
+  const addp=!VIEW&&S.story&&h('button',{type:'button',class:'add-pg',onclick:()=>openPage()},'＋ 回忆里加一页');
+  top.replaceChildren(...[hero,bdc,cd,note,story,addp].filter(Boolean));
 }
 /* save in the background: the screen updates at once; if the cloud write fails twice, roll back and say so */
 async function bgPut(kind,o,undo){
@@ -395,7 +396,8 @@ async function shotDay(file,strict){
   return strict?'':ymd(new Date(file.lastModified||Date.now()));
 }
 const fileKey=f=>f.name+'|'+f.size;
-function bulkImport(){
+function bulkImport(done){
+  const fin=()=>{if(typeof done==='function'&&!(done instanceof Event))done()};
   const f=h('input',{type:'file',accept:'image/*',multiple:true});
   f.onchange=async()=>{
     const all=[...f.files];if(!all.length)return;
@@ -410,7 +412,7 @@ function bulkImport(){
       for(const f of all){if(seen.has(fileKey(f))){const r=recOf.get(fileKey(f));if(r){const[x,i]=r,id=(x.photos||[])[i];if(id&&(x.photos||[]).length===(x.srcs||[]).length&&!(x.pd&&x.pd[id])){const sd=await shotDay(f,true);if(sd){x.pd=x.pd||{};x.pd[id]=sd;dirty.add(x);filled++}}}}if(++n%20===0)dlg.setProgress(Math.round(n/all.length*20))}
       for(const x of dirty)await Store.put(S.dates.includes(x)?'date':'mem',x);
     }
-    if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了（删掉的可以在最近删除里放回来）');return}
+    if(!files.length){dlg.close();render();toast(filled?'补全了 '+filled+' 张照片的拍摄日期':'这些照片之前都导入过了（删掉的可以在最近删除里放回来）');fin();return}
     const groups={};let k=0;
     for(const x of files){const d=await shotDay(x);(groups[d]=groups[d]||[]).push(x);if(++k%20===0)dlg.setProgress(Math.round(k/files.length*20))}
     const days=Object.keys(groups).sort(),total=files.length;let done=0,toDates=0,toNew=0,again=0;
@@ -429,8 +431,8 @@ function bulkImport(){
         await Store.put(kind,x);if(!S[LIVE_ARR[kind]].includes(x))S[LIVE_ARR[kind]].push(x);
         if(kind==='date')toDates+=keep.length;else toNew+=keep.length;
       }
-      dlg.close();render();toast((filled?'补全 '+filled+' 张日期；':'')+'导入 '+(total-again)+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped+again?'；跳过本来就有的 '+(skipped+again)+' 张':''));
-    }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留，重新选一次会自动跳过）')}
+      dlg.close();render();fin();toast((filled?'补全 '+filled+' 张日期；':'')+'导入 '+(total-again)+' 张：'+toDates+' 张进了对应的约会'+(toNew?'，'+toNew+' 张按日期放进回忆':'')+(skipped+again?'；跳过本来就有的 '+(skipped+again)+' 张':''));
+    }catch(e){dlg.close();render();toast('中途出错：'+(e.message||e)+'（已导入的会保留，重新选一次会自动跳过）');fin()}
   };
   f.click();
 }
