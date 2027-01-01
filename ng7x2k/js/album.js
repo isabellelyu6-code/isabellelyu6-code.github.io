@@ -214,7 +214,7 @@ function pickPhoto(cur){return new Promise(ok=>{
     h('div',{class:'pp-sc'},months.length?months.flatMap(g=>[h('div',{class:'al-m'},g.k?g.k.slice(0,4)+' 年 '+(+g.k.slice(5))+' 月':'没有日期'),h('div',{class:'us-grid'},g.a.map(p=>{const e=photoEl(p.id,()=>end(p.id));if(p.id===cur)e.classList.add('sel');return e}))]):h('div',{class:'dup-st'},'还没有照片')));
   document.body.append(el)})}
 function photoField(id){
-  const f={value:id||''},box=h('div',{class:'pf'}),draw=()=>box.replaceChildren(...[f.value&&photoEl(f.value,()=>openLB([f.value],0,[])),h('button',{type:'button',class:'pf-b',onclick:async e=>{e.preventDefault();const v=await pickPhoto(f.value);if(v===null)return;f.value=v;draw()}},f.value?'换一张':'选一张照片')].filter(Boolean));
+  const f={value:id||''},box=h('div',{class:'pf'}),draw=()=>box.replaceChildren(...[f.value&&photoEl(f.value,()=>openLB([f.value],0,[])),h('button',{type:'button',class:'pf-b',onclick:async e=>{e.preventDefault();const v=await pickPhoto(f.value);if(v===null)return;f.value=v;draw()}},f.value?'换':'选照片')].filter(Boolean));
   draw();f.el=box;return f}
 async function findDupes(step,alive){
   const ph=rawPhotos(),L=[];

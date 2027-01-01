@@ -169,10 +169,9 @@ function openStory(start,instant){
     secs.forEach((sec,index)=>{
     const cur=()=>sec;
     const menu=h('details',{class:'story-tools'},h('summary',{},'编辑'),h('div',{class:'edbar'},
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?(isTrip(c.c,D)?openPage(c.ci,at=>{curIdx=at+1;reopen()}):editChapter(c.ci,reopen)):editMeta(reopen)})},'✎ 编辑本页'),
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();const at=c.kind==='ch'?c.ci+1:(c.kind==='intro'?0:D.chapters.length);D.chapters.splice(at,0,{date:'',title:'新的一章',theme:'rose',lines:['在这里写点什么…']});saveStory().then(()=>{curIdx=1+at;reopen()})})},'＋ 新章节'),
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>openPage(null,at=>{curIdx=at+1;reopen()}))},'＋ 加一页旅行'),
-      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'⚙ 开场·话语·结尾')));sec.el.append(menu);
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>{curIdx=index;const c=cur();c.kind==='ch'?(isTrip(c.c,D)?openPage(c.ci,at=>{curIdx=at+1;reopen()}):editChapter(c.ci,at=>{curIdx=at+1;reopen()})):editMeta(reopen)})},'编辑这页'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>openPage(null,at=>{curIdx=at+1;reopen()}))},'加一页'),
+      h('a',{class:'button button-small button-round',href:'#',onclick:tap(()=>editMeta(reopen))},'开场和结尾')));sec.el.append(menu);
 
     menu.addEventListener('toggle',()=>{
       if(!alive||!sec.el.classList.contains('reading'))return;
@@ -465,51 +464,52 @@ function openChPhoto(c,ids,at,onNote){
   const src=tileSrc(from);if(src&&onScreen(from)&&!calm()){const m=P[1].im;(async()=>{const q=new Image();q.src=src;try{await Promise.race([q.decode(),new Promise(r=>setTimeout(r,140))])}catch(e){}
     if(!m.getAttribute('src'))m.src=src;try{await m.decode()}catch(e){}const s=shapeOf(m,from);if(!s||!ov.isConnected)return;st.style.overflow='visible';await play(m,[s,FLAT],320);stopAnim(m);st.style.overflow=''})()}
 }
+/* 章节的颜色：点一个圆点 */
+function swatches(cur){
+  const el=h('div',{class:'fm-sw'}),pick=k=>{el.value=k;[...el.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k))};
+  for(const k of Object.keys(THEMES))el.append(h('button',{type:'button','data-k':k,'aria-label':k,style:'background:linear-gradient(145deg,'+THEMES[k][2]+','+THEMES[k][0]+')',onclick:()=>pick(k)}));
+  pick(cur);return el}
+/* 不常用的：引用、配乐、往前往后挪 */
+function chMore(c,i,done){
+  const qt=h('textarea',{placeholder:'引用','data-min':60},c.quote?c.quote.text:''),qw=h('select',{},opts([[0,nameOf(0)],[1,nameOf(1)],[2,'我们']],c.quote?c.quote.who:0)),score=h('select',{},opts(['原调','晴天','夜色','晨光'].map((t,k)=>[k,t]),c.score||0));
+  const mv=d=>h('button',{type:'button',class:'fm-mv','aria-label':d<0?'往前':'往后',onclick:async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];try{await saveStory()}catch(e){[a[i],a[j]]=[a[j],a[i]];toast('没存上');return}done(j)}},h('i',{class:'f7-icons'},d<0?'arrow_up':'arrow_down'));
+  return{el:fmFold('更多',false,fmPaper(qt),fmMeta(['谁说的',qw],['配乐',score],i!=null&&['顺序',mv(-1),mv(1)])),
+    put(o){o.score=+score.value;if(qt.value.trim())o.quote={who:+qw.value,text:qt.value.trim()};else delete o.quote;return o}}}
+const spanLabel=(a,b)=>a?dotDay(a)+(b>a?' – '+dotDay(b):''):'';
 function editChapter(i,after){
-  const c=S.story.chapters[i];const imgs=(c.imgs||[]).slice();
-  const date=h('input',{type:'text',value:c.date||''}),title=h('input',{type:'text',value:c.title||''}),
-    score=h('select',{},['原调','晴天','夜色','晨光'].map((s,k)=>h('option',{value:k,selected:(c.score||0)===k},s))),
-    theme=h('select',{},Object.keys(THEMES).map(k=>h('option',{value:k,selected:(c.theme||'rose')===k},k))),
-    lines=h('textarea',{style:'min-height:150px'},(c.lines||[]).join('\n')),
-    qt=h('textarea',{style:'min-height:70px'},c.quote?c.quote.text:''),
-    qw=h('select',{},[[0,nameOf(0)],[1,nameOf(1)],[2,'我们']].map(([v,t])=>h('option',{value:v,selected:c.quote&&c.quote.who===v},t))),
-    from=h('input',{type:'date',value:c.from||''}),to=h('input',{type:'date',value:c.to||''});
-  const pv=h('div',{class:'us-pv'});
-  const drawPv=()=>pv.replaceChildren(...imgs.map((id,k)=>{const e=h('div',{},h('i',{onclick:()=>{imgs.splice(k,1);drawPv()}},'×'));fetchPhoto('th',id).then(u=>{if(u)e.style.backgroundImage='url('+u+')'}).catch(()=>{});return e}));
+  const c=S.story.chapters[i],imgs=(c.imgs||[]).slice(),auto=spanLabel(c.from,c.to||c.from),own=!c.from||(c.date&&c.date!==auto);
+  const title=h('input',{type:'text',value:c.title||'',placeholder:'标题'}),lines=h('textarea',{'data-min':130,placeholder:'正文'},(c.lines||[]).join('\n')),
+    label=h('input',{type:'text',value:c.date||''}),from=h('input',{type:'date',value:c.from||''}),to=h('input',{type:'date',value:c.to&&c.to!==c.from?c.to:''}),theme=swatches(c.theme||'rose');
+  const go=at=>{p.close();setTimeout(()=>after(at),60)},more=chMore(c,i,go);
+  const grid=h('div',{class:'pad-g'}),add=fmAdd(()=>pickImages(ids=>{imgs.push(...ids);draw()}));
+  const draw=()=>grid.replaceChildren(...imgs.map(id=>{const e=photoEl(id,()=>openLB(imgs,imgs.indexOf(id),[]));e.append(h('button',{type:'button',class:'pad-x','aria-label':'拿掉这张',onclick:ev=>{ev.stopPropagation();imgs.splice(imgs.indexOf(id),1);draw()}},'×'));return e}),add);
+  let busy=false;
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
-    const o={date:date.value.trim(),title:title.value.trim()||'无题',score:+score.value,theme:theme.value,lines:lines.value.split('\n').map(t=>t.trim()).filter(Boolean),imgs};
-    if(qt.value.trim())o.quote={who:+qw.value,text:qt.value.trim()};if(from.value){o.from=from.value;o.to=to.value||from.value}
-    for(const k of ['fonts','notes','trip','skip','order'])if(c[k])o[k]=c[k];S.story.chapters[i]=o;await saveStory();app.popup.close();after()})},'保存');
-  const mv=d=>async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];await saveStory();app.popup.close();after()};
-  popup({title:'编辑本章',cls:'us-over',right:save,body:h('div',{},
-    list(row('日期标签',date),row('标题',title),row('主题色',theme,true),row('本章钢琴配乐',score,true)),
-    list(row('正文',lines),row('引用',qt),row('引用是谁说的',qw,true)),
-    list(row('照片起始日期',from),row('照片结束日期',to)),
-    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>pickImages(ids=>{imgs.push(...ids);drawPv()}))},'＋ 为这一章插入图片')),pv,
-    h('div',{class:'block row'},h('div',{class:'col'},h('a',{class:'button button-small button-tonal button-round',href:'#',onclick:tap(mv(-1))},'↑ 上移')),h('div',{class:'col'},h('a',{class:'button button-small button-tonal button-round',href:'#',onclick:tap(mv(1))},'↓ 下移'))),
-    h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删掉这一章？',async()=>{S.story.chapters.splice(i,1);await saveStory();app.popup.close();after()}))},'删除这一章')))});
-  drawPv();
+    if(busy)return;busy=true;
+    const a=from.value,b=to.value&&to.value>a?to.value:a,o=more.put({date:own?label.value.trim():spanLabel(a,b),title:title.value.trim()||'无题',theme:theme.value,lines:lines.value.split('\n').map(t=>t.trim()).filter(Boolean),imgs});
+    if(a){o.from=a;o.to=b}for(const k of ['fonts','notes','trip','skip','order'])if(c[k])o[k]=c[k];
+    S.story.chapters[i]=o;try{await saveStory()}catch(e){S.story.chapters[i]=c;busy=false;toast('没存上：'+(e.message||e));return}go(i)})},'保存');
+  const p=popup({title:'',cls:'us-over',right:save,body:h('div',{class:'fm'},fmPaper(title,lines),fmMeta(['日期',from,h('i',{},'–'),to],own&&['日期写成',label],['颜色',theme]),h('div',{class:'pad'},grid),more.el,
+    fmDel('删除','删掉这一页？',async()=>{const[x]=S.story.chapters.splice(i,1);try{await saveStory()}catch(e){S.story.chapters.splice(i,0,x);toast('没删成');return}go(Math.max(0,i-1))}))});
+  draw();
 }
 function editMeta(after){
   const D=S.story,I=D.intro||{},E=D.ending||{};
-  const ik=h('input',{type:'text',value:I.kicker||''}),it=h('input',{type:'text',value:storyTitle()}),is=h('input',{type:'text',value:I.sub||''});
-  const vk=h('input',{type:'text',value:D.voicesKicker||''}),vt=h('input',{type:'text',value:D.voicesTitle||''});
+  const inp=(v,ph,c)=>h('input',{type:'text',value:v||'',placeholder:ph,class:c||''}),ta=(v,ph,m,f)=>h('textarea',{placeholder:ph,'data-min':m,oninput:f},v||'');
+  const ik=inp(I.kicker,'小标题','sm'),it=inp(storyTitle(),'标题'),is=inp(I.sub,'副标题','sm'),vk=inp(D.voicesKicker,'小标题','sm'),vt=inp(D.voicesTitle,'标题'),
+    ek=inp(E.kicker,'小标题','sm'),et=inp(E.title,'标题'),el=ta((E.lines||[]).join('\n'),'正文',90),trip=h('input',{type:'date',value:E.trip||''});
   const voices=(D.voices||[]).map(v=>({...v})),vrows=h('div');
-  const drawV=()=>vrows.replaceChildren(...voices.map((v,k)=>h('div',{},list(
-    row('谁说的',h('select',{onchange:e=>v.who=+e.target.value},[[0,nameOf(0)],[1,nameOf(1)]].map(([x,t])=>h('option',{value:x,selected:v.who===x},t))),true),
-    row('内容',h('textarea',{style:'min-height:70px',oninput:e=>v.text=e.target.value},v.text||''))),
-    h('div',{class:'block'},h('a',{class:'button button-small button-round color-red',href:'#',onclick:tap(()=>{voices.splice(k,1);drawV()})},'删除这条')))));
+  const drawV=()=>vrows.replaceChildren(...voices.map((v,k)=>fmPaper(ta(v.text,'想说的话',54,e=>{v.text=e.target.value}),h('div',{class:'fm-bar'},h('select',{onchange:e=>{v.who=+e.target.value}},opts([[0,nameOf(0)],[1,nameOf(1)]],v.who)),h('button',{type:'button',class:'fm-x','aria-label':'删掉',onclick:()=>{voices.splice(k,1);drawV()}},'×')))));
   drawV();
-  const ek=h('input',{type:'text',value:E.kicker||''}),et=h('input',{type:'text',value:E.title||''}),el=h('textarea',{style:'min-height:110px'},(E.lines||[]).join('\n')),trip=h('input',{type:'date',value:E.trip||'2026-12-23'});
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
+    const old=JSON.stringify(D);
     D.intro={kicker:ik.value,title:it.value,sub:is.value,own:true};D.voicesKicker=vk.value;D.voicesTitle=vt.value;D.voices=voices.filter(v=>(v.text||'').trim());
-    D.ending={kicker:ek.value,title:et.value,trip:trip.value||'2026-12-23',lines:el.value.split('\n').map(t=>t.trim()).filter(Boolean)};
-    await saveStory();app.popup.close();after()})},'保存');
-  popup({title:'开场 · 话语 · 结尾',cls:'us-over',right:save,body:h('div',{},
-    h('div',{class:'block-title'},'开场'),list(row('小标题',ik),row('大标题',it),row('副标题',is)),
-    h('div',{class:'block-title'},'写给彼此的话'),list(row('小标题',vk),row('标题',vt)),vrows,
-    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{voices.push({who:0,text:''});drawV()})},'＋ 添加一条')),
-    h('div',{class:'block-title'},'结尾'),list(row('小标题',ek),row('标题',et),row('正文',el),row('出发日期',trip)))});
+    D.ending={kicker:ek.value,title:et.value,trip:trip.value||E.trip||'2026-12-23',lines:el.value.split('\n').map(t=>t.trim()).filter(Boolean)};
+    try{await saveStory()}catch(e){S.story=JSON.parse(old);toast('没存上：'+(e.message||e));return}p.close();setTimeout(after,60)})},'保存');
+  const p=popup({title:'开场和结尾',cls:'us-over',right:save,body:h('div',{class:'fm'},
+    h('div',{class:'fm-h'},'开场'),fmPaper(ik,it,is),
+    h('div',{class:'fm-h'},'写给彼此的话'),fmPaper(vk,vt),vrows,h('button',{type:'button',class:'fm-more','aria-label':'加一条',onclick:()=>{voices.push({who:0,text:''});drawV()}},h('i',{class:'f7-icons'},'plus')),
+    h('div',{class:'fm-h'},'结尾'),fmPaper(ek,et,el),fmMeta(['下次旅行',trip]))});
 }
 
 /* import the private story file (JSON) from Settings; it is encrypted client-side like everything else */

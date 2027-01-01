@@ -4,7 +4,7 @@ const Nest=(()=>{
  const get=id=>(S.home||[]).find(x=>x.id===id&&!x.removed);
  /* 这台设备是谁在用：写的东西就署谁的名字 */
  const me=()=>localStorage.getItem('orbit-seat')==='1'?1:0;
- const seat=()=>h('div',{class:'seat'},small('现在是 '+nameOf(me())+' 在写'),btn('换成 '+nameOf(1-me()),()=>{localStorage.setItem('orbit-seat',String(1-me()));draw()}));
+ const seat=()=>h('div',{class:'fm-seg'},[0,1].map(k=>h('button',{type:'button',class:k===me()?'on':'',onclick:()=>{localStorage.setItem('orbit-seat',String(k));draw()}},nameOf(k))));
  const el=(tag,...kids)=>h(tag,{},...kids),p=t=>el('p',t),small=t=>el('small',t),title=t=>el('h2',t);
  const paper=(...kids)=>h('div',{class:'paper'},...kids);
  const btn=(label,fn,primary=false)=>h('button',{type:'button',class:primary?'primary':'',onclick:async e=>{
@@ -59,15 +59,15 @@ const Nest=(()=>{
   const text=memo('想留下一句什么？'),board=h('div',{class:'board'}),m=me();
   const notes=all('note').filter(x=>x.day<=today());
   notes.slice(0,4).forEach((x,i)=>{
-   const handle=el('b',nameOf(x.who)+'  ·  拖动'),node=h('div',{class:'note',style:'left:'+(x.x??(4+48*(i%2)))+'%;top:'+(x.y??(4+45*Math.floor(i/2)))+'%'},handle,p(x.text),remove(x));board.append(node);
+   const handle=el('b',nameOf(x.who)),node=h('div',{class:'note',style:'left:'+(x.x??(4+48*(i%2)))+'%;top:'+(x.y??(4+45*Math.floor(i/2)))+'%'},handle,p(x.text),remove(x));board.append(node);
    handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);node.style.zIndex=3;const rect=board.getBoundingClientRect();let pos;
     handle.onpointermove=v=>{pos={x:Math.max(0,Math.min(57,100*(v.clientX-rect.left)/rect.width-20)),y:Math.max(0,Math.min(57,100*(v.clientY-rect.top)/rect.height-5))};node.style.left=pos.x+'%';node.style.top=pos.y+'%'};
     handle.onpointerup=async()=>{handle.onpointermove=null;if(pos)try{await put('note',{...x,...pos},x.id)}catch{draw();toast('位置未保存')}}};
   });
   const send=async(t,d=today())=>{if(!t.trim())return;await put('note',{text:t.trim(),day:d});draw();toast(d===today()?'贴好了':'明天再打开')};
   const hugged=i=>get('hug-'+today()+'-'+i);
-  return [seat(),board,text,btn('贴上去',()=>send(text.value),true),btn('明早再看',()=>send(text.value,shift(1))),btn('想你了',()=>send('突然很想你。')),
-  paper(title('今天的心情'),[0,1].map(i=>p(nameOf(i)+' · '+(get('mood-'+today()+'-'+i)?.text||'还没记录'))),
+  return [seat(),notes.length?board:null,fmPaper(text),btn('贴上去',()=>send(text.value),true),btn('明早再看',()=>send(text.value,shift(1))),btn('想你了',()=>send('突然很想你。')),
+  paper(title('今天的心情'),[0,1].map(i=>p(nameOf(i)+' · '+(get('mood-'+today()+'-'+i)?.text||'—'))),
   ['开心','平静','有点累','想抱抱'].map(t=>btn(t,async()=>{await put('mood',{text:t,day:today()},'mood-'+today()+'-'+m);draw()})),
   hugged(0)&&hugged(1)?[pair(),p('今天的拥抱已送达')]:btn(hugged(m)?'已经伸出手啦':'给你一个抱抱',async e=>{await put('hug',{day:today()},'hug-'+today()+'-'+m);buddyBurst(e.clientX,e.clientY,5);draw()})),
   ...all('mood').filter(x=>x.day<today()).slice(0,14).map(x=>paper(small(x.day+' · '+nameOf(x.who)),p(x.text))),
@@ -81,12 +81,12 @@ const Nest=(()=>{
    if(mine)return d===today()?null:paper(small(d),title(q0),p('等 '+nameOf(1-me())+' 也答了就揭晓'));
    if(d===today())return null;
    const late=memo('补上你的答案');return paper(small(d),title(q0),p(nameOf(1-me())+' 已经答了 你也写完就能看'),late,btn('写好了',async()=>{if(late.value.trim()){await put('answer',{day:d,q:q0,text:late.value},'answer-'+d+'-'+me());draw()}}))});
-  return [seat(),title(q),one?p('你的回答已经收好 等 '+nameOf(1-me())+' 也答了就揭晓'):[input,btn('封存答案',async()=>{if(input.value.trim()){await put('answer',{day:today(),q,text:input.value},'answer-'+today()+'-'+me());draw()}},true)],...history]
+  return [seat(),title(q),one?p('你的回答已经收好 等 '+nameOf(1-me())+' 也答了就揭晓'):[fmPaper(input),btn('封存答案',async()=>{if(input.value.trim()){await put('answer',{day:today(),q,text:input.value},'answer-'+today()+'-'+me());draw()}},true)],...history]
  }
 
  function wish(){
-  const text=field('想一起完成的事'),when=field('期待日期','','date'),desc=memo('为什么想做这件事？'),photo=choosePhoto();
-  return [seat(),text,small('期待日期'),when,desc,photo.box,btn('写下愿望',async()=>{if(!text.value.trim())return toast('请写下愿望');await put('wish',{text:text.value,day:when.value,desc:desc.value,photo:photo.menu.value});draw()},true),
+  const text=field('想一起做的事'),when=field('期待日期','','date'),desc=memo('为什么'),photo=choosePhoto();
+  return [seat(),fmPaper(text,desc),fmMeta(['日期',when],['照片',photo.box]),btn('写下愿望',async()=>{if(!text.value.trim())return toast('请写下愿望');await put('wish',{text:text.value,day:when.value,desc:desc.value,photo:photo.menu.value});draw()},true),
   ...all('wish').map(x=>paper(small(nameOf(x.who)+' · '+(x.day||'有一天')),title(x.text),p(x.desc),x.photo?picture(x.photo):null,x.done?p('已实现 · '+x.done):btn('今天实现了',async()=>{
    const id='wish-'+x.id,rec={id,date:today(),title:x.text,text:'当时的愿望\n'+x.desc,photos:x.photo?[x.photo]:[],created:Date.now()};
    if(!S.mem.some(m=>m.id===id)){await Store.put('mem',rec);S.mem.push(rec)}
@@ -94,8 +94,8 @@ const Nest=(()=>{
   }),remove(x)))];
  }
  function caps(){
-  const text=field('写给未来的哪一天？'),day=field('开启日期',shift(365),'date'),body=memo('到那时候 我们在哪呢'),pic=choosePhoto();
-  return [seat(),text,day,body,pic.box,btn('封入胶囊',async()=>{
+  const text=field('标题'),day=field('开启日期',shift(365),'date'),body=memo('正文'),pic=choosePhoto();
+  return [seat(),fmPaper(text,body),fmMeta(['打开日期',day],['照片',pic.box]),btn('封入胶囊',async()=>{
     if(!body.value.trim()||!day.value||day.value<=today())return toast('请填好正文和未来的日期');
     await put('caps',{text:text.value||'写给未来的我们',day:day.value,body:body.value,photo:pic.menu.value});draw()},true),
   ...all('caps').map(x=>{
@@ -116,7 +116,7 @@ const Nest=(()=>{
 
  function toolsPage(){
   return [
-   title('最近删除'),...photoTrashEls(()=>draw()),
+   ...(x=>x.length||all('trash').length?x:[h('div',{class:'us-empty'},'没有删掉的东西')])(photoTrashEls(()=>draw())),
    ...all('trash').map(x=>paper(small(ymd(new Date(x.at))),p(x.record.title||'未命名'),btn('恢复',async()=>{
      const taken=(S[LIVE_ARR[x.kind]]||[]).some(r=>r.id===x.record.id),record=taken?{...x.record,id:'restored-'+x.id}:x.record;
      await Store.put(x.kind,record);await put('trash',{...x,removed:true},x.id);await loadAll();UI.render();draw()

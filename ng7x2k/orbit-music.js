@@ -64,6 +64,6 @@ function openMusicSheet(){
   const cur=Music.mode();
   const opt=(m,label,sub)=>h('li',{},h('label',{class:'item-radio item-content'},h('input',{type:'radio',name:'mm',value:m,checked:cur===m,onchange:async()=>{S.cfg.music=m;Music.stop();if(!VIEW){try{await saveCfg()}catch(e){}}if(m!=='off')Music.start()}}),h('i',{class:'icon icon-radio'}),h('div',{class:'item-inner'},h('div',{class:'item-title'},label,sub&&h('div',{class:'item-footer'},sub)))));
   sheet(h('h3',{style:'margin:0 0 8px;font-family:var(--us-serif)'},'🎵 背景音乐'),
-    h('div',{class:'list list-strong-ios list-outline-ios'},h('ul',{},opt('synth','轻柔钢琴（内置）',''),(!VIEW||S.cfg.musicName)&&opt('file','我们的歌',S.cfg.musicName?S.cfg.musicName:''),opt('off','不放音乐',''))),
+    h('div',{class:'list list-strong-ios list-outline-ios'},h('ul',{},opt('synth','轻柔钢琴',''),(!VIEW||S.cfg.musicName)&&opt('file','我们的歌',S.cfg.musicName?S.cfg.musicName:''),opt('off','不放音乐',''))),
     !VIEW&&h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{const f=h('input',{type:'file',accept:'audio/*'});f.onchange=async()=>{if(f.files[0]){try{await Music.upload(f.files[0]);Music.start()}catch(e){toast('上传失败：'+(e.message||e))}}};f.click()})},'＋ 上传我们的歌'));
 }

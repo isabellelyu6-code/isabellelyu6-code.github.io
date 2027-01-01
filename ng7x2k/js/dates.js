@@ -62,8 +62,7 @@ function renderDates(){
   countOnce('dates',num,n);
   const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧 还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
   const actions=h('div',{class:'us-quick'},
-    h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_fill'),'放映'),
-    !VIEW&&h('a',{class:'button',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'));
+    h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_fill'),'放映'));
   if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有记录'));return}
   const no=new Map(asc.map((d,i)=>[d.id,i+1])),wrap=h('div',{class:'tl'});let cy='',cm='';
   for(const x of asc.slice().reverse()){
@@ -78,7 +77,7 @@ function renderDates(){
 function openDate(x){
   const isNew=!x;x=x||{id:uid(),date:todayStr(),photos:[],created:Date.now()};
   const photos=x.photos.slice(),pending=[];
-  const date=h('input',{type:'date',value:x.date}),endD=h('input',{type:'date',value:x.end||''}),title=h('input',{type:'text',value:x.title||'',maxlength:80}),place=h('input',{type:'text',value:x.place||'',maxlength:60}),text=h('textarea',{style:'min-height:100px'},x.text||'');
+  const date=h('input',{type:'date',value:x.date}),endD=h('input',{type:'date',value:x.end||''}),title=h('input',{type:'text',value:x.title||'',placeholder:'标题',maxlength:80}),place=h('input',{type:'text',value:x.place||'',maxlength:60}),text=h('textarea',{'data-min':120,placeholder:'正文'},x.text||'');
   const top=(x.top||[]).filter(id=>photos.includes(id)),pad=photoPad(photos,pending,top),pv=pad.el,drawPv=pad.draw;
   const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files)pending.push({f,url:URL.createObjectURL(f)});e.target.value='';drawPv()}});
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
@@ -92,16 +91,15 @@ function openDate(x){
       for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
   })},'保存');
-  popup({title:isNew?'记一次デート':'编辑',right:save,body:h('div',{},
-    list(row('日期',date),row('到',endD),row('标题',title),row('地点',place),row('那天',text)),
-    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},'＋ 添加照片'),file),pv,
-    !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删除这一次的记录和照片？',async()=>{await Store.del('date',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.dates=S.dates.filter(m=>m.id!==x.id);app.popup.close();render()}))},'删除')))});
+  pad.add(()=>file.click());
+  popup({title:isNew?'新的约会':'',right:save,body:h('div',{class:'fm'},fmPaper(title,text),fmMeta(['日期',date,h('i',{},'–'),endD],['地点',place]),pv,file,
+    !isNew&&fmDel('删除','删掉这次约会？',async()=>{await Store.del('date',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.dates=S.dates.filter(m=>m.id!==x.id);app.popup.close();render()}))});
   drawPv();
 }
 
 /* paste a whole list: one line per date, e.g. "2025-01-01 公园" / "2025.1.1 公园" */
 function bulkDates(){
-  const ta=h('textarea',{style:'min-height:240px',placeholder:'2025-11-01 公园\n2025.12.26 看展'});
+  const ta=h('textarea',{'data-min':240,placeholder:'2025-11-01 公园\n2025.12.26 看展'});
   const info=h('div',{class:'block-footer'},'');
   const parse=()=>{const out=[];for(const ln of ta.value.split('\n')){const m=/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?\s*[,，:：、\-–—]*\s*(.*)$/.exec(ln.trim());if(m){let t=m[4].trim(),end='';const r=/^[~\-–—至到]\s*(?:(\d{1,2})\s*[-./月]\s*)?(\d{1,2})\s*日?\s*[,，:：、]*\s*(.*)$/.exec(t);const d0=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);if(r){const m2=r[1]?+r[1]:+m[2];end=(m2<+m[2]?+m[1]+1:m[1])+'-'+pad(m2)+'-'+pad(+r[2]);t=r[3].trim()}out.push({date:d0,end:end>d0?end:'',title:t})}}return out};
   ta.oninput=()=>info.textContent='识别到 '+parse().length+' 条';
@@ -112,7 +110,7 @@ function bulkDates(){
     try{for(const it of items){if(S.dates.some(d=>d.date===it.date&&(d.title||'')===it.title))continue;const o={id:uid(),date:it.date,end:it.end||'',title:it.title,place:'',text:'',photos:[],created:Date.now()+k};S.dates.push(o);await Store.put('date',o);k++}
       app.popup.close();render();toast('已添加 '+k+' 条，点开每一条可以补照片和文字')}catch(e){busy=false;save.textContent='添加';toast('添加失败：'+(e.message||e))}
   })},'添加');
-  popup({title:'批量粘贴日期',right:save,body:h('div',{},list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},ta)))),info)});
+  popup({title:'批量添加约会',right:save,body:h('div',{class:'fm'},fmPaper(ta),info)});
 }
 
 /* 约会回放: cinematic auto-play through every date, with music */

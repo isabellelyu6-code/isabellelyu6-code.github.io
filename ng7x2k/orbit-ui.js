@@ -9,6 +9,14 @@ const list=(...li)=>h('div',{class:'list list-strong-ios list-outline-ios inset'
 const dateHint=i=>{if(i&&i.type==='date'){const f=()=>i.classList.toggle('nodate',!i.value);i.addEventListener('input',f);i.addEventListener('change',f);f()}return i};
 const row=(label,input,sel)=>dateHint(input)&&h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-title item-label'},label),h('div',{class:'item-input-wrap'+(sel?' input-dropdown-wrap':'')},input)));
 const foot=t=>h('div',{class:'block-footer'},t);
+/* 编辑页统一的几样东西：一张纸（标题、正文直接写）、一行一个的小设置、收起来的不常用、删除 */
+const grow=t=>{const f=()=>{t.style.height='auto';t.style.height=Math.max(t.scrollHeight,+t.dataset.min||0)+'px'};t.addEventListener('input',f);setTimeout(f);setTimeout(f,420);return t};
+const fmPaper=(...k)=>h('div',{class:'fm-paper'},k.flat().filter(Boolean).map(e=>e.tagName==='TEXTAREA'?grow(e):e));
+const fmMeta=(...rows)=>h('div',{class:'fm-meta'},rows.filter(Boolean).map(([t,...c])=>h('div',{class:'fm-row'},h('span',{},t),h('div',{class:'fm-c'},c.filter(Boolean).map((e,i)=>e.type==='date'?h('label',{class:'fm-dt'+(i?' end':'')},dateHint(e)):e)))));
+const fmFold=(t,open,...k)=>h('details',{class:'fm-fold',open:!!open,ontoggle:e=>e.target.querySelectorAll('textarea').forEach(a=>a.dispatchEvent(new Event('input')))},h('summary',{},t),h('div',{},k));
+const fmDel=(t,txt,fn)=>h('button',{type:'button',class:'fm-del',onclick:()=>confirmDel(txt,fn)},t);
+const fmAdd=fn=>h('button',{type:'button',class:'pad-add','aria-label':'加照片',onclick:fn},h('i',{class:'f7-icons'},'plus'));
+const opts=(l,cur)=>l.map(([v,t])=>h('option',{value:v,selected:String(v)===String(cur)},t));
 function popup({title,body,right,cls,left}){
   /* 纯享：带输入框的页面一律打不开 */
   if(VIEW&&body&&body.querySelector&&body.querySelector('input,textarea,select'))return{el:h('div'),on(){},close(){}};
@@ -60,8 +68,7 @@ function ymd3(){
 function mosaic(x){
   const ps=uniq(x.photos||[]);if(!ps.length)return null;
   const show=surface(ps,x.top),more=ps.length-show.length,open=id=>openLB(ps,ps.indexOf(id),ps.map(()=>cleanTitle(x.title)||fmtDate(x.date)));
-  return h('div',{class:'mos-w'},h('div',{class:'us-mos n'+show.length},show.map((id,i)=>photoEl(id,e=>{e.stopPropagation();open(id)},i===show.length-1&&more>0?h('div',{class:'us-more'},'+'+more):null))),
-    !VIEW&&ps.length>1&&h('button',{type:'button',class:'mos-t',onclick:e=>{e.stopPropagation();openTop(x.id,ps)}},'选主图'));
+  return h('div',{class:'mos-w'},h('div',{class:'us-mos n'+show.length},show.map((id,i)=>photoEl(id,e=>{e.stopPropagation();open(id)},i===show.length-1&&more>0?h('div',{class:'us-more'},'+'+more):null))));
 }
 function memCard(x){
   const c=h('div',{class:'card us-card card-outline',onclick:()=>openRec(x)},
@@ -214,7 +221,7 @@ function openRec(x,isDate){
 function openMem(x){
   const isNew=!x;x=x||{id:uid(),date:todayStr(),who:0,photos:[],created:Date.now()};
   const photos=x.photos.slice(),pending=[];let touched=!isNew;
-  const date=h('input',{type:'date',value:x.date,oninput:()=>touched=true}),title=h('input',{type:'text',value:x.title||'',maxlength:80}),text=h('textarea',{class:'resizable',style:'min-height:120px'},x.text||''),place=h('input',{type:'text',value:x.place||'',maxlength:60});
+  const date=h('input',{type:'date',value:x.date,oninput:()=>touched=true}),title=h('input',{type:'text',value:x.title||'',maxlength:80,placeholder:'标题'}),text=h('textarea',{'data-min':120,placeholder:'正文'},x.text||''),place=h('input',{type:'text',value:x.place||'',maxlength:60});
   const who=h('select',{},[0,1,2].map(i=>h('option',{value:i,selected:(x.who??0)===i},i===2?'我们一起':nameOf(i))));
   const top=(x.top||[]).filter(id=>photos.includes(id)),pad=photoPad(photos,pending,top),pv=pad.el,drawPv=pad.draw;
   const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files){pending.push({f,url:URL.createObjectURL(f)});if(!touched&&pending.length===1&&f.lastModified)date.value=ymd(new Date(f.lastModified))}e.target.value='';drawPv()}});
@@ -231,16 +238,14 @@ function openMem(x){
       for(const id of (x.photos||[]).filter(id=>!photos.includes(id))){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
   })},'保存');
-  popup({title:isNew?'记一笔':'编辑回忆',right:save,body:h('div',{},
-    list(row('日期',date),row('谁写的',who,true)),
-    list(row('标题',title),row('内容',text),row('地点',place)),
-    h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},h('i',{class:'f7-icons',style:'font-size:18px;margin-right:6px'},'photo_on_rectangle'),'添加照片'),file),pv,
-    !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('这条回忆会移到「最近删除」，可以再放回来。',async()=>{try{await Store.del('mem',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.mem=S.mem.filter(m=>m.id!==x.id);app.popup.close();render()}catch(e){toast('删除失败')}}))},'删除这条回忆')))});
+  pad.add(()=>file.click());
+  popup({title:isNew?'新的回忆':'',right:save,body:h('div',{class:'fm'},fmPaper(title,text),fmMeta(['日期',date],['地点',place],['谁写的',who]),pv,file,
+    !isNew&&fmDel('删除','删掉这条回忆？',async()=>{try{await Store.del('mem',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.mem=S.mem.filter(m=>m.id!==x.id);app.popup.close();render()}catch(e){toast('删除失败')}}))});
   drawPv();
 }
 function openLetterEditor(l){
   const isNew=!l;l=l||{id:uid(),from:0,created:Date.now(),openOn:''};
-  const title=h('input',{type:'text',value:l.title||'',maxlength:60}),text=h('textarea',{style:'min-height:210px;font-family:var(--us-serif);line-height:1.9',},l.text||''),on=h('input',{type:'date',value:l.openOn||''});
+  const title=h('input',{type:'text',value:l.title||'',placeholder:'标题',maxlength:60}),text=h('textarea',{'data-min':240,placeholder:'正文'},l.text||''),on=h('input',{type:'date',value:l.openOn||''});
   const pad=h('canvas',{width:600,height:160,style:'display:block;width:100%;height:90px;touch-action:none;background:#fffcf7;border:1px dashed #bd9274'}),pen=pad.getContext('2d');
   let ink=l.ink||'',drawing=false;
   if(ink&&ink.startsWith('data:image/png;base64,')){const old=new Image();old.onload=()=>{if(ink===l.ink)pen.drawImage(old,0,0)};old.src=ink}
@@ -248,18 +253,18 @@ function openLetterEditor(l){
   pad.onpointerdown=e=>{drawing=true;pad.setPointerCapture(e.pointerId);pen.beginPath();pen.moveTo(...point(e));pen.lineWidth=3;pen.lineCap='round';pen.strokeStyle='#604338'};
   pad.onpointermove=e=>{if(drawing){pen.lineTo(...point(e));pen.stroke()}};
   pad.onpointerup=pad.onpointercancel=()=>{drawing=false;ink=pad.toDataURL()};
-  const clear=h('button',{type:'button',class:'button',onclick:()=>{ink='';pen.clearRect(0,0,600,160)}},'清除手写签名');
-  const sign=h('input',{type:'text',value:l.sign||'',maxlength:45}),
+  const clear=h('button',{type:'button',class:'button',onclick:()=>{ink='';pen.clearRect(0,0,600,160)}},'重写');
+  const sign=h('input',{class:'fm-sign',placeholder:'落款',type:'text',value:l.sign||'',maxlength:45}),
     sheet=h('select',{},['奶油纸','蓝格纸','玫瑰纸'].map((s,i)=>h('option',{value:i,selected:l.sheet===i},s))),
     photo=photoField(l.photo);
-  const from=h('select',{},[0,1].map(i=>h('option',{value:i,selected:l.from===i},nameOf(i)+' 写的')));
+  const from=h('select',{},[0,1].map(i=>h('option',{value:i,selected:l.from===i},nameOf(i))));
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
     if(save.dataset.b)return;save.dataset.b=1;
     try{const o=Object.assign({},l,{title:title.value.trim(),text:text.value,openOn:on.value,ink,sign:sign.value,sheet:+sheet.value,photo:photo.value,from:+from.value});await Store.put('letter',o);const i=S.letters.findIndex(x=>x.id===o.id);if(i>=0)S.letters[i]=o;else S.letters.push(o);app.popup.close();render();toast('已保存 💌')}catch(er){toast('保存失败');delete save.dataset.b}
   })},'保存');
-  popup({title:isNew?'写一封信':'编辑信',right:save,body:h('div',{},
-    list(row('谁写的',from,true),row('打开日期',on)),list(row('标题',title),row('正文',text),row('信纸',sheet,true),row('附一张照片',photo.el),row('落款',sign)),h('div',{class:'block'},'手写签名',pad,clear),
-    !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('确定删除这封信吗？',async()=>{await Store.del('letter',l.id);S.letters=S.letters.filter(x=>x.id!==l.id);app.popup.close();render()}))},'删除这封信')))});
+  popup({title:isNew?'写信':'',right:save,body:h('div',{class:'fm'},fmPaper(title,text,sign),fmMeta(['谁写的',from],['打开日期',on],['信纸',sheet],['照片',photo.el]),
+    fmFold('手写签名',ink,h('div',{class:'fm-pen'},pad,clear)),
+    !isNew&&fmDel('删除','删掉这封信？',async()=>{await Store.del('letter',l.id);S.letters=S.letters.filter(x=>x.id!==l.id);app.popup.close();render()}))});
 }
 function openSettings(first){
   const n0=h('input',{type:'text',value:S.cfg.names[0]||'',placeholder:'第一个人'}),n1=h('input',{type:'text',value:S.cfg.names[1]||'',placeholder:'第二个人'}),since=h('input',{type:'date',value:S.cfg.since||''}),live=h('input',{type:'date',value:S.cfg.live||liveStart()||''});
@@ -282,13 +287,14 @@ function openSettings(first){
     rightEl.replaceChildren(back?h('span'):done);
     const b=h('div',{class:'st-body'},...kids.filter(Boolean)),first=!pc.querySelector('.st-body');pc.replaceChildren(b);pc.scrollTop=0;
     if(!first)play(b,[{opacity:0,transform:'translate3d('+(back?36:-36)+'px,0,0)'},{opacity:1,transform:'none'}],260).then(()=>stopAnim(b))};
-  const pgWe=()=>show('名字和纪念日',[list(row('第一个人',n0),row('第二个人',n1),row('在一起的日子',since),row('住在一起的第一天',live))],true);
+  const pgWe=()=>show('名字和纪念日',[h('div',{class:'fm'},fmMeta(['名字',n0],['名字',n1],['在一起',since],['住在一起',live]))],true);
   /* 平时用不到的：有需要处理的才会出现 */
   const pgMore=()=>{const miss=datesNoPhoto().length,dup=dupDates().length;
     show('其他',[box(
       miss&&item('photo_on_rectangle','还没有照片的约会',null,leave(noPhotoDates),'',miss+' 次'),
       dup&&item('doc_on_doc','重复记的约会',null,leave(dedupeDates),'',dup+' 条'),
-      item('eye_slash','不想显示的标题',null,leave(hideTitles)),
+      item('calendar_badge_plus','批量添加约会',null,leave(bulkDates)),
+      item('eye_slash','隐藏的标题',null,leave(hideTitles)),
       item('lock','第二道密码',null,()=>setupGate2(),'',S.cfg.g2?'开':'关'),
       item('envelope','从文件导入信件',null,leave(importLetters)),
       item('book','从文件导入回忆录',S.story?'会换掉现在的回忆录':null,leave(importStory)))],true)};
@@ -317,7 +323,7 @@ function hideTitles(){
   const cnt=new Map();S.dates.forEach(x=>{const t=dateTitle(x);if(t&&(x.photos||[]).length)cnt.set(t,(cnt.get(t)||0)+1)});
   const hid=new Set([...cnt.keys()].filter(t=>lowTitle({title:t})));const rows=h('ul');
   const draw=()=>rows.replaceChildren(...[...cnt].map(([t,n])=>{const on=hid.has(t);const li=h('li',{class:on?'':'on'},h('a',{class:'item-content st-item st-sw',href:'#',role:'switch','aria-checked':String(!on),onclick:tap(()=>{const h1=hid.has(t);h1?hid.delete(t):hid.add(t);li.classList.toggle('on',h1);S.cfg.hideTitles=[...hid];saveCfg().catch(()=>toast('没存上'));render()})},h('div',{class:'item-inner'},h('div',{class:'item-title'},t,h('div',{class:'item-footer'},n+' 次')),h('i',{class:'sw'}))));return li}));
-  draw();popup({title:'不想显示的标题',left:h('a',{class:'link popup-close',href:'#'},'关闭'),body:h('div',{},h('div',{class:'list inset st-list'},rows))});
+  draw();popup({title:'隐藏的标题',left:h('a',{class:'link popup-close',href:'#'},'关闭'),body:h('div',{},h('div',{class:'list inset st-list'},rows))});
 }
 /* 导入信件：选一个 json 文件，里面每一封变成一个信封（已有的不会重复） */
 function importLetters(){

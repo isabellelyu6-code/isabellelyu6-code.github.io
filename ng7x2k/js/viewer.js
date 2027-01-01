@@ -159,13 +159,12 @@ function openTop(rid,ps){
 function badge(e,k){let b=e.querySelector('.topn');if(k<0){b&&b.remove();e.classList.remove('istop');return}if(!b){b=h('i',{class:'topn'});e.append(b)}b.textContent=k+1;e.classList.add('istop')}
 /* 编辑页里的照片格子：点一下设成主图，右上角 × 拿掉；纯享模式点开看 */
 function photoPad(photos,pending,top,change){
-  const el=h('div',{class:'pad'}),hint=h('div',{class:'pad-h'}),grid=h('div',{class:'pad-g'}),els=new Map();el.append(hint,grid);
-  const mark=()=>{for(const [k,e] of els)badge(e,top.indexOf(k));const all=photos.length+pending.length;
-    hint.replaceChildren(...(all?[h('b',{},'照片 '+all+' 张')]:[]))};
+  const el=h('div',{class:'pad'}),grid=h('div',{class:'pad-g'}),els=new Map();let plus=null;el.append(grid);
+  const mark=()=>{for(const [k,e] of els)badge(e,top.indexOf(k));};
   const pick=k=>{const i=top.indexOf(k);if(i>=0)top.splice(i,1);else if(top.length>=TOPN){toast('最多四张，先取消一张');return}else top.push(k);mark();change&&change()};
   const cell=(k,e,rm)=>{if(!VIEW)e.append(h('button',{type:'button',class:'pad-x','aria-label':'拿掉这张',onclick:ev=>{ev.stopPropagation();const i=top.indexOf(k);if(i>=0)top.splice(i,1);const go=()=>{rm();els.delete(k);e.remove();mark()};calm()?go():play(e,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7)'}],160).then(go)}},'×'));els.set(k,e);return e};
   const draw=()=>{for(const [k,e] of [...els])if(!photos.includes(k)&&!pending.includes(k)){e.remove();els.delete(k)}
     for(const id of photos)if(!els.has(id))grid.append(cell(id,photoEl(id,()=>VIEW?openLB(photos,photos.indexOf(id),[]):pick(id)),()=>{const i=photos.indexOf(id);if(i>=0)photos.splice(i,1)}));
     for(const p of pending)if(!els.has(p)){const e=h('div',{class:'us-ph ld',onclick:()=>pick(p)},h('b',{style:'background-image:url('+p.url+')'}));grid.append(cell(p,e,()=>{const i=pending.indexOf(p);if(i>=0)pending.splice(i,1);URL.revokeObjectURL(p.url)}))}
-    mark()};
-  draw();return{el,draw}}
+    if(plus)grid.append(plus);mark()};
+  draw();return{el,draw,add(fn){plus=fmAdd(fn);draw()}}}
