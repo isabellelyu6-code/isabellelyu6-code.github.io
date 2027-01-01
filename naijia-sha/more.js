@@ -15,7 +15,8 @@ function settings(back){const b=sub('设置',back);b.append(slideRow('音乐','m
 /* ========== 画质 ========== */
 let lvl=0,pfN=0,pfT=0,pfC=3,halfS=0;
 function quality(){size();const sh=lvl<4;R.shadowMap.autoUpdate=lvl<2;R.shadowMap.needsUpdate=true;if(mlight)mlight.castShadow=sh;if(spotL)spotL.castShadow=sh}
-const pixel=()=>Math.min(devicePixelRatio||1,SET.q==='high'?2:TOUCH?1.5:1.75)*[1,.82,.82,.66,.6][lvl];
+// 先减后期和阴影，清晰度最后才动，而且不会掉到发糊
+const pixel=()=>{const d=devicePixelRatio||1;return SET.q==='high'?Math.min(2.5,Math.max(d,1.5)):Math.min(d,2)*[1,1,.9,.82,.75][lvl]};
 function perf(raw){if(lvl>=2&&lvl<4&&(halfS^=1))R.shadowMap.needsUpdate=true;if(SET.q!=='auto'||document.hidden||!$('box').hidden||raw>.4||mode==='load')return;if((pfC-=raw)>0)return;pfN++;pfT+=raw;if(pfT<2)return;const ms=pfT/pfN*1000;pfN=pfT=0;if(ms>27&&lvl<4){lvl++;quality();pfC=1.5}}
 
 /* ========== 暂停菜单 ========== */
