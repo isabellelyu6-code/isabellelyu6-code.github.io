@@ -86,7 +86,7 @@ const Nest=(()=>{
 
  function wish(){
   const text=field('想一起完成的事'),when=field('期待日期','','date'),desc=memo('为什么想做这件事？'),photo=choosePhoto();
-  return [seat(),text,small('想在哪天之前（可以不填）'),when,desc,photo.box,btn('写下愿望',async()=>{if(!text.value.trim())return toast('请写下愿望');await put('wish',{text:text.value,day:when.value,desc:desc.value,photo:photo.menu.value});draw()},true),
+  return [seat(),text,small('期待日期'),when,desc,photo.box,btn('写下愿望',async()=>{if(!text.value.trim())return toast('请写下愿望');await put('wish',{text:text.value,day:when.value,desc:desc.value,photo:photo.menu.value});draw()},true),
   ...all('wish').map(x=>paper(small(nameOf(x.who)+' · '+(x.day||'有一天')),title(x.text),p(x.desc),x.photo?picture(x.photo):null,x.done?p('已实现 · '+x.done):btn('今天实现了',async()=>{
    const id='wish-'+x.id,rec={id,date:today(),title:x.text,text:'当时的愿望\n'+x.desc,photos:x.photo?[x.photo]:[],created:Date.now()};
    if(!S.mem.some(m=>m.id===id)){await Store.put('mem',rec);S.mem.push(rec)}
@@ -95,7 +95,7 @@ const Nest=(()=>{
  }
  function caps(){
   const text=field('写给未来的哪一天？'),day=field('开启日期',shift(365),'date'),body=memo('到那时候 我们在哪呢'),pic=choosePhoto();
-  return [seat(),p('到了那天才能拆开看。'),text,day,body,pic.box,btn('封入胶囊',async()=>{
+  return [seat(),text,day,body,pic.box,btn('封入胶囊',async()=>{
     if(!body.value.trim()||!day.value||day.value<=today())return toast('请填好正文和未来的日期');
     await put('caps',{text:text.value||'写给未来的我们',day:day.value,body:body.value,photo:pic.menu.value});draw()},true),
   ...all('caps').map(x=>{
@@ -116,17 +116,19 @@ const Nest=(()=>{
 
  function toolsPage(){
   return [
-   title('最近删除'),p('删掉的照片、回忆、约会和信都在这里，可以放回去。'),...photoTrashEls(()=>draw()),
+   title('最近删除'),...photoTrashEls(()=>draw()),
    ...all('trash').map(x=>paper(small(ymd(new Date(x.at))),p(x.record.title||'未命名'),btn('恢复',async()=>{
      const taken=(S[LIVE_ARR[x.kind]]||[]).some(r=>r.id===x.record.id),record=taken?{...x.record,id:'restored-'+x.id}:x.record;
      await Store.put(x.kind,record);await put('trash',{...x,removed:true},x.id);await loadAll();UI.render();draw()
    })))];
  }
- const screens={main:front,room,ask,wish,caps,opened,year,tools:toolsPage};
+ /* 纯享：只有「这一年」和写过的愿望能看，没有任何可以填的 */
+ const seen=()=>[...all('wish').map(x=>paper(small(nameOf(x.who)+' · '+(x.day||'有一天')),title(x.text),p(x.desc),x.photo?picture(x.photo):null,x.done?p('已实现 · '+x.done):null))];
+ const screens=VIEW?{wish:seen,year}:{main:front,room,ask,wish,caps,opened,year,tools:toolsPage};
  function draw(){
    const r=root();if(!r||!KEY)return;
    const tt=r.closest('.popup')?.querySelector('.navbar .title');if(tt)tt.textContent=NAMES[page];
-   const content=screens[page]();
+   const content=(screens[page]||screens.year)();
    r.replaceChildren(...[page==='opened'?btn('‹ 返回',()=>go('caps')):null,...content.flat(3)].filter(x=>x&&x.nodeType));
  }
  function refresh(){if(!root())return;
@@ -134,6 +136,6 @@ const Nest=(()=>{
   else if(['room','ask','caps','wish','year','tools'].includes(page)&&!root().querySelector('textarea:focus,input:focus')&&![...root().querySelectorAll('input,textarea')].some(n=>n.value!==n.defaultValue))draw()
  }
  function begin(){localStorage.setItem('orbit-last',Date.now())}
- return {refresh,begin,go,draw,open}
+ return {refresh,begin,go,draw,open,wishes:()=>all('wish').length}
 })();
 

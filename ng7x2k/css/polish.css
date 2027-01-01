@@ -108,7 +108,7 @@ body.leaving{opacity:0;transition:opacity .16s}
 .us-sheet>.sheet-modal-inner{position:relative!important;height:auto!important;max-height:none!important;flex:1 1 auto;min-height:0;overflow-y:auto;padding-top:0!important;margin:0!important;background:none}
 .us-sheet .list ul,.us-sheet .list li,.us-sheet .item-content{box-shadow:none!important}
 /* 没填的日期给个提示，不留一块空白 */
-.item-input-wrap:has(input.nodate):before{content:'点这里选日期';position:absolute;left:0;top:50%;transform:translateY(-50%);color:var(--faint);font-size:16px;pointer-events:none}
+.item-input-wrap:has(input.nodate):before{content:'选日期';position:absolute;left:0;top:50%;transform:translateY(-50%);color:var(--faint);font-size:16px;pointer-events:none}
 .item-input-wrap:has(input.nodate){position:relative}
 input.nodate:not(:focus){color:transparent}
 /* 标题永远居中 */
@@ -203,3 +203,13 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 .pg-pad .pad-g,.pg-pad .us-ph{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pg-pad .us-ph.lift{opacity:.25}.pg-pad .pad-h a{color:var(--rose)}
 .pg-ghost{position:fixed;left:0;top:0;z-index:20000;border-radius:14px;background:#eadfd8 center/cover;box-shadow:0 14px 30px rgba(80,40,50,.32);pointer-events:none;will-change:transform}
+
+/* iPhone 的日期默认居中，和别的字对齐 */
+input[type=date]{text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+/* 约会 / 回忆的只看页 */
+.rec{padding:6px 20px calc(40px + env(safe-area-inset-bottom))}
+.rec-d{color:var(--rose);font:600 14px/1.5 var(--ser);letter-spacing:.06em}
+.rec h2{margin:4px 0 0;font:700 25px/1.4 var(--ser);color:var(--ink);overflow-wrap:anywhere}
+.rec-p{display:flex;align-items:center;gap:5px;margin-top:8px;color:var(--faint);font-size:15px}.rec-p i{font-size:15px}
+.rec-x{margin-top:14px;font-size:17px;line-height:1.8;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
+.rec .rec-g{margin:20px 0 0;padding:0}.rec .rec-g.n1{grid-template-columns:1fr}.rec .rec-g.n2{grid-template-columns:1fr 1fr}

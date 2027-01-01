@@ -189,7 +189,7 @@ function unbox(read=false,end=false){
         tag('stub',story?'从头翻起  →':'去时间线看看  →'));
       setStage('encore',3,h('div',{class:'bd-eyebrow'},'ONE MORE THING'),h('div',{class:'bd-h'},sp.finalTitle||'怎么还有个礼物！是什么呢'),
         sp.finalText?tag('message',sp.finalText):tag('message',days>0?'我们在一起第 '+days+' 天啦':'从第一次见面到今天','\n我把我们的日子都放进这里了'),
-        ticket,tag('paths',action('path','打开相册',()=>tab('album'),'翻相册 · '+roll.length+' 张'),action('path','年度回忆',()=>leave(()=>Nest.open('year')),'这一年'),action('path','一起许愿',()=>leave(()=>Nest.open('wish')),'下一岁想一起做的事 ↗')),
+        ticket,tag('paths',action('path','打开相册',()=>tab('album'),'翻相册 · '+roll.length+' 张'),action('path','年度回忆',()=>leave(()=>Nest.open('year')),'这一年'),(!VIEW||Nest.wishes())&&action('path','一起许愿',()=>leave(()=>Nest.open('wish')),'下一岁想一起做的事 ↗')),
         action('fold','回去读信',()=>{unbox(true)},'回去读信'))
     }
     const screen=tag('screen',h('small',{},'● REC'),tag('digits',age+'!'));

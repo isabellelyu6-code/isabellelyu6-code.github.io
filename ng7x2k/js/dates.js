@@ -43,7 +43,7 @@ function dateMap(asc){
     for(let r=0;r<7;r++){
       const t=st+(w*7+r)*DAY,iso=ISO(t),o=lit.get(iso);
       const c=h('i',{class:(o?'on '+o.k:'')+(iso===tdy?' today':'')+(t>UTC(tdy)?' fut':'')+(t<t0||t>t1?' out':''),title:iso});
-      if(o){c.style.setProperty('--i',Math.min(k++,160));if(o.d)c.onclick=()=>openDate(o.d)}
+      if(o){c.style.setProperty('--i',Math.min(k++,160));if(o.d)c.onclick=()=>openRec(o.d,true)}
       grid.append(c);
     }
     const mid=new Date(st+(w*7+3)*DAY).getUTCMonth();if(mid!==lastM&&w-lastW>=3){lastM=mid;lastW=w;labs.append(h('span',{style:'left:'+(w*17)+'px'},(mid===0?String(new Date(st+(w*7+3)*DAY).getUTCFullYear())+' ':'')+(mid+1)+'月'))}
@@ -58,13 +58,13 @@ function renderDates(){
   const last=past[past.length-1],since=last?dayNum(tdy)-dayNum(last.date):null,nt=nextTrip();
   const num=h('span',{class:'hn'},'0');
   const hero=h('div',{class:'hero dthero'},h('div',{class:'eyebrow'},'我们一起出去过'),h('div',{class:'hero-n'},num,h('span',{class:'hu'},'次')),
-    h('div',{class:'hero-s'},n?(since<=0?'最近一次就是今天':'最近一次是 '+since+' 天前'):(VIEW?'还没有记录':'点右上角 ＋ 记下第一次')),liveStart()&&h('div',{class:'hero-w'},'住在一起第 '+(dayNum(tdy)-dayNum(liveStart())+1)+' 天'));
+    h('div',{class:'hero-s'},n?(since<=0?'最近一次就是今天':'最近一次是 '+since+' 天前'):'还没有记录'),liveStart()&&h('div',{class:'hero-w'},'住在一起第 '+(dayNum(tdy)-dayNum(liveStart())+1)+' 天'));
   countOnce('dates',num,n);
   const trip=nt&&h('div',{class:'dt-next'},h('small',{},'下一次'),h('b',{},nt.d===0?'今天出发 ✈':'北欧 还有 '+nt.d+' 天 ✈'),h('i',{class:'trail'}));
   const actions=h('div',{class:'us-quick'},
     h('a',{class:'button',href:'#',onclick:tap(()=>openDateShow())},h('i',{class:'f7-icons'},'play_fill'),'放映'),
     !VIEW&&h('a',{class:'button',href:'#',onclick:tap(bulkDates)},h('i',{class:'f7-icons'},'calendar_badge_plus'),'批量粘贴'));
-  if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),(VIEW?'还没有记录':'把我们每次出去玩 见面都记下来\n也可以点「批量粘贴」 一次贴上写好的日期清单')));return}
+  if(!asc.length){box.replaceChildren(hero,actions,h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有记录'));return}
   const no=new Map(asc.map((d,i)=>[d.id,i+1])),wrap=h('div',{class:'tl'});let cy='',cm='';
   for(const x of asc.slice().reverse()){
     const p=dateParts(x.date);
@@ -78,7 +78,7 @@ function renderDates(){
 function openDate(x){
   const isNew=!x;x=x||{id:uid(),date:todayStr(),photos:[],created:Date.now()};
   const photos=x.photos.slice(),pending=[];
-  const date=h('input',{type:'date',value:x.date}),endD=h('input',{type:'date',value:x.end||''}),title=h('input',{type:'text',value:x.title||'',placeholder:'比如：第一次去格林威治',maxlength:80}),place=h('input',{type:'text',value:x.place||'',placeholder:'地点（可选）',maxlength:60}),text=h('textarea',{placeholder:'一两句话，写下那天最想记住的…',style:'min-height:100px'},x.text||'');
+  const date=h('input',{type:'date',value:x.date}),endD=h('input',{type:'date',value:x.end||''}),title=h('input',{type:'text',value:x.title||'',maxlength:80}),place=h('input',{type:'text',value:x.place||'',maxlength:60}),text=h('textarea',{style:'min-height:100px'},x.text||'');
   const top=(x.top||[]).filter(id=>photos.includes(id)),pad=photoPad(photos,pending,top),pv=pad.el,drawPv=pad.draw;
   const file=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:e=>{for(const f of e.target.files)pending.push({f,url:URL.createObjectURL(f)});e.target.value='';drawPv()}});
   const save=h('a',{class:'link',href:'#',onclick:tap(async()=>{
@@ -93,7 +93,7 @@ function openDate(x){
     }catch(e){toast('保存失败：'+(e.message||e));delete save.dataset.b;save.textContent='保存'}
   })},'保存');
   popup({title:isNew?'记一次デート':'编辑',right:save,body:h('div',{},
-    list(row('日期',date),row('到（旅行可选）',endD),row('标题',title),row('地点',place),row('那天',text)),
+    list(row('日期',date),row('到',endD),row('标题',title),row('地点',place),row('那天',text)),
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>file.click())},'＋ 添加照片'),file),pv,
     !isNew&&h('div',{class:'block'},h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删除这一次的记录和照片？',async()=>{await Store.del('date',x.id);for(const id of x.photos||[]){Store.del('ph',id).catch(()=>{});Store.del('th',id).catch(()=>{})}S.dates=S.dates.filter(m=>m.id!==x.id);app.popup.close();render()}))},'删除')))});
   drawPv();
@@ -101,7 +101,7 @@ function openDate(x){
 
 /* paste a whole list: one line per date, e.g. "2025-01-01 公园" / "2025.1.1 公园" */
 function bulkDates(){
-  const ta=h('textarea',{style:'min-height:240px',placeholder:'每行一次，日期在前，后面是标题：\n2025-11-01 公园，第一次见面\n2025.12.26 看展\n2026年2月22日 吃火锅'});
+  const ta=h('textarea',{style:'min-height:240px',placeholder:'2025-11-01 公园\n2025.12.26 看展'});
   const info=h('div',{class:'block-footer'},'');
   const parse=()=>{const out=[];for(const ln of ta.value.split('\n')){const m=/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?\s*[,，:：、\-–—]*\s*(.*)$/.exec(ln.trim());if(m){let t=m[4].trim(),end='';const r=/^[~\-–—至到]\s*(?:(\d{1,2})\s*[-./月]\s*)?(\d{1,2})\s*日?\s*[,，:：、]*\s*(.*)$/.exec(t);const d0=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);if(r){const m2=r[1]?+r[1]:+m[2];end=(m2<+m[2]?+m[1]+1:m[1])+'-'+pad(m2)+'-'+pad(+r[2]);t=r[3].trim()}out.push({date:d0,end:end>d0?end:'',title:t})}}return out};
   ta.oninput=()=>info.textContent='识别到 '+parse().length+' 条';
@@ -112,7 +112,7 @@ function bulkDates(){
     try{for(const it of items){if(S.dates.some(d=>d.date===it.date&&(d.title||'')===it.title))continue;const o={id:uid(),date:it.date,end:it.end||'',title:it.title,place:'',text:'',photos:[],created:Date.now()+k};S.dates.push(o);await Store.put('date',o);k++}
       app.popup.close();render();toast('已添加 '+k+' 条，点开每一条可以补照片和文字')}catch(e){busy=false;save.textContent='添加';toast('添加失败：'+(e.message||e))}
   })},'添加');
-  popup({title:'批量粘贴日期',right:save,body:h('div',{},list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},ta)))),info,foot('贴上之后，每一条都可以再点开补照片、地点和文字。重复的日期+标题会自动跳过。'))});
+  popup({title:'批量粘贴日期',right:save,body:h('div',{},list(h('li',{class:'item-content item-input'},h('div',{class:'item-inner'},h('div',{class:'item-input-wrap'},ta)))),info)});
 }
 
 /* 约会回放: cinematic auto-play through every date, with music */

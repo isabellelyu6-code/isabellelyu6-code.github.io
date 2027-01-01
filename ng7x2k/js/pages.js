@@ -30,14 +30,14 @@ function openPage(ci,after){
   const fresh=ci==null,st=S.story||{id:'main',chapters:[]},c=fresh?{}:st.chapters[ci],E=st.ending||{},tdy=todayStr();
   const ago=E.trip&&E.trip<=tdy&&dayNum(tdy)-dayNum(E.trip)<45?E.trip:'';
   const shift7=new Date(Date.parse(tdy+'T00:00:00Z')-6*864e5).toISOString().slice(0,10);
-  const title=h('input',{type:'text',maxlength:24,value:c.title||'',placeholder:'给这一页起个名字'}),
+  const title=h('input',{type:'text',maxlength:24,value:c.title||'',placeholder:''}),
     from=h('input',{type:'date',value:c.from||ago||shift7}),to=h('input',{type:'date',value:c.to||c.from||tdy}),
-    text=h('textarea',{style:'min-height:150px',placeholder:'去了哪里，发生了什么，哪一刻最想记住\n\n每一行会单独成一段'},(c.lines||[]).join('\n')),
-    et=h('input',{type:'text',value:E.title||'',placeholder:'最后一页的标题'}),el=h('textarea',{style:'min-height:90px',placeholder:'最后一页想说的话'},(E.lines||[]).join('\n'));
+    text=h('textarea',{style:'min-height:150px',placeholder:''},(c.lines||[]).join('\n')),
+    et=h('input',{type:'text',value:E.title||''}),el=h('textarea',{style:'min-height:90px'},(E.lines||[]).join('\n'));
   const skip=new Set(c.skip||[]),own=(c.imgs||[]).slice(),head=h('div',{class:'pad-h'}),grid=h('div',{class:'pad-g'}),wrap=h('div',{class:'pad pg-pad'},head,grid);
   let order=c.order||null;const all0=()=>{const a=from.value,b=to.value||a;return a?allPhotos().filter(p=>(p.day>=a&&p.day<=b)||own.includes(p.id)).sort((x,y)=>x.day.localeCompare(y.day)||x.c-y.c):[]};
   const inRange=()=>{const f=byOrder(order);return order?all0().sort((p,q)=>f(p.id,q.id)):all0()};
-  const count=L=>{const n=L.filter(p=>!skip.has(p.id)).length;head.replaceChildren(h('b',{},L.length?'放进 '+n+' 张照片':'这几天还没有照片'),order?h('a',{href:'#',onclick:tap(()=>{order=null;draw()})},'恢复按日期排'):h('span',{},L.length?'点一下不放 · 按住拖动换顺序':'先从手机里加'))};
+  const count=L=>{const n=L.filter(p=>!skip.has(p.id)).length;head.replaceChildren(h('b',{},L.length?n+' 张照片':''),order?h('a',{href:'#',onclick:tap(()=>{order=null;draw()})},'按日期排'):'')};
   const draw=()=>{const L=inRange();count(L);grid.replaceChildren(...L.map(p=>{const e=photoEl(p.id,()=>{skip.has(p.id)?skip.delete(p.id):skip.add(p.id);e.classList.toggle('off',skip.has(p.id));count(L)});e.classList.toggle('off',skip.has(p.id));return e}))};
   dragSort(grid,ids=>{order=ids;count(inRange())});
   from.onchange=()=>{if(to.value&&to.value<from.value)to.value=from.value;draw()};to.onchange=draw;
@@ -61,9 +61,9 @@ function openPage(ci,after){
     p.close();UI.render();setTimeout(()=>after?after(at):openStory(at+1),380)})},'保存');
   const acts=[h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>bulkImport(ids=>{const a=from.value,b=to.value||a,day=new Map(rawPhotos().map(p=>[p.id,p.day]));for(const id of ids){skip.delete(id);const d=day.get(id);if(!(d>=a&&d<=b)&&!own.includes(id))own.push(id)}draw()},()=>[from.value||tdy,to.value||from.value||tdy]))},'＋ 从手机加照片')];
   const body=h('div',{},list(row('标题',title),row('从哪天',from),row('到哪天',to)),list(row('想说的话',text)),h('div',{class:'block'},acts),wrap,
-    ago&&[h('div',{class:'block-title'},'顺便改改最后一页'),list(row('标题',et),row('正文（每行一段）',el)),foot('最后一页原来写的是出发之前的话。不想改就不用动。')],
+    ago&&[h('div',{class:'block-title'},'最后一页'),list(row('标题',et),row('正文',el))],
     !fresh&&h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',style:'margin-bottom:10px',onclick:tap(()=>{p.close();setTimeout(()=>editChapter(ci,after?()=>after(ci):()=>{}),380)})},'颜色、配乐、引用、顺序'),
-      h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删掉这一页？照片还在相册里。',async()=>{const n=JSON.parse(JSON.stringify(S.story));n.chapters.splice(ci,1);const old=S.story;try{S.story=n;await saveStory()}catch(e){S.story=old;toast('没删成：'+(e.message||e));return}p.close();UI.render();if(after)setTimeout(()=>after(Math.max(0,ci-1)),380)}))},'删除这一页')));
+      h('a',{class:'button button-round color-red',href:'#',onclick:tap(()=>confirmDel('删掉这一页？',async()=>{const n=JSON.parse(JSON.stringify(S.story));n.chapters.splice(ci,1);const old=S.story;try{S.story=n;await saveStory()}catch(e){S.story=old;toast('没删成：'+(e.message||e));return}p.close();UI.render();if(after)setTimeout(()=>after(Math.max(0,ci-1)),380)}))},'删除这一页')));
   const p=popup({title:fresh?'加一页':'编辑这一页',cls:'us-over',right:save,body});
   draw();
 }

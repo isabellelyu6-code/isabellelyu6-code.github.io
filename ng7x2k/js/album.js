@@ -79,7 +79,7 @@ function photoTrashEls(done){
   return S.home.filter(x=>x.type==='photoTrash'&&x.items&&x.items.length).sort((a,b)=>b.at-a.at).map(x=>{
     const ids=[...new Set(x.items.map(q=>q.photo))],d=new Date(x.at);
     const run=only=>restorePhotos(x.id,only).then(n=>{UI.render();done();toast('放回了 '+n+' 张')}).catch(e=>toast('没放回去：'+(e.message||e)));
-    return h('div',{class:'pt-row'},h('small',{},(d.getMonth()+1)+'月'+d.getDate()+'日删的 · '+ids.length+' 张'+(VIEW?'':' · 点一张就放回去')),
+    return h('div',{class:'pt-row'},h('small',{},(d.getMonth()+1)+'月'+d.getDate()+'日删的 · '+ids.length+' 张'+(VIEW?'':' · 点照片放回')),
       h('div',{class:'us-grid'},ids.map(id=>photoEl(id,()=>{if(!VIEW)run(id)}))),
       !VIEW&&ids.length>1&&h('button',{class:'btn2',onclick:()=>run()},'全部放回去'))});
 }
@@ -88,7 +88,7 @@ function photoTrashEls(done){
 function renderAlbum(){
   const m=$('#bd-album'),all=allPhotos().sort((a,b)=>b.day.localeCompare(a.day)||b.c-a.c);
   document.querySelectorAll('.pickbar').forEach(e=>e.remove());
-  if(!all.length){albumPick=null;m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),(VIEW?'还没有照片':'还没有照片 点右上角的 ＋ 或点下面导入')),VIEW?'':h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},'导入照片')));return}
+  if(!all.length){albumPick=null;m.replaceChildren(h('div',{class:'us-empty'},h('div',{class:'e'},ndImg('heart',84)),'还没有照片'),VIEW?'':h('div',{class:'us-quick'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(bulkImport)},'导入照片')));return}
   const hid=rawPhotos().length-all.length,shown=albumMode==='all'?all:all.filter(p=>CardBack.find(p.id)?.star),ids=shown.map(p=>p.id),caps=shown.map(p=>(p.cap?p.cap+' · ':'')+fmtDate(p.day));
   if(albumPick){const live=new Set(ids);for(const id of [...albumPick])if(!live.has(id))albumPick.delete(id)}
   const q=(icon,t,fn)=>h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(fn)},h('i',{class:'f7-icons'},icon),t);
@@ -102,7 +102,7 @@ function renderAlbum(){
   m.replaceChildren(
     h('div',{class:'block-title'},shown.length+' 张照片',h('button',{class:'album-filter',onclick:()=>{albumMode=albumMode==='all'?'star':'all';renderAlbum();slideIn($('#bd-album'),albumMode==='all'?-1:1)}},albumMode==='all'?'☆ 收藏':'全部'),!VIEW&&!albumPick&&S.home.some(x=>x.type==='photoTrash')&&h('button',{class:'album-filter',onclick:()=>Nest.open('tools')},'最近删除')),
     albumPick?'':h('div',{class:'us-quick al-q'},q('play_rectangle','放映',()=>openShow(slides())),!VIEW&&q('photo_on_rectangle','导入照片',bulkImport),!VIEW&&q('checkmark_circle','选照片',()=>{albumPick=new Set();renderAlbum()}),!VIEW&&q('square_on_square','找重复',openDupes)),
-    !VIEW&&!albumPick&&hid?h('div',{class:'al-dup'},'有 '+hid+' 张重复的 已经藏起来了',h('button',{type:'button',onclick:openDupes},'删掉它们')):'',
+    !VIEW&&!albumPick&&hid?h('div',{class:'al-dup'},hid+' 张重复的',h('button',{type:'button',onclick:openDupes},'删掉')):'',
     ...(shown.length?months.map(g=>h('div',{},h('div',{class:'al-m'},g.k?g.k.slice(0,4)+' 年 '+(+g.k.slice(5))+' 月':'没有日期',h('span',{},g.a.length+' 张')),h('div',{class:'us-grid'},g.a.map(tile)))):[h('div',{class:'block'},'还没有收藏的照片')]),
     mascotFoot());
   scanDupes();
@@ -111,7 +111,7 @@ function renderAlbum(){
 function pickBar(){
   const n=h('span',{}),del=h('button',{class:'pk-del',type:'button',onclick:()=>{
     const list=[...albumPick];if(!list.length)return;
-    confirmDel('删掉这 '+list.length+' 张？约会和回忆里也会一起拿掉。删错了可以在「最近删除」里放回来。',async()=>{albumPick=null;await removeWithUI(list)})}},'删除'),mv=h('button',{type:'button',onclick:()=>{const l=[...albumPick];if(l.length)askDay(l)}},'改日期');
+    confirmDel('删掉这 '+list.length+' 张？',async()=>{albumPick=null;await removeWithUI(list)})}},'删除'),mv=h('button',{type:'button',onclick:()=>{const l=[...albumPick];if(l.length)askDay(l)}},'改日期');
   const el=h('div',{class:'pickbar'},h('button',{type:'button',onclick:()=>{albumPick=null;renderAlbum()}},'取消'),n,mv,del);
   return{el,sync(){const k=albumPick?albumPick.size:0;n.textContent=k?k+' 张':'点照片来选';del.disabled=mv.disabled=!k}};
 }
@@ -201,7 +201,7 @@ async function movePicked(list,day){
 }
 function askDay(list){
   const day=allPhotos().find(p=>p.id===list[0]),inp=h('input',{type:'date',class:'mv-day',value:day&&day.day||todayStr()});
-  const d=app.dialog.create({title:'这 '+list.length+' 张是哪天的？',text:'会放进那天的约会里，没有约会就放进那天的回忆。',content:'<div class="mv-box"></div>',buttons:[{text:'取消'},{text:'好',strong:true,onClick:async()=>{
+  const d=app.dialog.create({title:'这 '+list.length+' 张是哪天的？',content:'<div class="mv-box"></div>',buttons:[{text:'取消'},{text:'好',strong:true,onClick:async()=>{
     if(!/^\d{4}-\d\d-\d\d$/.test(inp.value))return toast('先选个日期');const w=app.dialog.preloader('正在放…');
     try{await movePicked(list,inp.value);w.close();albumPick=null;UI.render();toast('放到 '+fmtDate(inp.value)+' 了')}catch(e){w.close();UI.render();toast('没放成：'+(e.message||e))}}}]});
   d.open();d.el.querySelector('.mv-box').append(inp);
@@ -258,10 +258,10 @@ function openDupes(){
     const same=r.same.map(a=>draw(a,true)),like=r.like.map(a=>draw(a,false));
     go.onclick=()=>{
       for(const a of r.same){const k=a.find(x=>!rm.has(x.id));a.forEach(x=>{if(k&&rm.has(x.id))swap.set(x.id,k.id)})}
-      confirmDel('删掉打叉的 '+rm.size+' 张？每组都会留一张。删错了可以在「最近删除」里放回来。',async()=>{if(await removeWithUI([...rm],swap))p.close()})};
+      confirmDel('删掉打叉的 '+rm.size+' 张？',async()=>{if(await removeWithUI([...rm],swap))p.close()})};
     box.replaceChildren(...[
-      same.length&&h('div',{class:'dup-h'},'一模一样的 '+same.length+' 组',h('small',{},'打叉的会删掉 点一下照片可以换')),...(same.length?same:[]),
-      like.length&&h('div',{class:'dup-h'},'同一天拍的 很像的 '+like.length+' 组',h('small',{},'可能是连拍 默认都留着 想删哪张就点哪张')),...(like.length?like:[]),
+      same.length&&h('div',{class:'dup-h'},'一模一样的 '+same.length+' 组'),...(same.length?same:[]),
+      like.length&&h('div',{class:'dup-h'},'同一天拍的 很像的 '+like.length+' 组'),...(like.length?like:[]),
       h('div',{class:'dup-b'},go)].filter(Boolean));
     sync();
   }).catch(e=>{st.textContent='没比完：'+(e.message||e)});

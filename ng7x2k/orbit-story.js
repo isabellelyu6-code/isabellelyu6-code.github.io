@@ -434,7 +434,7 @@ function pickImages(onDone){
 function openChPhoto(c,ids,at,onNote){
   const N=ids.length,wrap=k=>((k%N)+N)%N;
   const from=tileFor();let ay='',dy=0,i=Math.max(0,at),dirty=false,busy=false,x0=null,y0=null,dx=0,drag=false;
-  const flipBtn=h('button',{class:'back-switch',onclick:async()=>{if(busy)return;await save();CardBack.open(ids[i],c)}},'背后的故事'),cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'写下这张照片背后的故事…',oninput:()=>{dirty=true}});
+  const flipBtn=h('button',{class:'back-switch',onclick:async()=>{if(busy)return;await save();CardBack.open(ids[i],c)}},'背后的故事'),cnt=h('div',{class:'cpv-c'}),ta=h('textarea',{placeholder:'',oninput:()=>{dirty=true}});
   const save=async()=>{if(!dirty)return;dirty=false;const id=ids[i],t=ta.value.trim();try{await PhotoStory.setText(id,t,c)}catch(e){toast('没存上：'+(e.message||e))}onNote&&onNote(id,t)};
   /* three panes side by side (prev | current | next); sliding moves them, nothing is reloaded so there is no flash */
   const mk=()=>{const im=h('img',{class:'cpv-img',alt:''});return{el:h('div',{class:'cpv-p'},im),im,id:null}};
@@ -465,12 +465,12 @@ function openChPhoto(c,ids,at,onNote){
 }
 function editChapter(i,after){
   const c=S.story.chapters[i];const imgs=(c.imgs||[]).slice();
-  const date=h('input',{type:'text',value:c.date||'',placeholder:'如 2025.11.1'}),title=h('input',{type:'text',value:c.title||''}),
+  const date=h('input',{type:'text',value:c.date||''}),title=h('input',{type:'text',value:c.title||''}),
     score=h('select',{},['原调','晴天','夜色','晨光'].map((s,k)=>h('option',{value:k,selected:(c.score||0)===k},s))),
     theme=h('select',{},Object.keys(THEMES).map(k=>h('option',{value:k,selected:(c.theme||'rose')===k},k))),
-    lines=h('textarea',{style:'min-height:150px',placeholder:'每行一段文字'},(c.lines||[]).join('\n')),
-    qt=h('textarea',{style:'min-height:70px',placeholder:'引用的话（可留空）'},c.quote?c.quote.text:''),
-    qw=h('select',{},[[0,'0 第一个人'],[1,'1 第二个人'],[2,'2 我们']].map(([v,t])=>h('option',{value:v,selected:c.quote&&c.quote.who===v},t))),
+    lines=h('textarea',{style:'min-height:150px'},(c.lines||[]).join('\n')),
+    qt=h('textarea',{style:'min-height:70px'},c.quote?c.quote.text:''),
+    qw=h('select',{},[[0,nameOf(0)],[1,nameOf(1)],[2,'我们']].map(([v,t])=>h('option',{value:v,selected:c.quote&&c.quote.who===v},t))),
     from=h('input',{type:'date',value:c.from||''}),to=h('input',{type:'date',value:c.to||''});
   const pv=h('div',{class:'us-pv'});
   const drawPv=()=>pv.replaceChildren(...imgs.map((id,k)=>{const e=h('div',{},h('i',{onclick:()=>{imgs.splice(k,1);drawPv()}},'×'));fetchPhoto('th',id).then(u=>{if(u)e.style.backgroundImage='url('+u+')'}).catch(()=>{});return e}));
@@ -481,8 +481,7 @@ function editChapter(i,after){
   const mv=d=>async()=>{const a=S.story.chapters,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];await saveStory();app.popup.close();after()};
   popup({title:'编辑本章',cls:'us-over',right:save,body:h('div',{},
     list(row('日期标签',date),row('标题',title),row('主题色',theme,true),row('本章钢琴配乐',score,true)),
-    list(row('正文（每行一段）',lines),row('引用',qt),row('引用是谁说的',qw,true)),
-    h('div',{class:'block-footer'},'下面的日期范围：这段时间内相册里已有的照片会自动飘进这一章。'),
+    list(row('正文',lines),row('引用',qt),row('引用是谁说的',qw,true)),
     list(row('照片起始日期',from),row('照片结束日期',to)),
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>pickImages(ids=>{imgs.push(...ids);drawPv()}))},'＋ 为这一章插入图片')),pv,
     h('div',{class:'block row'},h('div',{class:'col'},h('a',{class:'button button-small button-tonal button-round',href:'#',onclick:tap(mv(-1))},'↑ 上移')),h('div',{class:'col'},h('a',{class:'button button-small button-tonal button-round',href:'#',onclick:tap(mv(1))},'↓ 下移'))),
@@ -495,7 +494,7 @@ function editMeta(after){
   const vk=h('input',{type:'text',value:D.voicesKicker||''}),vt=h('input',{type:'text',value:D.voicesTitle||''});
   const voices=(D.voices||[]).map(v=>({...v})),vrows=h('div');
   const drawV=()=>vrows.replaceChildren(...voices.map((v,k)=>h('div',{},list(
-    row('谁说的',h('select',{onchange:e=>v.who=+e.target.value},[[0,'0 第一个人'],[1,'1 第二个人']].map(([x,t])=>h('option',{value:x,selected:v.who===x},t))),true),
+    row('谁说的',h('select',{onchange:e=>v.who=+e.target.value},[[0,nameOf(0)],[1,nameOf(1)]].map(([x,t])=>h('option',{value:x,selected:v.who===x},t))),true),
     row('内容',h('textarea',{style:'min-height:70px',oninput:e=>v.text=e.target.value},v.text||''))),
     h('div',{class:'block'},h('a',{class:'button button-small button-round color-red',href:'#',onclick:tap(()=>{voices.splice(k,1);drawV()})},'删除这条')))));
   drawV();
@@ -508,8 +507,7 @@ function editMeta(after){
     h('div',{class:'block-title'},'开场'),list(row('小标题',ik),row('大标题',it),row('副标题',is)),
     h('div',{class:'block-title'},'写给彼此的话'),list(row('小标题',vk),row('标题',vt)),vrows,
     h('div',{class:'block'},h('a',{class:'button button-tonal button-round',href:'#',onclick:tap(()=>{voices.push({who:0,text:''});drawV()})},'＋ 添加一条')),
-    h('div',{class:'block-title'},'结尾'),list(row('小标题',ek),row('标题',et),row('正文（每行一段，可用 {{ME}} {{TA}}）',el),row('出发日期',trip)),
-    foot('{{ME}} 会变成第一个人的名字，{{TA}} 是第二个人的名字。'))});
+    h('div',{class:'block-title'},'结尾'),list(row('小标题',ek),row('标题',et),row('正文',el),row('出发日期',trip)))});
 }
 
 /* import the private story file (JSON) from Settings; it is encrypted client-side like everything else */

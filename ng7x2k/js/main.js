@@ -1,13 +1,7 @@
 'use strict';
 /* 纯享模式：兜底——所有会修改内容的入口都直接拦住，编辑类按钮统一藏起来 */
 if(VIEW){
-  const block=()=>toast('纯享模式下不能修改，到设置里切换成编辑模式');
-  for(const n of ['bulkImport','bulkDates','openLetterEditor','importStory','importLetters','hideTitles','noPhotoDates','openBirthdayEditor','editChapter','editMeta']){
-    if(typeof window[n]==='function')window[n]=function(){block()};
-  }
-  for(const n of ['openMem','openDate']){
-    const f=window[n];if(typeof f==='function')window[n]=function(x){if(!x){block();return}return f.apply(this,arguments)};
-  }
+  for(const n of ['bulkImport','bulkDates','openLetterEditor','importStory','importLetters','hideTitles','noPhotoDates','openBirthdayEditor','editChapter','editMeta','openPage','openMem','openDate','openTop','openDupes','askDay','pickImages','pickFiles','dedupeDates','setupGate2'])if(typeof window[n]==='function')window[n]=()=>{};
   const BAD=/导入|批量|添加|整理|编辑|删除|新增|写一封/;let vs=0;
   const sweep=()=>document.querySelectorAll('a.button,button,summary,a.link').forEach(n=>{if(n.dataset.vw||n.closest('.st'))return;const t=(n.textContent||'').trim();if(t.length<=40&&BAD.test(t)){n.style.display='none';n.dataset.vw=1}});
   new MutationObserver(()=>{cancelAnimationFrame(vs);vs=requestAnimationFrame(sweep)}).observe(document.body,{childList:true,subtree:true});
@@ -15,6 +9,9 @@ if(VIEW){
 }
 
 UI.init();bindLogin();boot();
+/* 编辑模式忘了关：切出去十分钟再回来，自动变回纯享（正在写东西就不动） */
+if(!VIEW){let out=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){out=Date.now();return}
+  if(out&&Date.now()-out>6e5&&!window.picking&&!document.querySelector('.popup.modal-in,.dialog.modal-in,.cpv,.pp,.photo-reverse'))setMode('view')})}
 setInterval(()=>{if(KEY)checkSpecial(false)},30000);
 
 /* keep every device in sync: reload when the app comes back to the front, and every minute */

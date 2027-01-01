@@ -150,7 +150,7 @@ function openTop(rid,ps){
   const n=h('small',{}),ok=h('button',{type:'button',onclick:async()=>{if(busy)return;busy=true;ok.textContent='存着…';
     const [kind,x]=recById(rid)||r,o=Object.assign({},x,{top:sel.slice()}),arr=S[LIVE_ARR[kind]];
     try{await Store.put(kind,o);const k=arr.findIndex(z=>z.id===rid);if(k>=0)arr[k]=o;shut();UI.render()}catch(e){busy=false;ok.textContent='好了';toast('没存上：'+(e.message||e))}}},'好了');
-  const sync=()=>{tiles.forEach((e,id)=>badge(e,sel.indexOf(id)));n.textContent=sel.length?'选了 '+sel.length+' 张，按选的顺序排':'最多选 4 张，不选就用最前面四张'};
+  const sync=()=>{tiles.forEach((e,id)=>badge(e,sel.indexOf(id)));n.textContent=sel.length+' / 4'};
   const el=h('div',{class:'pp'},h('div',{class:'pp-top'},h('button',{type:'button',onclick:()=>shut()},'取消'),h('b',{},'选主图'),ok),h('div',{class:'pp-tip'},n,h('button',{type:'button',onclick:()=>{sel=[];sync()}},'清空')),
     h('div',{class:'pp-sc'},h('div',{class:'us-grid'},ps.map(id=>{const e=photoEl(id,()=>{const k=sel.indexOf(id);if(k>=0)sel.splice(k,1);else if(sel.length>=TOPN){toast('最多四张，先取消一张');return}else sel.push(id);sync()});tiles.set(id,e);return e}))));
   const shut=()=>{el.classList.add('bye');setTimeout(()=>el.remove(),200)};
@@ -161,7 +161,7 @@ function badge(e,k){let b=e.querySelector('.topn');if(k<0){b&&b.remove();e.class
 function photoPad(photos,pending,top,change){
   const el=h('div',{class:'pad'}),hint=h('div',{class:'pad-h'}),grid=h('div',{class:'pad-g'}),els=new Map();el.append(hint,grid);
   const mark=()=>{for(const [k,e] of els)badge(e,top.indexOf(k));const all=photos.length+pending.length;
-    hint.replaceChildren(...(all?[h('b',{},'照片 '+all+' 张'),!VIEW&&all>1&&h('span',{},top.length?'数字是主图的顺序':'点照片选主图，最多 4 张')].filter(Boolean):[]))};
+    hint.replaceChildren(...(all?[h('b',{},'照片 '+all+' 张')]:[]))};
   const pick=k=>{const i=top.indexOf(k);if(i>=0)top.splice(i,1);else if(top.length>=TOPN){toast('最多四张，先取消一张');return}else top.push(k);mark();change&&change()};
   const cell=(k,e,rm)=>{if(!VIEW)e.append(h('button',{type:'button',class:'pad-x','aria-label':'拿掉这张',onclick:ev=>{ev.stopPropagation();const i=top.indexOf(k);if(i>=0)top.splice(i,1);const go=()=>{rm();els.delete(k);e.remove();mark()};calm()?go():play(e,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7)'}],160).then(go)}},'×'));els.set(k,e);return e};
   const draw=()=>{for(const [k,e] of [...els])if(!photos.includes(k)&&!pending.includes(k)){e.remove();els.delete(k)}

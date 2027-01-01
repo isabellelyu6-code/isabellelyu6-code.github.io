@@ -114,7 +114,7 @@ const Backup=(()=>{
 })();
 
 function exportBackupPage(){
-  const state=h('div',{style:'white-space:pre-wrap;line-height:1.8;margin:14px 0;overflow-wrap:anywhere'},'选好要导出的内容，点开始。照片多的话要几分钟，请保持屏幕常亮、别切走。');
+  const state=h('div',{style:'white-space:pre-wrap;line-height:1.8;margin:14px 0;overflow-wrap:anywhere'},'');
   const out=h('div'),go=h('button',{type:'button',class:'button button-fill',style:'height:46px;margin:10px 0'},'开始导出');
   const opts={text:true,site:true,photos:true};
   const chk=(k,t,d)=>{const cb=h('input',{type:'checkbox'});cb.checked=true;cb.onchange=()=>{opts[k]=cb.checked};return h('label',{},h('span',{},h('b',{},t),d),cb)};
@@ -140,8 +140,8 @@ function exportBackupPage(){
     finally{go.disabled=false;go.textContent='再导出一次'}
   };
   return [h('div',{class:'ex-c'},
-    chk('text','全部文字','信、回忆、约会、回忆录、纸条，有一份能直接打开看的'),
-    chk('site','全部界面','整个网站的页面、样式、字体和图片文件'),
-    chk('photos','全部照片','所有原图，太多会自动分成几个包')),
+    chk('text','全部文字',''),
+    chk('site','全部界面',''),
+    chk('photos','全部照片','')),
     h('div',{class:'block'},state,go,out)];
 }
