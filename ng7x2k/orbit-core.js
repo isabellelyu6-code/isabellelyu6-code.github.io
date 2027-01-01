@@ -2,7 +2,7 @@
 /* 纯享/编辑模式：每次打开都默认纯享；切到编辑只在这一次打开期间有效，关掉 App 再开又是纯享 */
 const VIEW=(()=>{try{const q=new URLSearchParams(location.search).get('mode');if(q==='edit')sessionStorage.setItem('orbit-edit','1');else if(q==='view')sessionStorage.removeItem('orbit-edit');localStorage.removeItem('orbit-mode');return sessionStorage.getItem('orbit-edit')!=='1'}catch(e){return true}})();
 document.documentElement.classList.toggle('view-mode',VIEW);
-function setMode(m){try{if(S.view)sessionStorage.setItem('orbit-tab',S.view);if(m==='edit')sessionStorage.setItem('orbit-edit','1');else sessionStorage.removeItem('orbit-edit')}catch(e){}location.href=location.pathname+'?mode='+m}
+function setMode(m){try{sessionStorage.setItem('orbit-nobd','1');if(S.view)sessionStorage.setItem('orbit-tab',S.view);if(m==='edit')sessionStorage.setItem('orbit-edit','1');else sessionStorage.removeItem('orbit-edit')}catch(e){}location.href=location.pathname+'?mode='+m}
 /* core: config, helpers, crypto, cloud store, login, data. No UI code here except through hooks (UI.*). */
 const SUPABASE_URL='https://naedsprhisphrqmduaap.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hZWRzcHJoaXNwaHJxbWR1YWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzgwMTYsImV4cCI6MjExMTExNDAxNn0.BrNZN9tHjJNo58ppGJoTaxKv_sqzEzA2wu4sxJ6iJ5o';
@@ -221,10 +221,11 @@ async function enter(key){
   if(!G2.ok())await G2.ask();
   const locked=document.documentElement.classList.contains('needs-login');
   UI.enter();
-  if(locked){
+  if(locked&&bdHold){app.loginScreen.close('#lock',false);document.documentElement.classList.remove('needs-login')}
+  else if(locked){
     const L=$('#lock');play(L,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],420).then(()=>{app.loginScreen.close('#lock',false);document.documentElement.classList.remove('needs-login');stopAnim(L)});
   }
-  listen();
+  listen();if(bdHold)keepThumbs();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)syncIfChanged().then(ch=>{if(ch)UI.render()}).catch(()=>{})});
   window.addEventListener('online',()=>{if(KEY)link(true)});
 }
@@ -266,12 +267,12 @@ async function boot(){
     await restoreDevice();
     if(!KEY){
       html.classList.add('needs-login');
-      html.removeAttribute('data-starting');
+      html.removeAttribute('data-starting');if(!bdHold)html.removeAttribute('data-bday');
       app.loginScreen.open('#lock',false);
     }
-    html.removeAttribute('data-starting');
+    html.removeAttribute('data-starting');if(!bdHold)html.removeAttribute('data-bday');
   }catch(e){
-    const launch=document.querySelector('#launch');
+    const launch=document.querySelector('#launch');launch.classList.add('say');
     launch.querySelector('span').textContent='暂时没能打开，请检查网络后重试';
     launch.querySelector('a').hidden=false;
   }
@@ -280,7 +281,7 @@ async function restoreDevice(){
   const msg=$('#lockMsg'),k=await Dev.load();
   /* 这台设备存过内容：先直接打开，不等网络 */
   if(k&&await Cache.get('cfg','main')){
-    try{sb=null;await enter(k);link(false);return}catch(e){KEY=null}
+    try{sb=null;await enter(k);if(bdHold)setTimeout(()=>link(false),2600);else link(false);return}catch(e){KEY=null}
   }
   try{sb=await within(loadSupabase(),12000)}catch(e){if(!isOff()){msg.textContent='网络不太好，没连上云端，请稍后刷新';return}}
   if(k&&await whoami()!=='out'){try{await enter(k);keepThumbs();return}catch(e){KEY=null}}

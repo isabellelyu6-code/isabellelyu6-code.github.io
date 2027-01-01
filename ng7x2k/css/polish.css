@@ -185,3 +185,9 @@ html:has(body.opening),body.opening{background:var(--page)!important}
 /* 回忆里加一页 */
 .add-pg{display:block;width:auto;margin:12px auto 0;border:0;border-radius:99px;min-height:42px;padding:0 20px;background:rgba(224,69,123,.1);color:var(--rose);font-size:15px;transition:transform .2s var(--out)}.add-pg:active{transform:scale(.95)}
 .pg-pad .us-ph{transition:opacity .18s}.pg-pad .us-ph.off{opacity:.28}.pg-pad .us-ph.off:after{content:'不放';position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--ink)}
+
+/* 生日页背景的两团光：用渐变画，不用实时模糊，手机上不卡 */
+#bday .bd-bg:before,#bday .bd-bg:after{width:110vmax;height:110vmax;filter:none;opacity:.55;will-change:transform;animation:bdDrift 26s ease-in-out infinite alternate,bdglow 1.4s ease-out backwards}
+#bday .bd-bg:before{left:-50vmax;top:-46vmax;background:radial-gradient(closest-side,#f6c9c9,rgba(246,201,201,.55) 45%,rgba(246,201,201,0))}
+#bday .bd-bg:after{right:-54vmax;bottom:-50vmax;background:radial-gradient(closest-side,#f8e0b4,rgba(248,224,180,.55) 45%,rgba(248,224,180,0))}
+@keyframes bdglow{from{opacity:0}}

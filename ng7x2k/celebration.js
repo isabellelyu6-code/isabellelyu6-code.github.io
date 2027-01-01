@@ -11,18 +11,29 @@ function specialToday(){
   for(const x of S.cfg.specials||[]){if(!/^\d\d-\d\d$/.test(x.md||''))continue;const p=prep(x,true),n=dayNum(p.occ)-t;if(n>=0&&n<=leadOf(x)&&(!best||n<best.n))best={n,p}}
   return best?Object.assign(best.p,{preview:false,ahead:best.n}):null}
 const specialTitle=s=>nameOf(s.who)+' 的 '+s.age+' 岁生日快乐';
-/* 打开就弹出来，看到最后一页才算看过；生日当天会再弹一次。编辑模式不弹，不打扰改东西 */
-let shownFor='';
+/* 生日那几天，每次打开网站第一眼就是生日页；首页等关掉它的时候才画，不会先闪一下。编辑模式不弹 */
+let shownFor='',bdHold=null;
 const bdKey=sp=>sp.occ+'|'+todayStr();
-const bdSeen=sp=>{try{return localStorage.getItem('orbit-bd-seen')===bdKey(sp)}catch(e){return false}};
-const bdDone=sp=>{if(!sp.preview)try{localStorage.setItem('orbit-bd-seen',bdKey(sp))}catch(e){}};
+/* 记在手机里：哪几天要直接上生日页。下次打开，启动画面就能先用生日页的底色 */
+const bdHint=()=>{try{localStorage.setItem('orbit-bd',JSON.stringify((S.cfg.specials||[]).filter(x=>/^\d\d-\d\d$/.test(x.md||'')).map(x=>[x.md,leadOf(x)])))}catch(e){}};
+function bootBirthday(){
+  bdHint();const sp=specialToday();let skip=false;
+  try{skip=!!sessionStorage.getItem('orbit-nobd');sessionStorage.removeItem('orbit-nobd')}catch(e){}
+  if(!sp||!VIEW||/^#birthday/.test(location.hash))return false;
+  shownFor=bdKey(sp);if(skip)return false;
+  S.bday=sp;bdHold=sp;document.documentElement.setAttribute('data-bday','');showBirthday(sp,true);return true;
+}
+/* 生日页开着时云端有更新：首页先不动，只把后面几页要用的字换成最新的 */
+function bdFresh(){bdHint();const n=specialToday();if(n&&bdHold&&n.occ===bdHold.occ&&n.who===bdHold.who)Object.assign(bdHold,n)}
 const bdBusy=()=>!!document.querySelector('.popup.modal-in,.sheet-modal.modal-in,.dialog.modal-in,.us-viewer,.cpv,.pp,.lv-read,.photo-reverse')||['#bday','#story','#dshow','#show'].some(k=>!$(k).hidden);
 function checkSpecial(initial){
+  if(bdHold){bdFresh();return}
+  bdHint();
   const sp=specialToday();const changed=(sp?sp.occ:'')!==(S.bday?S.bday.occ:'');S.bday=sp;
   const m=/^#birthday(\d)?$/.exec(location.hash);
   if(m&&initial){history.replaceState(null,'',location.pathname+location.search);UI.render();return openBirthdayEditor((+m[1]||1)-1,false)}
   if(sp&&!VIEW)shownFor=bdKey(sp);
-  if(sp&&shownFor!==bdKey(sp)&&!bdSeen(sp)&&!bdBusy()){shownFor=bdKey(sp);UI.render();showBirthday(sp)}
+  if(sp&&shownFor!==bdKey(sp)&&!bdBusy()){shownFor=bdKey(sp);UI.render();showBirthday(sp)}
   else if(initial||changed)UI.render();
 }
 let bdFx=null,bdTimers=[],bdRaf=0;
@@ -30,7 +41,7 @@ const later=(fn,ms)=>{const t=setTimeout(fn,ms);bdTimers.push(t);return t};
 let bdFrom='';
 function closeBirthday(silent){
   bdTimers.forEach(clearTimeout);bdTimers=[];cancelAnimationFrame(bdRaf);bdRaf=0;if(bdFx){bdFx.stop();bdFx=null}
-  if(!silent){const el=$('#bday');if(el.hidden)return;UI.render();stageOut(el,()=>bdFrom==='chip'&&S.view==='tl'?[...document.querySelectorAll('#tlTop .cd-i')].find(e=>/生日/.test(e.textContent)):null);if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
+  if(!silent){const el=$('#bday');if(el.hidden)return;bdHold=null;document.documentElement.removeAttribute('data-bday');UI.render();stageOut(el,()=>bdFrom==='chip'&&S.view==='tl'?[...document.querySelectorAll('#tlTop .cd-i')].find(e=>/生日/.test(e.textContent)):null);if(window.bdBack){const f=window.bdBack;window.bdBack=null;setTimeout(f,300)}}
 }
 /* 很轻的金色微光：慢慢往上飘；许愿、结尾时散开一小簇 */
 function makeDust(cv){
@@ -69,9 +80,9 @@ function birthdayLetter(sp){
   const near=a=>a.sort((x,y)=>gap(x)-gap(y)||(y.created||0)-(x.created||0))[0];
   return c.find(l=>l.openOn===sp.occ)||near(c.filter(l=>/生日|birthday|\d\s*岁/i.test(l.title||'')&&(gap(l)<=90||!l.openOn&&(l.created||0)>Date.parse(sp.occ)-90*864e5)))||near(c.filter(l=>gap(l)<=7))||null;
 }
-function showBirthday(sp){
+function showBirthday(sp,now){
   closeBirthday(true);
-  const el=$('#bday'),tf=tapFrom();bdFrom=tf&&tf.classList.contains('cd-i')?'chip':'';el.className='';el.replaceChildren();stageIn(el);
+  const el=$('#bday'),tf=tapFrom();bdFrom=tf&&tf.classList.contains('cd-i')?'chip':'';el.className='';el.replaceChildren();if(now){el._k=(el._k||0)+1;stopAnim(el);el.style.pointerEvents='';el.hidden=false}else stageIn(el);
   const age=sp.age||0,who=sp.demo?"亲爱的":nameOf(sp.who),occ=sp.occ;
   const cv=h('canvas',{class:'fx'}),wrap=h('div',{class:'wrap'}),seg=h('div',{class:'bd-seg'},[0,1,2,3].map(()=>h('i'))),sc=h('div',{class:'sc'},wrap);
   const fx=bdFx=makeDust(cv);let onTap=null;
@@ -108,7 +119,7 @@ function showBirthday(sp){
       ['pointerdown'].forEach(t=>box.addEventListener(t,on));['pointerup','pointercancel','pointerleave'].forEach(t=>box.addEventListener(t,off));
       box.addEventListener('contextmenu',e=>e.preventDefault());
       const loop=t=>{
-        const dt=Math.min(64,t-last);last=t;
+        const dt=Math.min(250,t-last);last=t;
         if(!done){p=down?Math.min(1,p+dt/2400):Math.max(0,p-dt/1200);draw();
           if(p>=1){done=true;fl.setAttribute('opacity',0);sm.setAttribute('opacity',1);sm.classList.add('go');el.classList.add('lit');
             const r=box.getBoundingClientRect();fx.burst(r.left+r.width/2,r.top+r.height*.32,70);
@@ -167,7 +178,6 @@ function unbox(read=false,end=false){
     }
     function finale(){
       if(stageName==='encore')return;
-      bdDone(sp);
       if(scene.isConnected)burst();
       const story=S.story?.chapters?.length;
       function leave(fn){window.bdBack=null;closeBirthday();fn()}

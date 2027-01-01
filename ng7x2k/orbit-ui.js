@@ -455,9 +455,9 @@ const UI={
 
   },
   async refresh(manual){const b=$('#btnRefresh i');b&&b.classList.add('spin');try{await loadAll();UI.render();if(manual)toast('已刷新')}catch(e){if(manual)toast('刷新失败，稍后再试')}b&&b.classList.remove('spin')},
-  render(){Nest.refresh();renderTop();renderTL();renderDates();renderAlbum();renderLetters()},
+  render(){if(bdHold){bdFresh();return}Nest.refresh();renderTop();renderTL();renderDates();renderAlbum();renderLetters()},
   goLetters(){app.tab.show('#tab-letters');S.view='letters'},
-  enter(){UI.render();try{const t=sessionStorage.getItem('orbit-tab');sessionStorage.removeItem('orbit-tab');if(t&&t!=='tl'){app.tab.show('#tab-'+t,false);S.view=t}if(t)toast(VIEW?'只能看了':'可以改了')}catch(e){}enterTab(1);Nest.begin();checkSpecial(true);if(!S.cfg._seen&&!S.mem.length&&!(S.cfg.specials||[]).length&&!S.cfg.since)setTimeout(()=>openSettings(true),600)}
+  enter(){if(bootBirthday()){Nest.begin();return}UI.render();try{const t=sessionStorage.getItem('orbit-tab');sessionStorage.removeItem('orbit-tab');if(t&&t!=='tl'){app.tab.show('#tab-'+t,false);S.view=t}if(t)toast(VIEW?'只能看了':'可以改了')}catch(e){}enterTab(1);Nest.begin();checkSpecial(true);if(!S.cfg._seen&&!S.mem.length&&!(S.cfg.specials||[]).length&&!S.cfg.since)setTimeout(()=>openSettings(true),600)}
 };
 
 /* Read-only archive. One encrypted row per line keeps large albums manageable. */
