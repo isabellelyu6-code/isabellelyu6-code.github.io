@@ -11,7 +11,7 @@ function star(k){audio();panel3(0);if(view==='hide')return star3(k);if(mode!=='w
 // 每个人最爱的那一招和自己的说法
 const STARS={frog:['laugh','哇哈哈哈哈哈！'],baby:['andy','安迪～（咔嚓）'],sigma:['good','……稳。'],bean:['hora','吼啦！我跳起来有你高了！'],chick:['laugh','咕哈哈哈哈！'],powder:['good','水温正好。'],mouse:['spicy','嘎嘎滴辣虾！有虾吗？'],dog:['laugh','汪哈哈哈哈哈！'],poop:['andy','安迪～我站远点喊。'],cat:['good','（歪头，点赞）'],fish:['hora','吼啦！水花满分。'],rabbit:['andy','安迪～……是不是太大声了？'],tea:['laugh','哈哈哈哈！要溢出来了！']};
 // 躲猫猫里：当选手时喊出来很威风，也很危险
-function star3(k){const X=HX;if(!X||X.cine||X.done||X.P.in||X.P.o.mv)return;show3(X.P.o,X.P.id,k,null,.9);tell(MOVE[k].s,X.P.x,X.P.y+X.P.h+.4,X.P.z,1.8);if(X.kind!=='dodge'||X.prep>0||!X.U)return;const U=X.U;if(Math.hypot(U.x-X.P.x,U.z-X.P.z)<22&&['patrol','walk','look','check'].includes(U.st)){U.st='look';U.lt=0;U.path=findPath(X.C,U.x,U.z,X.P.x,X.P.z)||[];tell('谁在喊？',U.x,U.h+.5,U.z,1.8)}
+function star3(k){const X=HX;if(!X||X.cine||X.done||X.P.in||X.P.o.mv)return;show3(X.P.o,X.P.id,k,null,.9);if(X.net)ask({k:'ac',m:k});tell(MOVE[k].s,X.P.x,X.P.y+X.P.h+.4,X.P.z,1.8);if(X.kind!=='dodge'||X.prep>0||!X.U)return;const U=X.U;if(Math.hypot(U.x-X.P.x,U.z-X.P.z)<22&&['patrol','walk','look','check'].includes(U.st)){U.st='look';U.lt=0;U.path=findPath(X.C,U.x,U.z,X.P.x,X.P.z)||[];tell('谁在喊？',U.x,U.h+.5,U.z,1.8)}
  if(X.dare>X.tm)return;X.dare=X.tm+20;say3('喊得好。十秒之内别被抓住，就多一张奶票。',3);const r=X.run;hw(10).then(()=>{if(HX!==X||X.run!==r||X.done||X.cine)return;X.got++;X.coins.push({got:1,m:{visible:false,rotation:{}},x:999,z:999});SFX.get();tell('奶票 +1',X.P.x,X.P.y+X.P.h+.4,X.P.z,1.6);roster()})}
 
 /* ---------- 动作面板 ---------- */
