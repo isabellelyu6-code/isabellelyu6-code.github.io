@@ -138,3 +138,6 @@ export async function connect() {
   } catch { store.cloud = null; }
 }
 export const toggleSeen = id => { if (store.seen[id]) { const s = { ...store.seen }; delete s[id]; store.seen = s; } else store.seen = { ...store.seen, [id]: Date.now() }; save(); };
+
+// “今晚”从哪个正午算起：天亮以后到中午之前，指的是接下来的那一夜，不是刚过去的
+export const nightNoon = t => { const n = noonBefore(t); return t - n > 15 * 36e5 && sunAlt(t) > -6 ? n + 864e5 : n; };

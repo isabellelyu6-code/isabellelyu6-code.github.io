@@ -1,5 +1,5 @@
 // 比星图更多：扩展星表、在线点查、百科、暗空、出门判断、导览、拍摄
-import { DB, S, $, $$, esc, unit, radec, dot, norm, D2R, clamp, LS, hm, md, wd, parts, noonBefore, altaz, rotHor, sunAlt, altOf, bodyVec, bodies, starName, lyText, dirName, CITIES, temp } from './core.js';
+import { DB, S, $, $$, esc, unit, radec, dot, norm, D2R, clamp, LS, hm, md, wd, parts, noonBefore, nightNoon, altaz, rotHor, sunAlt, altOf, bodyVec, bodies, starName, lyText, dirName, CITIES, temp } from './core.js';
 import { DSO_TYPE } from '../data/lore.js';
 import { standalone, weather, kpNow, kpNeed } from './live.js';
 const A = window.Astronomy; Object.assign(DSO_TYPE, {"G": "星系", "GPair": "星系对", "GTrpl": "星系群", "GGroup": "星系群", "OCl": "疏散星团", "GCl": "球状星团", "PN": "行星状星云", "HII": "电离氢区", "EmN": "发射星云", "Neb": "星云", "RfN": "反射星云", "SNR": "超新星遗迹", "Cl+N": "星团与星云", "DrkN": "暗星云", "*Ass": "星协", "Nova": "新星"});
@@ -32,7 +32,7 @@ export async function verdict() {
   let w = null, kp = null; try { await loadDark(); } catch { } if (standalone) [w, kp] = await Promise.all([weather().catch(() => null), kpNow().catch(() => null)]);
   const s0 = sqm(S.loc.lat, S.loc.lon) ?? 21, base = clamp((nelm(s0) - 3) / 3.6, 0, 1), W = w ? new Map(w.hourly.time.map((t, i) => [t, i])) : null, need = kpNeed(), K = kp ? kp.map(x => [Date.parse(x.time_tag + 'Z'), +x.kp]) : [];
   const night = n => { const H = []; for (let i = 3; i <= 21; i++) { const t = n + i * 36e5, sa = sunAlt(t), dkf = clamp((-sa - 7) / 9, 0, 1); let c = null; if (W) { const j = W.get(Math.round(t / 36e5) * 3600); if (j != null) c = w.hourly.cloud_cover[j]; } const mv = bodyVec('Moon', t).v, ma = altOf(mv, t), fr = A.Illumination('Moon', new Date(t)).phase_fraction, moon = ma > 0 ? fr * Math.min(1, .35 + ma / 45) : 0, k = K.filter(x => x[0] <= t && t - x[0] < 108e5)[0]?.[1] ?? null; H.push({ t, dk: dkf, c, moon, k, s: 100 * dkf * (c == null ? 1 : (1 - c / 100) ** 1.25) * (.5 + .5 * base * (1 - .75 * moon)) }); } const mx = Math.max(...H.map(h => h.s)); let a = H.findIndex(h => h.s === mx), b = a; while (a > 0 && H[a - 1].s > mx * .78) a--; while (b < H.length - 1 && H[b + 1].s > mx * .78) b++; const au = H.filter(h => h.k != null && h.k >= need && h.dk > .4 && (h.c ?? 50) < 65); return { n, H, mx, a: H[a].t, b: H[b].t + 36e5, best: H[(a + b) >> 1], hasC: H.some(h => h.dk > .2 && h.c != null), dark: H.some(h => h.dk > .3), au }; };
-  const n0 = noonBefore(S.t), N = [...Array(7)].map((_, i) => { const p = parts(n0 + i * 864e5 + 36e5); return night(n0 + i * 864e5); }); return { N, s0, need, w: !!w };
+  const n0 = nightNoon(S.t), N = [...Array(7)].map((_, i) => { const p = parts(n0 + i * 864e5 + 36e5); return night(n0 + i * 864e5); }); return { N, s0, need, w: !!w };
 }
 // ---------- 说话 ----------
 let zv = null; const voice = () => zv ??= speechSynthesis.getVoices().filter(v => /^zh([-_](CN|Hans))?/i.test(v.lang)).sort((a, b) => /CN|Hans/i.test(b.lang) - /CN|Hans/i.test(a.lang))[0] || null;
