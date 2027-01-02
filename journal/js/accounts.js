@@ -195,19 +195,6 @@ async function findLost(){const K='lyra-findlost2';try{if(S.mode!=='supa'||local
       const b=e.target.closest('[data-fl]');if(!b||b.disabled)return;const o=best.get(b.dataset.fl),i=S.entries.findIndex(x=>x.id===o.id),c=i>=0?S.entries[i]:null;
       const n=c?{...c,body:o.body,title:(c.title||'').length>=(o.title||'').length?c.title:o.title,updated:Date.now()}:fixEntry({...o,updated:Date.now()});if(i>=0)S.entries[i]=n;else S.entries.push(n);await Store.put('entries',structuredClone(n));b.disabled=true;b.textContent='已恢复'}
   }catch(e){}}
-async function restoreJournal(){let idx=null;try{idx=await Store.get('meta','backups')}catch(e){}const list=idx?idx.list:[];
-  modal(`<h3>自动备份</h3><p class="muted">每天打开日记时自动加密备份一份文字（不含照片），存在 Lyra 云端：最近 14 天每天一份，再往前每周一份，保留 8 周。</p>${list.length?list.map(b=>`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${new Date(b.at).toLocaleString('zh-CN',{hour12:false})} · ${b.n} 篇</span><span style="display:flex;gap:6px"><button class="btn line" data-rb="${esc(b.id)}">补回缺的</button><button class="btn line" data-rr="${esc(b.id)}">恢复成那时的文字</button></span></div>`).join(''):'<p class="muted">还没有备份。</p>'}<div class="row"><button class="btn pri" data-a="no">关闭</button></div>`);
-  $('#modalBox').onclick=async e=>{if(e.target.closest('[data-a=no]')){$('#modalBox').onclick=null;return closeModal()}
-    const b=e.target.closest('[data-rb],[data-rr]');if(!b)return;const full=!!b.dataset.rr,bid=b.dataset.rb||b.dataset.rr;
-    $('#modalBox').onclick=null;
-    const snap=await Store.get('journalBackup',bid);if(!snap){closeModal();return toast('这份备份读不出来')}
-    if(full&&!(await ask('恢复成那时的文字？','这份备份里有的日记，标题、正文、心情、地点、标签会换回那时的样子；照片保留现在的。之后新写的日记不受影响，缺的日记也会补回来。','恢复',true)))return;
-    let n=0,m=0;
-    for(const nb of snap.notebooks)if(!S.notebooks.some(x=>x.id===nb.id)){S.notebooks.push(nb);await Store.put('notebooks',nb)}
-    for(const en of snap.entries){const i=S.entries.findIndex(x=>x.id===en.id);
-      if(i<0){const x=fixEntry({...en});S.entries.push(x);await Store.put('entries',x);n++}
-      else if(full){const cur=S.entries[i];const x=fixEntry({...cur,...en,photos:cur.photos,files:cur.files,thumbs:cur.thumbs,updated:Date.now()});const sig=o=>JSON.stringify(['title','body','mood','tags','place','date','nb','fav','also'].map(k=>o[k]));if(sig(x)!==sig(cur)){S.entries[i]=x;await Store.put('entries',x);m++}}}
-    closeModal();render();toast(n||m?[n?`加回了 ${n} 篇`:'',m?`换回了 ${m} 篇`:''].filter(Boolean).join('，'):'没有需要恢复的')}}
 /* data saved by the first version (no accounts, not encrypted) moves into the first new account */
 async function migrateLegacy(){const L=Sys.legacy;if(!L)return 0;
   try{const [nbs,ens,meta]=await Promise.all([L.all('notebooks'),L.all('entries'),L.all('meta')]);if(!ens.length&&!nbs.length)return 0;
