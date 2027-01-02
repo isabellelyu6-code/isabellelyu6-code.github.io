@@ -46,8 +46,8 @@ function clay(list,paint=[],res=40,bones=null){const f=field(list);let lo=[9,9,9
   if(v!==V[id(i,j,k+1)]<0)quad(at[id(i-1,j-1,k)],at[id(i,j-1,k)],at[id(i,j,k)],at[id(i-1,j,k)],v)}
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));if(bones){G.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));G.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4))}G.setIndex(ix);G.f=f;return G}
 
-/* ---------- 皮肤：光滑软糯的缎面软胶。光绕过去、透进去，暗处发暖橙，高光又宽又柔 ---------- */
-const CLAY=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.47,envMapIntensity:.8});
+/* ---------- 皮肤：光滑软糯的哑光软胶。光绕过去、透进去，暗处发暖橙，不反光，只留一点很宽很淡的亮面 ---------- */
+const CLAY=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,envMapIntensity:.5});
 const WARM={value:0}; // 实景地图里（冷光）为 1
 CLAY.onBeforeCompile=s=>{s.uniforms.wm=WARM;s.vertexShader=s.vertexShader.replace('#include <shadowmap_vertex>',THREE.ShaderChunk.shadowmap_vertex.replace(/shadowNormalBias/g,'shadowNormalBias*3.2'));
  
@@ -62,12 +62,12 @@ CLAY.onBeforeCompile=s=>{s.uniforms.wm=WARM;s.vertexShader=s.vertexShader.replac
 float l=max(dot(ir,vec3(.35,.5,.15)),1e-4),nv=clamp(dot(normalize(vViewPosition),normal),0.,1.);
 vec3 tn=mix(vec3(1.),ir/l,mix(.42,.5,wm));float k=pow(l/(l+.5),mix(.72,.86,wm))*mix(1.32,1.36,wm),sa=clamp((al.r-al.b)/al.r*1.5,0.,1.);k/=1.+max(k-.78,0.)*.75; // 压住反差，像泡棉里散开的光
 float dk=clamp(1.-k*1.05,0.,1.);
-vec3 sk=pow(al,1.+vec3(.0,.42,.75)*dk*sa+vec3(0.,mix(.15,.2,wm),mix(.72,.62,wm))*sa)*k*tn; // 越暗越橙
-sk+=mix(al,vec3(1.,.95,.82),.35)*pow(1.-nv,2.6)*k*.2; // 一圈柔边
+vec3 sk=pow(al,1.+vec3(.0,.42,.75)*dk*sa+vec3(0.,mix(.17,.33,wm),mix(.72,.6,wm))*sa)*k*tn; // 越暗越橙
+sk+=mix(al,vec3(1.,.95,.82),.35)*pow(1.-nv,2.6)*k*.15; // 一圈柔边
 sk=mix(sk,vec3(1.,.96,.84)*k,smoothstep(.7,1.3,k)*.16); // 受光面泛奶油色
 vec3 vn=normalize(normal);float sb=exp(-pow((abs(vn.x)-.66)/.19,2.))*smoothstep(-.55,.25,vn.y)*(1.-smoothstep(.55,.85,vn.y))+.75*exp(-pow((vn.y-.8)/.2,2.))*exp(-vn.x*vn.x*7.); // 棚拍那种两侧长条柔光
-sk=mix(sk,min(mix(al,vec3(1.,.9,.62),.6)*(k*1.2+.02),vec3(1.1)),sb*.34);
-outgoingLight=sk+(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.95;
+sk=mix(sk,min(mix(al,vec3(1.,.9,.62),.6)*(k*1.2+.02),vec3(1.1)),sb*.2);
+outgoingLight=sk+(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*.3;
 #include <opaque_fragment>`)};
 const flatM={};const mat=(c,o={})=>{const k=c+JSON.stringify(o);return flatM[k]||(flatM[k]=new THREE.MeshStandardMaterial({color:c,roughness:.6,...o}))};
 const mesh=(g,m,x=0,y=0,z=0,s=1)=>{const o=new THREE.Mesh(g,typeof m==='string'?mat(m):m);o.position.set(x,y,z);Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);o.castShadow=true;o.receiveShadow=true;return o};
@@ -83,14 +83,14 @@ const bit=(g,x=0,y=0,z=0,s=1)=>mesh(g,CLAY,x,y,z,s);
 /* ---------- 眼睛：一片微微鼓起的浅绿圆片嵌在头侧，黑瞳孔会转，肉色眼皮会合 ---------- */
 const EYEG=(()=>{const g=new THREE.SphereGeometry(1,48,32),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)*.5+.5,p.getY(i)*.5+.5);return g})(),EYEM={},
  PUP=new THREE.SphereGeometry(1.055,40,10,0,Math.PI*2,0,.52).rotateX(Math.PI/2),LID=new THREE.SphereGeometry(1.1,28,12,0,Math.PI*2,0,Math.PI/2);
-function eyeMat(o,n){const k=o+n;if(EYEM[k])return EYEM[k];const q=document.createElement('canvas');q.width=q.height=256;const c=q.getContext('2d'),g=c.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,n);g.addColorStop(.52,n);g.addColorStop(.68,o);g.addColorStop(.82,o);g.addColorStop(.91,n);g.addColorStop(.965,'#2a3a1e');g.addColorStop(1,'#2a3a1e');c.fillStyle=g;c.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(q);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return EYEM[k]=new THREE.MeshStandardMaterial({map:t,roughness:.14,envMapIntensity:.7})}
-function eye(r,o='#86a866',n='#4f7d40',lid,tilt=0,low=0){const g=new THREE.Group(),b=new THREE.Group();b.scale.set(r,r*1.07,r*.5);g.add(b);const L=[mesh(EYEG,eyeMat(o,n)),mesh(PUP,mat('#050605',{roughness:.2,envMapIntensity:.25}),0,0,0,[.94,1.06,1]),mesh(BALL,mat('#ffffff',{emissive:'#ffffff',emissiveIntensity:.55}),.22,.4,.94,[.12,.15,.05])];L[1].name='pup';if(lid){const q=new THREE.Group(),m=mesh(LID,mat(lid,{roughness:.5,envMapIntensity:.6}));m.name='lid';m.rotation.x=-1.4+low;q.rotation.z=tilt;q.add(m);b.add(q);g.userData.low=low;m.castShadow=false}for(const m of L){m.castShadow=m.receiveShadow=false;b.add(m)}g.name='eye';return g}
+function eyeMat(o,n){const k=o+n;if(EYEM[k])return EYEM[k];const q=document.createElement('canvas');q.width=q.height=256;const c=q.getContext('2d'),g=c.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,n);g.addColorStop(.52,n);g.addColorStop(.68,o);g.addColorStop(.82,o);g.addColorStop(.91,n);g.addColorStop(.965,'#2a3a1e');g.addColorStop(1,'#2a3a1e');c.fillStyle=g;c.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(q);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return EYEM[k]=new THREE.MeshStandardMaterial({map:t,roughness:.3,envMapIntensity:.4})}
+function eye(r,o='#86a866',n='#4f7d40',lid,tilt=0,low=0){const g=new THREE.Group(),b=new THREE.Group();b.scale.set(r,r*1.07,r*.5);g.add(b);const L=[mesh(EYEG,eyeMat(o,n)),mesh(PUP,mat('#050605',{roughness:.35,envMapIntensity:.15}),0,0,0,[.94,1.06,1]),mesh(BALL,mat('#ffffff',{emissive:'#ffffff',emissiveIntensity:.55}),.22,.4,.94,[.12,.15,.05])];L[1].name='pup';if(lid){const q=new THREE.Group(),m=mesh(LID,mat(lid,{roughness:.5,envMapIntensity:.6}));m.name='lid';m.rotation.x=-1.4+low;q.rotation.z=tilt;q.add(m);b.add(q);g.userData.low=low;m.castShadow=false}for(const m of L){m.castShadow=m.receiveShadow=false;b.add(m)}g.name='eye';return g}
 let FX=null;
 const eyes=(f,x,y,r,o={})=>{if(FX)FX.e=[f,x,y,r];return[1,-1].map(k=>{const h=hit(f,k*x,y),g=eye(r,o.o,o.n,o.lid||FX.c,-k*(o.tilt||0),o.low||0),n=h.n.clone().lerp(Z1,o.face??.25);n.y*=.62;n.normalize();g.position.copy(h.p).addScaledVector(h.n,-r*(o.sink??.1));{const X=new THREE.Vector3(0,1,0).cross(n).normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,n.clone().cross(X),n))}g.children[0].scale.y*=o.sy||1.12;return g})};
 const arcs=(f,x,y,w,c='#3a2f1c')=>[1,-1].map(k=>{const m=curve(f,T5.map(t=>[k*x+t*w,y-w*.62*t*t+k*t*-.006]),w*.2,c,.006);m.name='arc';return m});
 
 /* ---------- 嘴：一张网格，在 抿着 / 说话 / 大笑 / 惊讶 之间平滑变形 ---------- */
-const MOUTHM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,envMapIntensity:.4,side:THREE.DoubleSide});
+const MOUTHM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,envMapIntensity:.25,side:THREE.DoubleSide});
 function mouth(f,y,w,o={}){const nu=22,nv=6,S={shut:o.low?{w:w*.98,h:w*o.deep*.66,k:w*.16,d:0}:{w,h:.0075,k:o.k??.03,d:0},talk:{w:w*.82,h:w*.55,k:.02,d:0},ha:{w:w*(o.big||1.2),h:w*(o.deep||1.15),k:w*.2,d:0},oh:{w:w*.46,h:w*.62,k:0,d:w*.3}},
  lay=(s,open)=>{const P=[],top=u=>y+s.k*u*u+s.d*Math.sqrt(1-u*u*.999),dep=u=>s.h*Math.pow(Math.max(0,1-Math.pow(Math.abs(u),2.7)),.72)+s.d*Math.sqrt(1-u*u*.999),out=(x,Y,e)=>{const h=hit(f,x,Y);h.p.addScaledVector(h.n,e+(o.lift||0));P.push(h.p.x,h.p.y,h.p.z)},
   sheet=(F,e)=>{for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const[a,b]=F(i/nu*2-1,j/nv);out(a,b,e)}},R=open?o.low?.006:.009:.0025;
@@ -116,7 +116,7 @@ function lip(g,f,y,w,o={}){const nu=30,nv=16,A=w*(o.pout??.17),H=w*(o.rise||1),r
  G.setAttribute('color',new THREE.BufferAttribute(c,3));const M=S.slice(1).map(lay);G.morphAttributes.position=M.map(m=>m.attributes.position);G.morphAttributes.normal=M.map(m=>m.attributes.normal);
  const m=new THREE.Mesh(G,CLAY);m.name='lip';m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;return m}
 // 眼窝和嘴唇底下那片暖暖的影子，直接画进皮肤颜色里
-function shade(g,[f,ex,ey,er],[mf,y,w]){const p=g.attributes.position,c=g.attributes.color;for(let i=0;i<p.count;i++){if(p.getZ(i)<0)continue;const x=p.getX(i),Y=p.getY(i),d=(Y-y+w*.5)/(w*.75),e=Math.exp(-((x/(w*1.15))**2)-d*d)*clip((y+.01-Y)/.03,0,1),q=Math.hypot(Math.abs(x)-ex,Y-ey)/er,s=Math.exp(-Math.max(0,q-1)*5)*.6,k=Math.min(1,e*1.15+s);c.setXYZ(i,c.getX(i)*(1-.12*k),c.getY(i)*(1-.3*k),c.getZ(i)*(1-.58*k))}}
+function shade(g,[f,ex,ey,er],[mf,y,w]){const p=g.attributes.position,c=g.attributes.color;for(let i=0;i<p.count;i++){if(p.getZ(i)<0)continue;const x=p.getX(i),Y=p.getY(i),d=(Y-y+w*.5)/(w*.75),e=Math.exp(-((x/(w*1.15))**2)-d*d)*clip((y+.01-Y)/.03,0,1),q=Math.hypot(Math.abs(x)-ex,Y-ey)/er,s=Math.exp(-Math.max(0,q-1)*5)*.6,k=Math.min(1,e*1.15+s);c.setXYZ(i,c.getX(i)*(1-.17*k),c.getY(i)*(1-.24*k),c.getZ(i)*(1-.4*k))}}
 
 /* ---------- 手脚 ---------- */
 const DK='#6f6854';
@@ -145,7 +145,7 @@ function frogish(c,o={}){const S=[.5,1.68,0],e=[.85,1.37,.03],W=[1.14,1.05,.08],
  g=clay(L,[belly(0,1.3,.55,.68,.57,.55,'#f4e3cd',.07),E(W[0],W[1],W[2],.2,.2,.2,DK,{soft:.26}),E(-W[0],W[1],W[2],.2,.2,.2,DK,{soft:.26})],74,Object.keys(B)),f=g.f;
  return{g,f,c,h:2.7,bones:B,A:{S,E:e,W,bp:[.36,1.27,.79],hang:[.96,.88,.12],by:1.2,bz:.77,bw:.78,hip:1.0,hd:[.3,2.5]},leg:.8,add:[...hands(e,W),...feet(.4,-.02,c)]}}
 const MODEL={
-egg(){const c='#f8c552',B={root:[0,0,0],body:[0,.36,0,'root'],head:[0,.84,0,'body']},g=clay([EG(0,.695,1.66,c,{b:['head','body',1.1,.3]}),E(0,1.21,.45,.13,.055,.09,c,{k:.16,b:'head'})],[],84,Object.keys(B)),f=g.f;FX.c=c;return{g,h:1.66,bones:B,jelly:1,add:[...eyes(f,.224,1.315,.09,{face:.35,sy:1.1,sink:-.04}).map(o=>['head',o]),['head',mouth(f,1.178,.122,{k:.034,pout:.36,rise:.72,rim:.15})]]}},
+egg(){const c='#f8c552',B={root:[0,0,0],body:[0,.36,0,'root'],head:[0,.84,0,'body']},g=clay([EG(0,.695,1.66,c,{b:['head','body',1.1,.3]}),E(0,1.21,.45,.13,.055,.09,c,{k:.16,b:'head'})],[],84,Object.keys(B)),f=g.f;FX.c=c;return{g,h:1.66,bones:B,jelly:1,add:[...eyes(f,.224,1.315,.088,{face:.8,sy:1.06,sink:-.36}).map(o=>['head',o]),['head',mouth(f,1.178,.122,{k:.034,pout:.36,rise:.72,rim:.15})]]}},
 chick(){const c='#f3c552',B=mirB({root:[0,0,0],body:[0,.5,0,'root'],belly:[0,.7,0,'body'],head:[0,1.35,0,'body'],comb:[0,1.9,.05,'head'],armL:[.42,1.18,.02,'body'],legL:[.25,.35,0,'root'],tail:[0,.85,-.38,'body']}),R1='#cf4038',
  L=[E(0,1.66,.06,.29,.3,.29,c,{b:'head',k:.3}),C(0,1.74,.05,0,.72,.0,.28,.56,c,{k:.3,b:['head','body',1.55,1.05]}),E(0,.66,.02,.57,.5,.55,c,{k:.3,b:'belly'}),E(0,1.49,.36,.1,.05,.11,'#efc452',{k:.1,b:'head'}),
   E(.47,.92,.01,.12,.22,.2,c,{m:1,k:.2,b:'arm*'}),E(.59,.68,-.01,.085,.25,.2,c,{m:1,k:.06,b:'arm*'}),...stub(.25,.03,.17,.24,c)];
@@ -189,8 +189,13 @@ tea(){const c='#f2c65a',S=[.6,1.14,.06],e=[.86,.98,.16],W=[1.07,.86,.26],B=mirB(
  const g=clay(L,[belly(0,.86,.55,.5,.36,.4,'#f5e6d0',.06),E(W[0],W[1],W[2],.19,.19,.19,DK,{soft:.24}),E(-W[0],W[1],W[2],.19,.19,.19,DK,{soft:.24})],76,Object.keys(B)),f=g.f,cup=mesh(new THREE.LatheGeometry([[.6,1.66],[.622,1.685],[.618,1.71],[.595,1.72],[.57,1.71],[.555,1.62],[.54,1.45]].map(p=>new THREE.Vector2(...p)),48),mat('#f6ecd2',{side:THREE.DoubleSide,roughness:.4})),t=mesh(new THREE.CylinderGeometry(.555,.555,.03,40),mat('#4f4a1e',{roughness:.12}),0,1.655,0),lv=[];for(let i=0;i<16;i++){const a=i*2.4,q=.06+i%5*.095,m=mesh(BALL,['#4b5a24','#6e7433','#39451c'][i%3],Math.cos(a)*q,1.69+i%3*.018,Math.sin(a)*q,[.11,.014,.02]);m.rotation.set(0,a*1.7,(i%5-2)*.18);lv.push(m)}
  return{g,h:1.85,bones:B,leg:.45,rest:'ha',A:{S,E:e,W,hang:[.9,.72,.2],by:.84,bz:.66,bw:.66,hip:.7,hd:[.5,1.5],home:'belly',gap:.24},add:[...[cup,t,...lv].map(o=>['head',o]),...hands(e,W,DK,1.02),...paws(.31,0,.07,.185,DK),...arcs(f,.235,1.5,.085).map(o=>['head',o]),['head',mouth(f,1.345,.2,{big:1.08,deep:1.3,k:.02,low:1})]]}}};
 
+/* ---------- 统一骨架：十四个人都是同一副 13 根骨头，名字、上下级都一样 ----------
+ 奶蛋没有胳膊腿，就把这几根藏在身体里；动作只写一份，谁都能做。 */
+const RIG={root:[0,0,0],body:[0,.3,0,'root'],belly:[0,.42,0,'body'],head:[0,.62,0,'body'],armL:[.2,.5,0,'body'],foreL:[.26,.42,0,'armL'],legL:[.12,.2,0,'root'],shinL:[.12,.1,0,'legL'],tail:[0,.25,-.2,'body']};
+for(const n of Object.keys(RIG))if(/L$/.test(n)){const[x,y,z,q]=RIG[n];RIG[n.slice(0,-1)+'R']=[-x,y,z,q.replace(/L$/,'R')]}
+const fullRig=(b,h)=>{for(const n in RIG)if(!b[n]){const[x,y,z,q]=RIG[n];b[n]=[x*h,y*h,z*h,q]}return b};
 const built={};
-function make(id){FX={};const m=MODEL[id](),{e,m:mo}=FX;FX=null;if(e&&mo){shade(m.g,e,mo);m.add.push(['head',lip(m.g,...mo)])}if(e){const[f,x,y,r]=e;m.add.push(...arcs(f,x*.95,y+r*.1,r*.95,id==='powder'?'#6b2f40':'#4a3a1c').map(o=>['head',o]))}return m}
+function make(id){FX={};const m=MODEL[id](),{e,m:mo}=FX;FX=null;if(m.bones){const b=m.bones;m.own=Object.keys(b);if(!b.armL)m.noArm=1;if(!b.legL)m.noLeg=1;if(!b.tail)m.noTail=1;fullRig(b,m.h)}if(e&&mo){shade(m.g,e,mo);m.add.push(['head',lip(m.g,...mo)])}if(e){const[f,x,y,r]=e;m.add.push(...arcs(f,x*.95,y+r*.1,r*.95,id==='powder'?'#6b2f40':'#4a3a1c').map(o=>['head',o]))}return m}
 // 表情：'' 平静，talk 说话，ha 大笑，oh 惊讶。真正的变形在 animate3() 里慢慢过渡
 function pose3(o,k){o.mk=k||''}
 const feel=t=>/[哈嘿嘻]|耶|好吃|谢谢|太好了|赢了/.test(t)?'ha':/！！|？！|！？|什么？|糟|不可能|不好了|吓|啊！/.test(t)?'oh':'talk';
@@ -222,9 +227,22 @@ const ACT={
  tee:(a,t,s)=>[a.S[0]+a.len*.97,a.S[1]-.04+Math.sin(t*1.3)*.01,.04,0,-1,-.2,0,.2,1],
  thumb:(a,t,s,q)=>s<0?[a.S[0]*.55,a.by+.28,a.bz+.22,1,-.5,0,0,1,0]:ACT.hang(a,t,s,q),
  reach:(a,t,s)=>[a.S[0]*.55,a.S[1]-.06*a.len+Math.sin(t*12+s*1.5)*.06,a.S[2]+a.len*.97,1,-.5,0,.2,1,0],
+ call:(a,t,s,q)=>s<0?[a.hd[0]+.34*a.len,a.hd[1]-a.len*.5,a.bz*.45+.1,1,-.7,-.2,-.35,1,.3]:ACT.hip(a),
+ beck:(a,t,s,q)=>s<0?[a.S[0]+a.len*.12,a.S[1]-a.len*.08,a.S[2]+a.len*(.78+.2*Math.sin(t*9)),1,-.7,0,0,1,.1]:ACT.hip(a),
+ good:(a,t,s,q)=>s<0?ACT.thumb(a,t,s,q):ACT.hip(a),
  kungfu:(a,t,s)=>s<0?[a.S[0]+a.len*.55,a.S[1]+.1,a.len*.72,1,-.4,-.2,0,1,0]:[.36,a.by+.12,a.bz+.02,1,-.3,0,.2,1,0]};
 // 闲着时各人的小动作，从视频里学的
 const IDLE={frog:['hang','belly','rub','hang','think','kungfu'],powder:['hip','hang','hip','think','belly'],sigma:['cross','cross','hip','cross'],mouse:['hang','wave','belly','hang','wave'],rabbit:['hang','ears','hang','ears','belly'],baby:['hang','wave','up','belly'],tea:['belly','belly','belly','wave']};
+/* ---------- 招牌动作：照视频里的样子写的，全家共用 ----------
+ 每帧给出：rx 前后仰 ry 转 rz 左右歪 y 离地 sq 压扁 hx hz 头 arm 手势 mk 表情 kick 蹬腿 */
+const bell=(x,a,b,c,d)=>x<=a||x>=d?0:x<b?ease((x-a)/(b-a)):x>c?ease((d-x)/(d-c)):1;
+const MOVE={
+ laugh:{n:'捧腹大笑',s:'哈哈哈哈哈哈！',d:3.3,f:t=>{const e=bell(t,0,.3,2.7,3.3),bow=bell(t,1.2,1.6,2.0,2.5),q=Math.sin(t*19);return{ry:0,rx:(-.2+bow*.5)*e+q*.018*e,rz:Math.sin(t*3.1)*.07*e,hx:(-.3+bow*.2)*e+q*.03*e,y:Math.abs(Math.sin(t*9.5))*.07*e,sq:q*.025*e,arm:'belly',mk:'ha',kick:bow*.25*Math.max(0,Math.sin(t*9.5)),flop:bell(t,.25,.8,2.5,3.2)}}},
+ andy:{n:'安迪～',s:'安——迪～',d:2.5,f:t=>{const w=bell(t,0,.16,.18,.34),e=bell(t,.2,.44,1.95,2.5),v=Math.sin(t*13)*bell(t,.7,1,1.8,2.2);return{rx:w*.24-e*.13,ry:e*.34+v*.03,rz:-e*.14,hx:w*.2-e*.32,hz:e*.16+v*.04,y:e*.03,sq:w*.12-e*.05+v*.012,open:1,arm:'call',mk:t<.24?'':t<.66?'ha':t<2?'talk':'',kick:0}}},
+ hora:{n:'吼啦！',s:'吼啦！！',d:1.55,f:t=>{const w=bell(t,0,.2,.24,.36),u=clip((t-.28)/.62,0,1),j=4*u*(1-u),l=bell(t,.88,.95,1,1.3),e=bell(t,.2,.34,1.15,1.55);return{rx:w*.16-e*.12,ry:ease(u)*Math.PI*2,rz:0,hx:-e*.24+w*.15,y:j*.62,sq:w*.2+l*.17-j*.07,arm:t<.22?'hang':'up',mk:t<.26?'oh':'ha',kick:j*.7}}},
+ spicy:{n:'嘎嘎滴辣虾',s:'嘎嘎滴辣虾！',d:2.5,f:t=>{const e=bell(t,0,.28,2.05,2.5),b=Math.abs(Math.sin(t*6.6));return{rx:e*(.07+b*.05),ry:e*.36,rz:e*.1,hx:e*(.06-b*.12),hz:-e*.2,y:b*.05*e,sq:b*.03*e,arm:'beck',mk:t>.2&&t<2&&Math.sin(t*15.7)>-.4?'talk':'',kick:0}}},
+ good:{n:'点赞',s:'稳了。',d:1.9,f:t=>{const e=bell(t,0,.25,1.5,1.9),p=bell(t,.3,.42,.46,.7);return{rx:-e*.08+p*.1,ry:-e*.2,rz:e*.06,hx:p*.3-e*.08,hz:-e*.1,y:p*.07,sq:-p*.05,arm:'good',mk:e>.5?'talk':'',kick:0}}}};
+function perform(o,k){if(!o||!MOVE[k])return;o.mv={k,t:0}}
 const GAL=(o,n)=>{const s=o.S3[n]||(o.S3[n]=[0,0]);return s};
 function sp(o,n,to,w,z,dt,push=0){const s=GAL(o,n);s[1]+=((to-s[0])*w*w-2*z*w*s[1]+push)*dt;s[0]+=s[1]*dt;if(!isFinite(s[0]))s[0]=s[1]=0;return s[0]}
 function boneTo(bn,rd,ru,d,u,par){ // 把骨头从休息方向转到目标方向，扭转也管住
@@ -236,38 +254,46 @@ function limb(o,side,T,dt,now){const m=o.m,a=m.A,k=side>0?'L':'R',S=new THREE.Ve
  const r1=E0.clone().sub(S).normalize(),r2=W0.clone().sub(E0).normalize(),d1=E1.clone().sub(S).normalize(),d2=W1.clone().sub(E1).normalize(),z=Z1;
  const um=U.clone().lerp(z,.55);if(Math.abs(um.clone().normalize().dot(d1))>.96)um.copy(P);if(Math.abs(U.clone().normalize().dot(d2))>.96)U.set(0,.3,1);const q=boneTo(o.B['arm'+k],r1,z,d1,um,null);boneTo(o.B['fore'+k],r2,z,d2,U,q)}
 function animate3(o){const now=CLK===null?performance.now()/1000:CLK,m=o.m;if(o.still&&o.S3)return;let first=!o.S3||o.snap;if(!o.S3){o.S3={};o.ph3=o.bl*3;o.mw=[0,0,0];o.lp=new THREE.Vector3();o.lv=new THREE.Vector3();o.t3=now;o.ly=0;o.act3='';o.actT=0}
- let dt=now-o.t3;if(!first&&dt<.004)return;o.t3=now;const gone=dt>.4;dt=Math.min(dt,.05)||.016;if(!o.visible&&!first)return;const calm=typeof CALM!=='undefined'&&CALM,B=o.B,t=now+o.bl*7,g=o.parent;
+ let dt=now-o.t3;if(!first&&dt<.004)return;o.t3=now;const gone=dt>.4,rawDt=dt;dt=Math.min(dt,.05)||.016;if(!o.visible&&!first)return;const calm=typeof CALM!=='undefined'&&CALM,B=o.B,t=now+o.bl*7,g=o.parent;
  // 量速度
  V3a.copy(o.position);V3a.y+=o.body.position.y*o.scale.y;let yaw=o.rotation.y,sc=o.scale.y;if(g){V3a.applyMatrix4(g.matrixWorld);const e=g.matrixWorld.elements;yaw+=Math.atan2(e[8],e[0]);sc*=Math.hypot(e[4],e[5],e[6])}sc=sc||1;
  const ox=o.lv.x,oy=o.lv.y,oz=o.lv.z;V3b.copy(V3a).sub(o.lp).divideScalar(dt*sc);if(first||gone||V3b.length()>26)V3b.set(0,0,0);o.lp.copy(V3a);const cy=Math.cos(yaw),sy=Math.sin(yaw),vx=V3b.x*cy-V3b.z*sy,vz=V3b.x*sy+V3b.z*cy,f=1-Math.exp(-dt*16);o.lv.set(mixq(ox,vx,f),mixq(oy,V3b.y,1-Math.exp(-dt*26)),mixq(oz,vz,f));
  const ax=clip((o.lv.x-ox)/dt,-26,26),ay=clip((o.lv.y-oy)/dt,-50,50),az=clip((o.lv.z-oz)/dt,-26,26);let yr=first||gone?0:Math.atan2(Math.sin(yaw-o.ly),Math.cos(yaw-o.ly))/dt;yr=clip(yr,-9,9);o.ly=yaw;o.yr=mixq(o.yr||0,yr,f);
  const sx=o.lv.x,sz=o.lv.z,s=Math.hypot(sx,sz),air=Math.abs(o.lv.y)>1.6,go=clip((s-.25)/.9,0,1)*(air?.25:1),run=clip((s-4)/4,0,1),dir=sz<-.3?-1:1;
  // 表情
- const mk=o.mk,R=m.rest==='ha',tg=mk==='ha'?[0,1,0]:mk==='oh'?[0,0,1]:mk==='talk'?(R?[0,1,0]:[1,0,0]):[0,R?.35:0,0],mf=first?1:1-Math.exp(-dt*(mk==='talk'||o.pm==='talk'?26:15));for(let i=0;i<3;i++)o.mw[i]=mixq(o.mw[i],tg[i],mf);if(o.pm!==mk){if(!mk||mk==='talk')o.tk=now;if(mk==='oh')GAL(o,'sq')[1]-=3.2;if(mk==='ha')GAL(o,'sq')[1]+=1.6;o.pm=mk}
+ let M=null;if(o.mv){const q=MOVE[o.mv.k];o.mv.t+=Math.min(.2,Math.max(dt,rawDt));if(o.mv.t>=q.d)o.mv=null;else M=q.f(o.mv.t)}const mk=M?M.mk:o.mk,R=m.rest==='ha',tg=mk==='ha'?[0,1,0]:mk==='oh'?[0,0,1]:mk==='talk'?(R?[0,1,0]:[1,0,0]):[0,R?.35:0,0],mf=first?1:1-Math.exp(-dt*(mk==='talk'||o.pm==='talk'?26:15));for(let i=0;i<3;i++)o.mw[i]=mixq(o.mw[i],tg[i],mf);if(o.pm!==mk){if(!mk||mk==='talk')o.tk=now;if(mk==='oh')GAL(o,'sq')[1]-=3.2;if(mk==='ha')GAL(o,'sq')[1]+=1.6;o.pm=mk}
  const ha=o.mw[1]*(R?clip((o.mw[1]-.4)*1.8,0,1):1),oh=o.mw[2],tk=now-(o.tk||-9)<.3&&!first?1:0;if(o.lips)o.lips.morphTargetInfluences.forEach((_,i,a)=>{a[i]=o.mw[i]*(i===1&&ha>.5?1-Math.abs(Math.sin(t*9.5))*.1:1)});
- const sm=!R&&ha>.5&&!/egg|frog|cat|poop|bean/.test(o.id3);for(const a of o.arc)a.visible=sm||R;const ot=(t%4.7),bl=first?0:ot<.16?Math.sin(ot/.16*Math.PI):ot>2&&ot<2.14&&o.bl>2?Math.sin((ot-2)/.14*Math.PI):0;
+ const sm=!R&&ha>.5&&!(M&&M.open);for(const a of o.arc)a.visible=sm||R;const ot=(t%4.7),bl=first?0:ot<.16?Math.sin(ot/.16*Math.PI):ot>2&&ot<2.14&&o.bl>2?Math.sin((ot-2)/.14*Math.PI):0;
  if((o.lkT=(o.lkT||0)-dt)<0){o.lkT=.7+Math.random()*2.6;o.lk=tk?[0,0]:[(Math.random()-.5)*.7,(Math.random()-.5)*.3]}o.eyes.forEach((e,i)=>{e.visible=!sm;e.scale.setScalar(1+oh*.16);const L=o.lid[i],P=o.pup[i],low=e.userData.low||0;if(L){L.rotation.x=mixq(-1.4+low*(1-oh)+ha*.55+(m.lazy&&!tk?.35+.25*Math.sin(t*.35):0),1.5,bl);L.visible=L.rotation.x>-1.1}if(P){const q=1-Math.exp(-dt*22);P.rotation.y=mixq(P.rotation.y,clip(o.lk?o.lk[0]:0,-.4,.4)*.6,q);P.rotation.x=mixq(P.rotation.x,(o.lk?o.lk[1]:0)*.6,q);{const q=1-oh*.2;P.scale.set(.94*q,1.06*q,1)}}});
  // 步子：一步跨多大按腿长来，脚不打滑
  const lg=m.leg||.4,am=clip(.24+s*.09/lg*.5,0,m.quad?.6:.72),stride=2*lg*Math.sin(am)+.08;if(s>.2)o.ph3+=Math.min(Math.PI*s/stride,21)*dt*dir;const ph=o.ph3,sn=Math.sin(ph),cs=Math.cos(ph),br=Math.sin(t*1.9);
  // 身体
  const sq=clip(sp(o,'sq',0,16,.2,dt,first||calm?0:-ay*2.6),-.24,.24),kk=calm?.35:1,lx=clip(sp(o,'lx',sz*.018*(1+run)+(o.lean||0),12,.35,dt,first?0:-az*.9),-.4,.4)*kk,lz=clip(sp(o,'lz',clip(-o.yr*s*.006,-.16,.16),12,.35,dt,first?0:ax*.9),-.35,.35)*kk,r=B.root;
- const hop=!m.leg&&!m.swim&&!m.quad?go:0,bob=(m.quad?.035:.06)*go*(1+run),gig=ha*Math.sin(t*19)*.022*kk,S0=sq+br*.008+gig-(tk?Math.abs(Math.sin(t*9))*.018:0);r.scale.set(1+S0*.55,1-S0,1+S0*.55);r.rotation.set(lx+ha*-.05+oh*-.06,0,lz+(m.leg?sn*.055*go:0)+(m.jelly&&!m.leg?Math.sin(t*.9)*.025:0));r.position.y=r.rest.y+(m.swim?Math.sin(t*2)*.05:0);
+ const hop=!m.leg&&!m.swim&&!m.quad?go:0,bob=(m.quad?.035:.06)*go*(1+run),gig=ha*Math.sin(t*19)*.022*kk,S0=sq+br*.008+gig-(tk?Math.abs(Math.sin(t*9))*.018:0);r.scale.set(1+S0*.55,1-S0,1+S0*.55);r.rotation.set(lx+ha*-.05+oh*-.06,0,lz+(m.leg?sn*.055*go:0)+(m.jelly&&!m.leg?Math.sin(t*.9)*.025:0));r.position.x=0;r.position.y=r.rest.y+(m.swim?Math.sin(t*2)*.05:0);
  const bd=B.body;if(bd){bd.position.y=bd.rest.y+Math.abs(cs)*bob-bob*.4+(m.jelly?0:0);bd.rotation.set(run*.16+(m.quad?Math.sin(ph*2)*.03*go:0),sn*.1*go*(m.quad?.4:1)+(tk?Math.sin(t*2.6)*.07:0),(m.leg&&!m.quad?-sn*.05*go:0)+Math.sin(t*.8)*.014)}
- if(B.belly){const b=B.belly,w=m.quad?15:11.5,p=first||calm?0:1;const by=sp(o,'by',0,w,.15,dt,(-ay*1+Math.cos(ph*2)*go*(9+run*16)+ha*Math.sin(t*19)*26)*p),bx=sp(o,'bx',0,w,.15,dt,(-ax*.9+cs*go*9-o.yr*1.5)*p),bz=sp(o,'bz',0,w,.17,dt,(-az*.7)*p);b.position.set(b.rest.x+clip(bx,-.13,.13),b.rest.y+clip(by,-.13,.13),b.rest.z+clip(bz,-.1,.1));const q=1+br*.014;b.scale.set(q+clip(by,-.1,.1)*-.25,1+clip(by,-.1,.1)*.35,q+clip(by,-.1,.1)*-.25)}
+ if(m.own.includes('belly')){const b=B.belly,w=m.quad?15:11.5,p=first||calm?0:1;const by=sp(o,'by',0,w,.15,dt,(-ay*1+Math.cos(ph*2)*go*(9+run*16)+ha*Math.sin(t*19)*26)*p),bx=sp(o,'bx',0,w,.15,dt,(-ax*.9+cs*go*9-o.yr*1.5)*p),bz=sp(o,'bz',0,w,.17,dt,(-az*.7)*p);b.position.set(b.rest.x+clip(bx,-.13,.13),b.rest.y+clip(by,-.13,.13),b.rest.z+clip(bz,-.1,.1));const q=1+br*.014;b.scale.set(q+clip(by,-.1,.1)*-.25,1+clip(by,-.1,.1)*.35,q+clip(by,-.1,.1)*-.25)}
  // 头：转身时慢半拍，说话点头，没事东张西望
  if(B.head){const h=B.head;if((o.hdT=(o.hdT||0)-dt)<0){o.hdT=1.6+Math.random()*3.4;o.hd3=[(Math.random()-.5)*.6,(Math.random()-.5)*.16,(Math.random()-.5)*(m.lazy?.7:.16)]}const q=o.hd3||[0,0,0],id=first?0:(1-go)*(tk||ha>.5?.15:1)*(m.jelly?.35:o.id3==='tea'?.3:1)*(o.freeze?0:1),p=first||calm?0:1,hw=m.jelly?10:13,z=m.jelly?.13:.3;
   const hx=sp(o,'hx',q[1]*id+(tk?Math.sin(t*8.5)*.05:0)-ha*.16-oh*.06+(o.peek||0),hw,z,dt,(-az*1.1-Math.cos(ph*2)*go*2.2)*p),hy=sp(o,'hy',q[0]*id,10,.45,dt,-(o.yr*2.4)*p),hz=sp(o,'hz',q[2]*id+(o.tilt||0)+(tk?Math.sin(t*3.1)*.045:0)-(m.leg?sn*.05*go:0),hw,z,dt,(ax*1.1)*p),K=m.jelly?.9:1;h.rotation.set(clip(hx,-.5,.5)*K,clip(hy,-.8,.8),clip(hz,-.5,.5)*K);if(m.jelly)h.position.set(h.rest.x,h.rest.y+clip(-sq*.3,-.05,.05),h.rest.z)
   if(o.id3==='chick'){const pk=go>.1?Math.pow(Math.abs(sn),3):0;h.position.z=h.rest.z+pk*.09}}
  // 耳朵尾巴这些软的
  if(m.soft)for(const n in m.soft){const[G0,w,z]=m.soft[n],b=B[n],sd=n.endsWith('R')?-1:n.endsWith('L')?1:0,p=first||calm?0:G0*3;const rx=sp(o,n+'x',0,w,z,dt,(-az*1.2+ay*.35-Math.cos(ph*2)*go*(5+run*9)+ha*Math.sin(t*19)*9)*p),rz=sp(o,n+'z',0,w,z,dt,(ax*1.2+sd*(ay*.5+Math.cos(ph*2)*go*(6+run*10))+o.yr*1.2+ha*sd*Math.cos(t*19)*9)*p),tw=sd&&(t+sd*1.3)%5.1<.24&&!calm?Math.sin(((t+sd*1.3)%5.1)/.24*Math.PI*2)*.14:0;b.rotation.x=clip(rx,-.7,.7)+(o.B.t1?Math.sin(t*1.5+w+n.length)*.02:0);b.rotation.z=clip(rz,-.7,.7)+tw+(o.B.t1?Math.cos(t*1.3+n.length)*.025:0)}
- if(B.tail&&m.quad){const w=Math.sin(t*(ha>.5||R&&mk?17:10))*.5*kk;B.tail.rotation.set(0,w*.3,w);B.tail2.rotation.set(0,0,Math.sin(t*(ha>.5||R&&mk?17:10)-.9)*.6*kk)}else if(o.id3==='mouse'){B.tail.rotation.y=Math.sin(t*1.9)*.22*kk;B.tail2.rotation.y=Math.sin(t*1.9-1)*.4*kk;B.tail2.rotation.z=Math.sin(t*1.3)*.25*kk}else if(m.swim){const w=s*.5+2.3,a=.16+Math.min(.3,s*.05);B.tail.rotation.x=Math.sin(t*w)*a;B.tail2.rotation.x=Math.sin(t*w-1)*a*1.4}else if(m.lazy)B.tail.rotation.y=Math.sin(t*1.1)*.3*kk;
+ if(B.tail&&m.quad){const w=Math.sin(t*(ha>.5||R&&mk?17:10))*.5*kk;B.tail.rotation.set(0,w*.3,w);B.tail2.rotation.set(0,0,Math.sin(t*(ha>.5||R&&mk?17:10)-.9)*.6*kk)}else if(o.id3==='mouse'){B.tail.rotation.y=Math.sin(t*1.9)*.22*kk;B.tail2.rotation.y=Math.sin(t*1.9-1)*.4*kk;B.tail2.rotation.z=Math.sin(t*1.3)*.25*kk}else if(m.swim){const w=s*.5+2.3,a=.16+Math.min(.3,s*.05);B.tail.rotation.x=Math.sin(t*w)*a;B.tail2.rotation.x=Math.sin(t*w-1)*a*1.4}else if(m.lazy&&!m.noTail)B.tail.rotation.y=Math.sin(t*1.1)*.3*kk;
  if(B.tail){const u=o.tuck&&!m.swim?.05:1;if(B.tail.scale.x!==u)B.tail.scale.setScalar(u);if(o.tuck&&m.swim){B.tail.rotation.x=-.25;B.tail2.rotation.x=-.3}}
  // 腿
- if(B.legL){const Lf=(n,p,z=1)=>{const b=B[n];if(!b)return;const a=Math.sin(p)*am*go*z,u=Math.max(0,Math.cos(p))*go;b.rotation.x=-a;b.position.y=b.rest.y+u*lg*(m.quad?.1:.14)+(air?.05:0);b.rotation.z=(n.endsWith('L')?1:-1)*(u*.1+(air?.18:0));const sh=B['shin'+n.slice(-1)];if(sh){sh.rotation.x=u*(.5+run*.6)+(air?.5:0);sh.rotation.y=0}};if(m.quad){Lf('legL',ph);Lf('hindR',ph+.25);Lf('legR',ph+Math.PI);Lf('hindL',ph+Math.PI+.25)}else if(m.lazy){Lf('legL',ph,.5);Lf('legR',ph+Math.PI,.5)}else{Lf('legL',ph);Lf('legR',ph+Math.PI)}
+ if(!m.noLeg){const Lf=(n,p,z=1)=>{const b=B[n];if(!b)return;const a=Math.sin(p)*am*go*z,u=Math.max(0,Math.cos(p))*go;b.rotation.x=-a;b.position.y=b.rest.y+u*lg*(m.quad?.1:.14)+(air?.05:0);b.rotation.z=(n.endsWith('L')?1:-1)*(u*.1+(air?.18:0));const sh=B['shin'+n.slice(-1)];if(sh){sh.rotation.x=u*(.5+run*.6)+(air?.5:0);sh.rotation.y=0}};if(m.quad){Lf('legL',ph);Lf('hindR',ph+.25);Lf('legR',ph+Math.PI);Lf('hindL',ph+Math.PI+.25)}else if(m.lazy){Lf('legL',ph,.5);Lf('legR',ph+Math.PI,.5)}else{Lf('legL',ph);Lf('legR',ph+Math.PI)}
   if(o.id3==='baby'&&!o.freeze&&go<.1&&o.act3==='wave'){const u=Math.max(0,Math.sin(t*4));B.legL.rotation.x=-.9*u}}
  // 胳膊
  if(m.A){const a=m.A;a.len=a.len||Math.hypot(...a.S.map((v,i)=>v-a.E[i]))+Math.hypot(...a.E.map((v,i)=>v-a.W[i]));if((o.actT-=dt)<0){const L=IDLE[o.id3]||['hang'];o.actT=3.2+Math.random()*3.5;o.idle=L[Math.random()*L.length|0]}
-  const q={sw:sn*go*a.len*(.24+run*.34)};let A=o.act||(first&&!o.S3.L0?(a.home||L0(o)):mk==='oh'||air&&s>1?'up':ha>.5?'belly':go>.3?(run>.55&&!o.hunter?'hang':a.home||'hang'):tk&&o.id3!=='tea'?a.bp?(Math.sin(t*.9)>.3?'wave':'belly'):(Math.sin(t*.9)>.2?'think':'hang'):o.freeze?a.home||'hang':o.idle||'hang');if(calm&&/rub|up|wave/.test(A))A='hang';o.act3=A;const F=ACT[A]||ACT.hang;limb(o,1,F(a,t,1,q),dt,first);limb(o,-1,F(a,t,-1,q),dt,first)}
- else if(m.wing){const fl=oh>.4||air?Math.abs(Math.sin(t*22))*1.3:ha>.5?Math.abs(Math.sin(t*15))*.5:go*(.12+.1*Math.abs(sn))+(t%7.3<.5?Math.abs(Math.sin(t*19))*.55:0),v=sp(o,'wg',calm?0:fl,24,.5,dt);B.armL.rotation.z=v*m.wing+(m.swim?Math.sin(t*2.3)*.14:0);B.armR.rotation.z=-v*m.wing-(m.swim?Math.sin(t*2.3+.6)*.14:0)}
- o.snap=0}
+  const q={sw:sn*go*a.len*(.24+run*.34)};let A=M?M.arm:o.act||(first&&!o.S3.L0?(a.home||L0(o)):mk==='oh'||air&&s>1?'up':ha>.5?'belly':go>.3?(run>.55&&!o.hunter?'hang':a.home||'hang'):tk&&o.id3!=='tea'?a.bp?(Math.sin(t*.9)>.3?'wave':'belly'):(Math.sin(t*.9)>.2?'think':'hang'):o.freeze?a.home||'hang':o.idle||'hang');if(calm&&/rub|up|wave/.test(A)&&!M)A='hang';o.act3=A;const F=ACT[A]||ACT.hang;limb(o,1,F(a,t,1,q),dt,first);limb(o,-1,F(a,t,-1,q),dt,first)}
+ else if(m.wing){const fl=M?(M.arm==='up'?Math.abs(Math.sin(t*20))*1.3+.3:M.arm==='belly'?.12+Math.abs(Math.sin(t*9.5))*.4:M.arm==='hang'?0:.75+Math.sin(t*9)*.25):oh>.4||air?Math.abs(Math.sin(t*22))*1.3:ha>.5?Math.abs(Math.sin(t*15))*.5:go*(.12+.1*Math.abs(sn))+(t%7.3<.5?Math.abs(Math.sin(t*19))*.55:0),v=sp(o,'wg',calm?0:fl,24,.5,dt);B.armL.rotation.z=v*m.wing+(m.swim?Math.sin(t*2.3)*.14:0);B.armR.rotation.z=-v*m.wing-(m.swim?Math.sin(t*2.3+.6)*.14:0)}
+ if(M)stunt(o,M,t,calm?.35:1);o.snap=0}
+// 把招牌动作叠到那副骨头上。四条腿的没法抱肚子，就照视频里那样笑到打滚
+function stunt(o,M,t,K){const B=o.B,m=o.m,r=B.root,leg4=m.quad||m.lazy,up=leg4&&M.arm!=='belly'?1:0,c=Math.cos(M.ry*K),s=Math.sin(M.ry*K);
+ r.rotation.x+=M.rx*K*(leg4?.5:1)-up*.34*K*(M.mk||M.arm==='up'?1:.3);r.rotation.z+=M.rz*K*(m.noLeg||m.jelly?1.5:1);r.rotation.y=K<1?0:M.ry;r.position.y+=M.y*K;const q=1-M.sq*K;r.scale.y*=q;r.scale.x*=1+M.sq*K*.5;r.scale.z*=1+M.sq*K*.5;
+ if(up)r.position.y+=.2*K*(m.quad?1:.5);
+ B.head.rotation.x+=M.hx*K*(m.jelly?.5:1);B.head.rotation.z+=(M.hz||0)*K;
+ if(!m.noLeg&&M.kick){B.legL.rotation.x-=M.kick*.5;B.legR.rotation.x+=M.kick*.35;if(B.hindL){B.hindL.rotation.x+=M.kick*.4;B.hindR.rotation.x+=M.kick*.4}}
+ if(up&&!m.noLeg){const w=Math.sin(t*9)*.3;B.legL.rotation.x=-.5-(M.arm==='up'?.5:0);B.legR.rotation.x=-1.15+(M.arm==='beck'||M.arm==='call'?w:0)}
+ if(m.quad&&M.flop&&K===1){const a=M.flop*1.95,h=.8;r.rotation.z+=a;r.rotation.x*=1-M.flop;r.position.x=Math.sin(a)*h;r.position.y=h+M.flop*-.08-Math.cos(a)*h;B.head.rotation.x+=M.flop*.3;const k=Math.sin(t*13)*.35*M.flop;B.legL.rotation.x=-.3+k;B.legR.rotation.x=-.3-k;B.hindL.rotation.x=.3-k;B.hindR.rotation.x=.3+k}else if(r.position.x)r.position.x=0}
 const L0=o=>({sigma:'cross',powder:'hip'})[o.id3]||'hang';
